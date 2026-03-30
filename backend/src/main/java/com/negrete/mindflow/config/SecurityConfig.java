@@ -1,54 +1,99 @@
 package com.negrete.mindflow.config;
 
+import com.negrete.mindflow.security.JwtAuthenticationFilter;
+import com.negrete.mindflow.security.UserDetailsServiceImpl;
+import lombok.RequiredArgsConstructor;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.security.authentication.AuthenticationManager;
+import org.springframework.security.authentication.dao.DaoAuthenticationProvider;
+import org.springframework.security.config.annotation.authentication.configuration.AuthenticationConfiguration;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
 import org.springframework.security.config.annotation.web.configurers.AbstractHttpConfigurer;
 import org.springframework.security.config.http.SessionCreationPolicy;
+import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
+import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
+import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
 
 /**
- * Configuración de Spring Security — Fase S2 (temporal).
+ * Configuración definitiva de Spring Security — S3.
  *
- * PROPÓSITO: Deshabilitar la seguridad durante el desarrollo del core
- * backend (S2-S3) para poder probar los endpoints sin token.
+ * Reemplaza la SecurityConfig temporal de S2.
  *
- * TODO S3: Esta clase será reemplazada por la configuración JWT real:
- *   - Se añadirá JwtAuthenticationFilter antes de UsernamePasswordAuthenticationFilter
- *   - Se protegerán todos los endpoints excepto /api/v1/auth/**
- *   - Se configurará CORS para el frontend Next.js
+ * Esquema de seguridad:
+ *   - Endpoints públicos:  /api/v1/auth/**, /api/v1/health,
+ *                          /swagger-ui/**, /api-docs/**
+ *   - Todo lo demás:       requiere JWT válido en Authorization: Bearer <token>
  *
- * IMPORTANTE: Esta configuración NUNCA debe llegar a producción.
- * El comentario "TODO S3" sirve como recordatorio explícito.
+ * Stateless: sin sesiones HTTP — cada request se autentica
+ * de forma independiente vía el JwtAuthenticationFilter.
  */
 @Configuration
 @EnableWebSecurity
+@RequiredArgsConstructor
 public class SecurityConfig {
 
-    @Bean
-    public SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
-        http
-            // Deshabilita CSRF: no aplica a APIs REST stateless
-            // (CSRF protege formularios HTML con estado de sesión,
-            //  que no usamos — nuestra API es stateless con JWT)
-            .csrf(AbstractHttpConfigurer::disable)
+    private final UserDetailsServiceImpl userDetailsService;
+    private final JwtAuthenticationFilter jwtAuthFilter;
 
-            // Sin estado de sesión: cada request se autentica
-            // de forma independiente (preparación para JWT en S3)
+    // ── Cadena de filtros de seguridad ───────────────────────────
+
+    @Bean
+    SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
+        http
+            .csrf(AbstractHttpConfigurer::disable)
             .sessionManagement(session ->
                 session.sessionCreationPolicy(SessionCreationPolicy.STATELESS)
             )
-
-            // TODO S3: reemplazar authorizeHttpRequests con:
-            //   .requestMatchers("/api/v1/auth/**").permitAll()
-            //   .requestMatchers("/api-docs/**", "/swagger-ui/**").permitAll()
-            //   .anyRequest().authenticated()
-            .authorizeHttpRequests(auth ->
-                // S2: permite todo sin autenticación
-                auth.anyRequest().permitAll()
-            );
+            .authorizeHttpRequests(auth -> auth
+                // Públicos: auth, health y documentación
+                .requestMatchers(
+                    "/api/v1/auth/**",
+                    "/api/v1/health",
+                    "/swagger-ui/**",
+                    "/swagger-ui.html",
+                    "/api-docs/**"
+                ).permitAll()
+                // Todo lo demás requiere autenticación
+                .anyRequest().authenticated()
+            )
+            // Registrar el filtro JWT antes del filtro de usuario/contraseña estándar
+            .addFilterBefore(jwtAuthFilter, UsernamePasswordAuthenticationFilter.class);
 
         return http.build();
+    }
+
+    // ── Proveedor de autenticación ───────────────────────────────
+
+    /**
+     * DaoAuthenticationProvider conecta Spring Security con nuestra
+     * implementación de UserDetailsService y el encoder BCrypt.
+     * Lo usa el AuthenticationManager durante el login.
+     */
+    @Bean
+    DaoAuthenticationProvider authenticationProvider() {
+        DaoAuthenticationProvider provider = new DaoAuthenticationProvider();
+        provider.setUserDetailsService(userDetailsService);
+        provider.setPasswordEncoder(passwordEncoder());
+        return provider;
+    }
+
+    // ── Beans de infraestructura ─────────────────────────────────
+
+    @Bean
+    AuthenticationManager authenticationManager(
+            AuthenticationConfiguration config) throws Exception {
+        return config.getAuthenticationManager();
+    }
+
+    /**
+     * BCrypt con strength 12 — balance entre seguridad y velocidad.
+     * Strength 10 = ~100ms, 12 = ~300ms por hash (adecuado para login).
+     */
+    @Bean
+    PasswordEncoder passwordEncoder() {
+        return new BCryptPasswordEncoder(12);
     }
 }

@@ -26,6 +26,7 @@ spring:
       maximum-pool-size: 10
       minimum-idle: 2
       connection-timeout: 20000   # 20s antes de lanzar error
+      auto-commit: false          # Hibernate gestiona transacciones explícitamente
 
   # ── JPA / HIBERNATE ─────────────────────────────────────────
   jpa:
@@ -39,8 +40,8 @@ spring:
       hibernate:
         dialect: org.hibernate.dialect.PostgreSQLDialect
         format_sql: true
-        # Optimización: deshabilita el autocommit de HikariCP
-        # para que Hibernate gestione las transacciones correctamente
+        # Le indica a Hibernate que el pool (HikariCP) ya deshabilitó
+        # autoCommit — evita que Hibernate haga BEGIN/COMMIT redundantes
         connection:
           provider_disables_autocommit: true
 

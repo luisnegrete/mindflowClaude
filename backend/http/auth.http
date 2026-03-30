@@ -1,0 +1,75 @@
+# ============================================================
+# MindFlow API — Pruebas de Auth (REST Client para VSCode)
+#
+# Requisito: extensión "REST Client" (humao.rest-client)
+# Orden recomendado: register → login → endpoint protegido → refresh
+# ============================================================
+
+@baseUrl = http://localhost:8080/api/v1
+
+# Copia el accessToken de la respuesta de /login aquí
+# para usarlo en las peticiones protegidas
+@accessToken = eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiJqb3NlQG1pbmRmbG93LmRldiIsImlhdCI6MTc3NDkwOTUwMSwiZXhwIjoxNzc0OTEzMTAxfQ.UDaab8a7rnczP18CXuvuNMYBfYO7ZP1_O6edIGgte-4
+
+# Copia el refreshToken de la respuesta de /login aquí
+@refreshToken = eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiJqb3NlQG1pbmRmbG93LmRldiIsImlhdCI6MTc3NDkwOTUwMSwiZXhwIjoxNzc1NTE0MzAxfQ.GS5u2KNoaB25fTzKooDCj78-s1Zp1Xb-oDbcGC1JPjo
+
+### ── 1. REGISTER — Crear cuenta nueva ───────────────────────
+# Respuesta esperada: 201 Created + { accessToken, refreshToken, ... }
+POST {{baseUrl}}/auth/register
+Content-Type: application/json
+
+{
+    "username": "jlnegrete",
+    "email": "jose@mindflow.dev",
+    "password": "MindFlow2026!"
+}
+
+### ── 2. LOGIN — Obtener tokens ──────────────────────────────
+# Respuesta esperada: 200 OK + { accessToken, refreshToken, ... }
+# Copia los tokens en las variables @accessToken y @refreshToken arriba
+POST {{baseUrl}}/auth/login
+Content-Type: application/json
+
+{
+    "email": "jose@mindflow.dev",
+    "password": "MindFlow2026!"
+}
+
+### ── 3. ENDPOINT PROTEGIDO — Verificar que el JWT funciona ──
+# Usa el @accessToken copiado del login.
+# Sin token → 401 Unauthorized
+# Con token válido → 200 OK
+GET {{baseUrl}}/health
+Authorization: Bearer {{accessToken}}
+
+### ── 4. REFRESH — Renovar el accessToken ────────────────────
+# Usa el @refreshToken copiado del login.
+# Respuesta esperada: 200 OK + { accessToken, tokenType }
+POST {{baseUrl}}/auth/refresh
+Content-Type: application/json
+
+{
+    "refreshToken": "{{refreshToken}}"
+}
+
+### ── 5. REGISTER duplicado — Verificar validación ──────────
+# Respuesta esperada: 409 Conflict + { "error": "El email ya está registrado" }
+POST {{baseUrl}}/auth/register
+Content-Type: application/json
+
+{
+    "username": "otro_usuario",
+    "email": "jose@mindflow.dev",
+    "password": "MindFlow2026!"
+}
+
+### ── 6. LOGIN con credenciales incorrectas ──────────────────
+# Respuesta esperada: 401 Unauthorized
+POST {{baseUrl}}/auth/login
+Content-Type: application/json
+
+{
+    "email": "jose@mindflow.dev",
+    "password": "password_incorrecto"
+}
