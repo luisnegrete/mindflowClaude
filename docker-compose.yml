@@ -1,0 +1,99 @@
+# ============================================================
+# MindFlow — Docker Compose v1.0
+# Servicios: PostgreSQL 15 + Redis 7
+# Uso: docker compose up -d
+# ============================================================
+
+version: "3.8"
+
+# ------------------------------------------------------------
+# SERVICIOS
+# ------------------------------------------------------------
+services:
+
+  # ----------------------------------------------------------
+  # PostgreSQL 15
+  # Almacena: usuarios, tareas, logs, gamificación
+  # Puerto local: ${POSTGRES_PORT} → 5432 interno
+  # ----------------------------------------------------------
+  postgres:
+    image: postgres:15
+    container_name: mindflow-postgres
+    restart: unless-stopped
+
+    environment:
+      POSTGRES_DB:       ${POSTGRES_DB}
+      POSTGRES_USER:     ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      PGDATA:            /var/lib/postgresql/data/pgdata
+
+    ports:
+      - "${POSTGRES_PORT}:5432"
+
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./init:/docker-entrypoint-initdb.d:ro
+
+    networks:
+      - mindflow-network
+
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER} -d ${POSTGRES_DB}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 20s
+
+  # ----------------------------------------------------------
+  # Redis 7 (Alpine)
+  # Almacena: estado activo del Focus Timer, sesiones
+  # Puerto local: ${REDIS_PORT} → 6379 interno
+  # ----------------------------------------------------------
+  redis:
+    image: redis:7-alpine
+    container_name: mindflow-redis
+    restart: unless-stopped
+
+    command: >
+      redis-server
+      --save 60 1
+      --loglevel warning
+      --maxmemory 128mb
+      --maxmemory-policy allkeys-lru
+
+    ports:
+      - "${REDIS_PORT}:6379"
+
+    volumes:
+      - redis_data:/data
+
+    networks:
+      - mindflow-network
+
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+
+# ------------------------------------------------------------
+# VOLÚMENES
+# Datos persistentes — sobreviven a docker compose down
+# Para borrar datos: docker compose down -v
+# ------------------------------------------------------------
+volumes:
+  postgres_data:
+    name: mindflow_postgres_data
+  redis_data:
+    name: mindflow_redis_data
+
+# ------------------------------------------------------------
+# REDES
+# Red interna — los servicios se comunican por nombre
+# Spring Boot usará "postgres" y "redis" como hostnames
+# ------------------------------------------------------------
+networks:
+  mindflow-network:
+    name: mindflow-network
+    driver: bridge

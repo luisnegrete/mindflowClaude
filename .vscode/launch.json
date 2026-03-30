@@ -1,0 +1,69 @@
+{
+    // ============================================================
+    // MindFlow — Configuraciones de Run / Debug
+    //
+    // Acceso: panel Run & Debug (Cmd+Shift+D) → desplegable superior
+    // ============================================================
+    "version": "0.2.0",
+    "configurations": [
+
+        // ── 1. ARRANQUE NORMAL ───────────────────────────────────
+        // Inicia la app leyendo variables desde el .env raíz del workspace.
+        // Prerequisito: docker compose up -d (PostgreSQL + Redis activos)
+        {
+            "type": "java",
+            "name": "MindFlow API — Run",
+            "request": "launch",
+            "mainClass": "com.negrete.mindflow.MindflowApiApplication",
+            "projectName": "mindflow-api",
+            "cwd": "${workspaceFolder}/backend",
+            "envFile": "${workspaceFolder}/.env",
+            "vmArgs": "-Xms256m -Xmx512m -Dfile.encoding=UTF-8",
+            "env": {
+                "JAVA_HOME": "/Library/Java/JavaVirtualMachines/temurin-17.jdk/Contents/Home"
+            }
+        },
+
+        // ── 2. MODO DEBUG ────────────────────────────────────────
+        // Idéntico al anterior pero con el debugger adjuntado.
+        // Puedes poner breakpoints en cualquier clase Java.
+        {
+            "type": "java",
+            "name": "MindFlow API — Debug",
+            "request": "launch",
+            "mainClass": "com.negrete.mindflow.MindflowApiApplication",
+            "projectName": "mindflow-api",
+            "cwd": "${workspaceFolder}/backend",
+            "envFile": "${workspaceFolder}/.env",
+            "vmArgs": "-Xms256m -Xmx512m -Dfile.encoding=UTF-8",
+            "stopOnEntry": false,
+            "env": {
+                "JAVA_HOME": "/Library/Java/JavaVirtualMachines/temurin-17.jdk/Contents/Home"
+            }
+        },
+
+        // ── 3. TESTS ─────────────────────────────────────────────
+        // Ejecuta todos los tests de JUnit 5.
+        // En S4 usará application-test.yml con H2 en memoria.
+        {
+            "type": "java",
+            "name": "MindFlow API — Tests",
+            "request": "launch",
+            "mainClass": "com.negrete.mindflow.MindflowApiApplicationTests",
+            "projectName": "mindflow-api",
+            "cwd": "${workspaceFolder}/backend",
+            "envFile": "${workspaceFolder}/.env"
+        }
+    ],
+
+    // ── COMPOUND: arranca Docker + la app en un solo click ───────
+    "compounds": [
+        {
+            "name": "MindFlow — Docker + API",
+            "configurations": ["MindFlow API — Run"],
+            // Ejecuta la tarea "docker:up" de tasks.json antes de lanzar la app
+            "preLaunchTask": "docker:up",
+            "stopAll": true
+        }
+    ]
+}

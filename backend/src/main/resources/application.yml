@@ -1,0 +1,98 @@
+# ============================================================
+# MindFlow API — Configuración de la Aplicación
+#
+# Las variables ${VAR_NAME} se leen del archivo .env
+# que Docker Compose inyecta como variables de entorno.
+# Cuando corres el backend en IntelliJ (local), carga el
+# .env directamente desde la raíz del proyecto.
+# ============================================================
+
+server:
+  port: 8080
+
+spring:
+  application:
+    name: mindflow-api
+
+  # ── BASE DE DATOS (PostgreSQL) ──────────────────────────────
+  datasource:
+    url:      ${SPRING_DATASOURCE_URL}
+    username: ${SPRING_DATASOURCE_USERNAME}
+    password: ${SPRING_DATASOURCE_PASSWORD}
+    driver-class-name: org.postgresql.Driver
+
+    # HikariCP — pool de conexiones (valores conservadores para dev)
+    hikari:
+      maximum-pool-size: 10
+      minimum-idle: 2
+      connection-timeout: 20000   # 20s antes de lanzar error
+
+  # ── JPA / HIBERNATE ─────────────────────────────────────────
+  jpa:
+    hibernate:
+      # "validate" → Hibernate verifica que las entidades coincidan
+      # con el schema real, pero NO modifica la BD.
+      # Flyway es el único responsable de alterar el schema.
+      ddl-auto: validate
+    show-sql: false
+    properties:
+      hibernate:
+        dialect: org.hibernate.dialect.PostgreSQLDialect
+        format_sql: true
+        # Optimización: deshabilita el autocommit de HikariCP
+        # para que Hibernate gestione las transacciones correctamente
+        connection:
+          provider_disables_autocommit: true
+
+  # ── FLYWAY ──────────────────────────────────────────────────
+  flyway:
+    enabled: true
+    locations: classpath:db/migration
+    # baseline-on-migrate: el schema ya fue creado por Docker init (01_schema.sql).
+    # Esta opción le dice a Flyway: "si no existe flyway_schema_history,
+    # marca el estado actual como versión baseline (1) y no re-ejecutes V1".
+    # Para una BD nueva (producción), Flyway sí ejecutará V1 desde cero.
+    baseline-on-migrate: true
+    baseline-version: 1
+
+  # ── REDIS ───────────────────────────────────────────────────
+  data:
+    redis:
+      host: ${SPRING_DATA_REDIS_HOST:localhost}
+      port: ${SPRING_DATA_REDIS_PORT:6379}
+      # timeout de conexión (ms)
+      connect-timeout: 2000
+
+  # ── JACKSON (serialización JSON) ────────────────────────────
+  jackson:
+    # Serializa fechas como ISO-8601 ("2026-03-30T10:00:00Z")
+    # en lugar de timestamps numéricos
+    serialization:
+      write-dates-as-timestamps: false
+    # No incluir campos null en el JSON de respuesta
+    default-property-inclusion: non_null
+
+# ── SPRINGDOC / SWAGGER ──────────────────────────────────────
+springdoc:
+  api-docs:
+    path: /api-docs
+  swagger-ui:
+    path: /swagger-ui.html
+    # Expande las operaciones por defecto para facilitar pruebas
+    operations-sorter: method
+
+# ── JWT (se activará en S3) ──────────────────────────────────
+security:
+  jwt:
+    secret:        ${JWT_SECRET}
+    expiration-ms: ${JWT_EXPIRATION_MS:3600000}   # 1 hora por defecto
+
+# ── LOGGING ──────────────────────────────────────────────────
+logging:
+  level:
+    # Muestra los logs de nuestro código en DEBUG
+    com.negrete.mindflow: DEBUG
+    # Security en INFO para ver qué rutas se protegen sin spam
+    org.springframework.security: INFO
+    # Flyway en INFO para confirmar qué migraciones corren
+    org.flywaydb: INFO

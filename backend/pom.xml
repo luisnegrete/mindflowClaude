@@ -1,0 +1,214 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0
+                             https://maven.apache.org/xsd/maven-4.0.0.xsd">
+
+    <modelVersion>4.0.0</modelVersion>
+
+    <!-- ============================================================
+         PARENT — Spring Boot BOM (Bill of Materials)
+         Gestiona las versiones de todas las dependencias Spring.
+         No necesitas declarar versiones individuales para las libs
+         que forman parte del ecosistema Spring Boot.
+         ============================================================ -->
+    <parent>
+        <groupId>org.springframework.boot</groupId>
+        <artifactId>spring-boot-starter-parent</artifactId>
+        <version>3.3.5</version>
+        <relativePath/>
+    </parent>
+
+    <!-- ============================================================
+         COORDENADAS DEL PROYECTO
+         ============================================================ -->
+    <groupId>com.negrete.mindflow</groupId>
+    <artifactId>mindflow-api</artifactId>
+    <version>0.0.1-SNAPSHOT</version>
+    <name>mindflow-api</name>
+    <description>MindFlow — Sistema de Soporte Cognitivo (Backend API)</description>
+
+    <!-- ============================================================
+         PROPIEDADES GLOBALES
+         ============================================================ -->
+    <properties>
+        <java.version>17</java.version>
+        <!-- Versión del driver JWT que añadiremos en S3 -->
+        <jjwt.version>0.12.6</jjwt.version>
+    </properties>
+
+    <!-- ============================================================
+         DEPENDENCIAS
+         ============================================================ -->
+    <dependencies>
+
+        <!-- ── WEB / API REST ─────────────────────────────────────
+             Incluye: Spring MVC, Tomcat embebido, Jackson (JSON).
+             Habilita @RestController, @GetMapping, @PostMapping, etc.
+        ─────────────────────────────────────────────────────────── -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-web</artifactId>
+        </dependency>
+
+        <!-- ── WEBSOCKETS ─────────────────────────────────────────
+             Protocolo STOMP sobre WebSocket para el Focus Timer.
+             Permite conexión bidireccional persistente con el cliente
+             (heartbeat, señales de inactividad, recuperación de sesión).
+        ─────────────────────────────────────────────────────────── -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-websocket</artifactId>
+        </dependency>
+
+        <!-- ── JPA / HIBERNATE ────────────────────────────────────
+             ORM para mapear entidades Java ↔ tablas PostgreSQL.
+             Habilita @Entity, @Repository, Spring Data JPA repositories.
+        ─────────────────────────────────────────────────────────── -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-data-jpa</artifactId>
+        </dependency>
+
+        <!-- ── DRIVER POSTGRESQL ──────────────────────────────────
+             Conector JDBC que permite a JPA/Hibernate hablar con
+             PostgreSQL. Sin esto, el DataSource no puede conectarse.
+        ─────────────────────────────────────────────────────────── -->
+        <dependency>
+            <groupId>org.postgresql</groupId>
+            <artifactId>postgresql</artifactId>
+            <scope>runtime</scope>
+        </dependency>
+
+        <!-- ── FLYWAY ─────────────────────────────────────────────
+             Control de versiones de la BD. Ejecuta los scripts en
+             src/main/resources/db/migration/ en orden y lleva un
+             registro en flyway_schema_history para no repetirlos.
+        ─────────────────────────────────────────────────────────── -->
+        <dependency>
+            <groupId>org.flywaydb</groupId>
+            <artifactId>flyway-core</artifactId>
+        </dependency>
+        <!-- Módulo específico para PostgreSQL (requerido en Flyway 10+) -->
+        <dependency>
+            <groupId>org.flywaydb</groupId>
+            <artifactId>flyway-database-postgresql</artifactId>
+        </dependency>
+
+        <!-- ── SPRING SECURITY ────────────────────────────────────
+             Framework de autenticación y autorización. En S3 se
+             configurará con JWT. Por ahora bloquea todos los endpoints
+             (se deshabilitará temporalmente hasta S3).
+        ─────────────────────────────────────────────────────────── -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-security</artifactId>
+        </dependency>
+
+        <!-- ── VALIDATION ─────────────────────────────────────────
+             Bean Validation (JSR-380) vía Hibernate Validator.
+             Habilita @NotBlank, @Size, @Min, @Max en DTOs.
+             Valida datos de entrada antes de llegar a la lógica
+             de negocio (@Valid en @RequestBody).
+        ─────────────────────────────────────────────────────────── -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-validation</artifactId>
+        </dependency>
+
+        <!-- ── REDIS ──────────────────────────────────────────────
+             Almacenamiento en memoria para:
+             - Estado activo del Focus Timer (persiste entre refrescos)
+             - Sesiones de usuario
+             Habilita RedisTemplate y @Cacheable con Redis como backend.
+        ─────────────────────────────────────────────────────────── -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-data-redis</artifactId>
+        </dependency>
+
+        <!-- ── LOMBOK ─────────────────────────────────────────────
+             Genera en tiempo de compilación: constructores, getters,
+             setters, equals, hashCode, toString, builders.
+             Mantiene las clases Entity y DTO limpias y sin boilerplate.
+        ─────────────────────────────────────────────────────────── -->
+        <dependency>
+            <groupId>org.projectlombok</groupId>
+            <artifactId>lombok</artifactId>
+            <optional>true</optional>
+        </dependency>
+
+        <!-- ── JWT (preparado para S3) ────────────────────────────
+             Librería JJWT para generar y validar JSON Web Tokens.
+             Se usará en S3 para el filtro de autenticación.
+             Se declara aquí para que IntelliJ lo indexe desde el inicio.
+        ─────────────────────────────────────────────────────────── -->
+        <dependency>
+            <groupId>io.jsonwebtoken</groupId>
+            <artifactId>jjwt-api</artifactId>
+            <version>${jjwt.version}</version>
+        </dependency>
+        <dependency>
+            <groupId>io.jsonwebtoken</groupId>
+            <artifactId>jjwt-impl</artifactId>
+            <version>${jjwt.version}</version>
+            <scope>runtime</scope>
+        </dependency>
+        <dependency>
+            <groupId>io.jsonwebtoken</groupId>
+            <artifactId>jjwt-jackson</artifactId>
+            <version>${jjwt.version}</version>
+            <scope>runtime</scope>
+        </dependency>
+
+        <!-- ── SPRINGDOC / SWAGGER UI (preparado para S8) ────────
+             Genera documentación OpenAPI 3 automáticamente.
+             UI disponible en: http://localhost:8080/swagger-ui.html
+        ─────────────────────────────────────────────────────────── -->
+        <dependency>
+            <groupId>org.springdoc</groupId>
+            <artifactId>springdoc-openapi-starter-webmvc-ui</artifactId>
+            <version>2.6.0</version>
+        </dependency>
+
+        <!-- ── TESTING ────────────────────────────────────────────
+             JUnit 5 + Mockito + Spring Test.
+        ─────────────────────────────────────────────────────────── -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-test</artifactId>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>org.springframework.security</groupId>
+            <artifactId>spring-security-test</artifactId>
+            <scope>test</scope>
+        </dependency>
+
+    </dependencies>
+
+    <!-- ============================================================
+         BUILD
+         ============================================================ -->
+    <build>
+        <plugins>
+            <!-- Plugin principal de Spring Boot:
+                 - Empaqueta el JAR ejecutable (fat JAR con Tomcat embebido)
+                 - Excluye Lombok del JAR final (solo se necesita en compilación)
+            -->
+            <plugin>
+                <groupId>org.springframework.boot</groupId>
+                <artifactId>spring-boot-maven-plugin</artifactId>
+                <configuration>
+                    <excludes>
+                        <exclude>
+                            <groupId>org.projectlombok</groupId>
+                            <artifactId>lombok</artifactId>
+                        </exclude>
+                    </excludes>
+                </configuration>
+            </plugin>
+        </plugins>
+    </build>
+
+</project>

@@ -1,0 +1,85 @@
+{
+    // ============================================================
+    // MindFlow — Configuración del workspace VSCode
+    // ============================================================
+
+    // ── BASE DE DATOS (SQLTools) ─────────────────────────────────
+    // Conexión preconfigurada a PostgreSQL local (Docker)
+    "sqltools.connections": [
+        {
+            "name": "MindflowLocalhost",
+            "driver": "PostgreSQL",
+            "server": "localhost",
+            "port": 5432,
+            "database": "mindflow_db",
+            "username": "mindflow_user",
+            "askForPassword": true,
+            "previewLimit": 50,
+            "ssh": "Disabled"
+        }
+    ],
+
+    // ── JAVA ─────────────────────────────────────────────────────
+    // Apunta al subdirectorio backend/ como raíz del proyecto Maven.
+    // Sin esto, VSCode no encuentra el pom.xml y no indexa el código.
+    "java.project.sourcePaths": [
+        "backend/src/main/java",
+        "backend/src/test/java"
+    ],
+    "java.project.referencedLibraries": [
+        "backend/target/dependency/*.jar"
+    ],
+    // Directorio donde Maven descarga las dependencias
+    "java.configuration.maven.globalSettings": "",
+    // Versión de Java del proyecto (debe coincidir con pom.xml)
+    "java.configuration.runtimes": [
+        {
+            "name": "JavaSE-17",
+            "default": true
+        }
+    ],
+    // Habilita Lombok: evita los falsos errores "cannot find symbol"
+    "java.jdt.ls.lombokSupport.enabled": true,
+    // Formateador: no reformatea archivos que no tocamos
+    "java.format.onType.enabled": false,
+
+    // ── SPRING BOOT ──────────────────────────────────────────────
+    // Habilita el autocompletado de propiedades en application.yml
+    "spring-boot.ls.java.home": "",
+    // Muestra hints de beans y mappings directamente en el editor
+    "spring-boot.ls.problem.application-properties.UNKNOWN_PROPERTY_KEY": "WARNING",
+
+    // ── YAML ─────────────────────────────────────────────────────
+    // Asocia application.yml con el schema de Spring Boot para
+    // autocompletado y validación de propiedades
+    "yaml.schemas": {
+        "https://raw.githubusercontent.com/spring-io/spring-boot/main/spring-boot-project/spring-boot/src/main/resources/META-INF/additional-spring-configuration-metadata.json": [
+            "backend/src/main/resources/application.yml",
+            "backend/src/main/resources/application-*.yml"
+        ]
+    },
+    "yaml.format.enable": true,
+
+    // ── EDITOR ───────────────────────────────────────────────────
+    // Indentación de 4 espacios para Java (convención estándar)
+    "[java]": {
+        "editor.tabSize": 4,
+        "editor.insertSpaces": true,
+        "editor.formatOnSave": true
+    },
+    // YAML con 2 espacios (convención Spring)
+    "[yaml]": {
+        "editor.tabSize": 2,
+        "editor.insertSpaces": true,
+        "editor.formatOnSave": true
+    },
+    // Excluir carpetas de build del árbol de archivos
+    "files.exclude": {
+        "backend/target": true,
+        "**/.DS_Store": true
+    },
+    // Excluir target/ del watcher para no saturar el sistema de archivos
+    "files.watcherExclude": {
+        "backend/target/**": true
+    }
+}

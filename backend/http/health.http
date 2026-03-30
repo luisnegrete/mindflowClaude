@@ -1,0 +1,20 @@
+# ============================================================
+# MindFlow API — Pruebas de Health (REST Client para VSCode)
+#
+# Requisito: extensión "REST Client" (humao.rest-client)
+# Uso: haz clic en "Send Request" encima de cada petición
+# ============================================================
+
+@baseUrl = http://localhost:8080/api/v1
+
+### ── 1. Health Check ────────────────────────────────────────
+# Verifica que Spring Boot arrancó y responde.
+# Respuesta esperada: { "status": "UP", "app": "mindflow-api", ... }
+GET {{baseUrl}}/health
+Accept: application/json
+
+### ── 2. Swagger UI (verificar documentación) ────────────────
+# Abre en el navegador: http://localhost:8080/swagger-ui.html
+# Este request verifica que el endpoint de docs responde.
+GET http://localhost:8080/api-docs
+Accept: application/json

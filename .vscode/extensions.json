@@ -1,0 +1,55 @@
+{
+    // ============================================================
+    // MindFlow — Extensiones recomendadas para VSCode
+    //
+    // VSCode mostrará un popup "Install recommended extensions"
+    // la primera vez que abras el workspace.
+    // También puedes instalarlas desde:
+    //   Cmd+Shift+P → "Extensions: Show Recommended Extensions"
+    // ============================================================
+    "recommendations": [
+        // ── JAVA / SPRING BOOT ──────────────────────────────────
+        // Pack oficial de Microsoft con todo lo necesario para Java:
+        // Language Support, Debugger, Test Runner, Maven, Project Manager
+        "vscjava.vscode-java-pack",
+
+        // Spring Boot Dashboard: panel lateral para arrancar/detener
+        // la app, ver endpoints activos y beans registrados
+        "vmware.vscode-spring-boot-dashboard",
+
+        // Spring Boot Tools: autocompletado en application.yml
+        // (sugiere propiedades Spring, valida valores, muestra docs)
+        "vmware.vscode-spring-boot",
+
+        // Spring Initializr: genera proyectos Spring Boot desde VSCode
+        // Cmd+Shift+P → "Spring Initializr: Create a Maven Project"
+        "vscjava.vscode-spring-initializr",
+
+        // ── BASE DE DATOS ────────────────────────────────────────
+        // SQLTools: cliente SQL integrado (ya tienes la conexión configurada)
+        "mtxr.sqltools",
+        // Driver PostgreSQL para SQLTools
+        "mtxr.sqltools-driver-pg",
+
+        // ── DOCKER ───────────────────────────────────────────────
+        // Gestión de contenedores, imágenes y docker-compose
+        // desde el panel lateral de VSCode
+        "ms-azuretools.vscode-docker",
+
+        // ── ENTORNO ──────────────────────────────────────────────
+        // Resaltado de sintaxis y autocompletado en archivos .env
+        "mikestead.dotenv",
+
+        // ── CALIDAD / UTILIDADES ─────────────────────────────────
+        // Lombok: elimina los falsos errores de "symbol not found"
+        // que produce VSCode cuando las clases usan @Data, @Builder, etc.
+        "GabrielBB.vscode-lombok",
+
+        // YAML: validación y autocompletado en application.yml
+        "redhat.vscode-yaml",
+
+        // REST Client: prueba endpoints HTTP directamente desde VSCode
+        // (alternativa a Postman, sin salir del editor)
+        "humao.rest-client"
+    ]
+}

@@ -1,0 +1,146 @@
+{
+    // ============================================================
+    // MindFlow — Tareas del workspace
+    //
+    // Acceso: Cmd+Shift+P → "Tasks: Run Task"
+    // Las tareas con "group: build" aparecen en Cmd+Shift+B
+    // ============================================================
+    "version": "2.0.0",
+    "tasks": [
+
+        // ── DOCKER ───────────────────────────────────────────────
+
+        {
+            "label": "docker:up",
+            "detail": "Levanta PostgreSQL + Redis en segundo plano",
+            "type": "shell",
+            "command": "docker compose up -d",
+            "options": {
+                // Ejecuta desde la raíz donde está el docker-compose.yml
+                "cwd": "${workspaceFolder}"
+            },
+            "presentation": {
+                "reveal": "always",
+                "panel": "shared",
+                "showReuseMessage": false
+            },
+            "problemMatcher": []
+        },
+
+        {
+            "label": "docker:down",
+            "detail": "Detiene los contenedores (conserva los datos)",
+            "type": "shell",
+            "command": "docker compose down",
+            "options": {
+                "cwd": "${workspaceFolder}"
+            },
+            "presentation": {
+                "reveal": "always",
+                "panel": "shared"
+            },
+            "problemMatcher": []
+        },
+
+        {
+            "label": "docker:logs",
+            "detail": "Muestra los logs de PostgreSQL y Redis en tiempo real",
+            "type": "shell",
+            "command": "docker compose logs -f",
+            "options": {
+                "cwd": "${workspaceFolder}"
+            },
+            "presentation": {
+                "reveal": "always",
+                "panel": "dedicated"
+            },
+            "problemMatcher": [],
+            "isBackground": true
+        },
+
+        // ── MAVEN ─────────────────────────────────────────────────
+
+        {
+            "label": "mvn:compile",
+            "detail": "Compila el proyecto sin ejecutar tests",
+            "type": "shell",
+            "command": "./mvnw compile",
+            "options": {
+                "cwd": "${workspaceFolder}/backend",
+                "env": {
+                    "JAVA_HOME": "/Library/Java/JavaVirtualMachines/temurin-17.jdk/Contents/Home"
+                }
+            },
+            "group": {
+                "kind": "build",
+                "isDefault": true
+            },
+            "presentation": {
+                "reveal": "always",
+                "panel": "shared"
+            },
+            "problemMatcher": "$javac"
+        },
+
+        {
+            "label": "mvn:test",
+            "detail": "Ejecuta todos los tests de JUnit 5",
+            "type": "shell",
+            "command": "./mvnw test",
+            "options": {
+                "cwd": "${workspaceFolder}/backend",
+                // Inyecta las variables del .env al proceso Maven
+                "env": {
+                    "JAVA_HOME": "/Library/Java/JavaVirtualMachines/temurin-17.jdk/Contents/Home",
+                    "SPRING_DATASOURCE_URL": "jdbc:postgresql://localhost:5432/mindflow_db",
+                    "SPRING_DATASOURCE_USERNAME": "mindflow_user",
+                    "SPRING_DATASOURCE_PASSWORD": "mindflow_secret_local",
+                    "SPRING_DATA_REDIS_HOST": "localhost",
+                    "SPRING_DATA_REDIS_PORT": "6379",
+                    "JWT_SECRET": "mindflow_jwt_dev_secret_change_in_production",
+                    "JWT_EXPIRATION_MS": "3600000"
+                }
+            },
+            "group": "test",
+            "presentation": {
+                "reveal": "always",
+                "panel": "shared"
+            },
+            "problemMatcher": "$javac"
+        },
+
+        {
+            "label": "mvn:package",
+            "detail": "Genera el JAR ejecutable en backend/target/",
+            "type": "shell",
+            "command": "./mvnw package -DskipTests",
+            "options": {
+                "cwd": "${workspaceFolder}/backend",
+                "env": {
+                    "JAVA_HOME": "/Library/Java/JavaVirtualMachines/temurin-17.jdk/Contents/Home"
+                }
+            },
+            "group": "build",
+            "presentation": {
+                "reveal": "always",
+                "panel": "shared"
+            },
+            "problemMatcher": "$javac"
+        },
+
+        {
+            "label": "mvn:clean",
+            "detail": "Elimina la carpeta target/ (reset de build)",
+            "type": "shell",
+            "command": "./mvnw clean",
+            "options": {
+                "cwd": "${workspaceFolder}/backend"
+            },
+            "presentation": {
+                "reveal": "always",
+                "panel": "shared"
+            },
+            "problemMatcher": []
+        }
+    ]
+}
