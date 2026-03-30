@@ -1,23 +1,43 @@
-# Credenciales — NUNCA a Git
+# ============================================================
+# MindFlow — .gitignore
+# ============================================================
+
+# ── CREDENCIALES (NUNCA a Git) ───────────────────────────────
 .env
 
-# IntelliJ
-.idea/
-*.iml
-*.iws
-*.ipr
+# ── MAVEN (backend/) ────────────────────────────────────────
+# Carpeta de compilación — se regenera con ./mvnw compile
+backend/target/
 
-# Maven
-target/
-!.mvn/wrapper/maven-wrapper.jar
+# Maven Wrapper: mvnw y mvnw.cmd SÍ se commitean (permiten
+# compilar sin tener Maven instalado globalmente).
+# distributionType=only-script → no hay maven-wrapper.jar
 
-# Spring Boot
+# ── SPRING BOOT ──────────────────────────────────────────────
+# Perfil de configuración local (sobreescribe application.yml)
+# Útil para credenciales o puertos alternativos en dev personal
+backend/src/main/resources/application-local.yml
+
+# Logs generados en ejecución
 *.log
 logs/
 
-# OS
+# ── FRONTEND (Next.js — Fase S9) ─────────────────────────────
+# Se activarán cuando se cree el directorio frontend/
+frontend/node_modules/
+frontend/.next/
+frontend/out/
+frontend/.env.local
+
+# ── VSCode ───────────────────────────────────────────────────
+# .vscode/ NO está ignorado — sus archivos (settings, launch,
+# tasks, extensions) se commitean para compartir la configuración
+# del workspace con el equipo.
+
+# ── SISTEMA OPERATIVO ────────────────────────────────────────
 .DS_Store
 Thumbs.db
 
-# Docker override local
+# ── DOCKER ───────────────────────────────────────────────────
+# Override local de docker-compose (puertos alternativos, etc.)
 docker-compose.override.yml
