@@ -23,8 +23,12 @@ import org.springframework.security.web.authentication.UsernamePasswordAuthentic
  * Reemplaza la SecurityConfig temporal de S2.
  *
  * Esquema de seguridad:
- * - Endpoints públicos: /api/v1/auth/**, /api/v1/health,
- * /swagger-ui/**, /api-docs/**
+ * - Endpoints públicos:
+ * /api/v1/auth/**, (registro/login)
+ * /api/v1/health, (health check)
+ * /swagger-ui/**, (Swagger UI)
+ * /api-docs/** (OpenAPI docs)
+ * /ws/** (WebSocket)
  * - Todo lo demás: requiere JWT válido en Authorization: Bearer <token>
  *
  * Stateless: sin sesiones HTTP — cada request se autentica
@@ -37,9 +41,8 @@ import org.springframework.security.web.authentication.UsernamePasswordAuthentic
  * seguridad y rendimiento en el hashing de contraseñas.
  * Esta configuración garantiza que solo usuarios autenticados con un JWT válido
  * puedan acceder a los endpoints protegidos, mientras que los endpoints
- * públicos
- * permanecen accesibles sin autenticación, proporcionando una base sólida para
- * la seguridad de la API REST.
+ * públicos permanecen accesibles sin autenticación, proporcionando una base
+ * sólida para la seguridad de la API REST.
  * 
  * @author José Luis Negrete
  * @version 1.0
@@ -67,7 +70,8 @@ public class SecurityConfig {
                                 "/api/v1/health",
                                 "/swagger-ui/**",
                                 "/swagger-ui.html",
-                                "/api-docs/**")
+                                "/api-docs/**",
+                                "/ws/**")
                         .permitAll()
                         // Todo lo demás requiere autenticación
                         .anyRequest().authenticated())

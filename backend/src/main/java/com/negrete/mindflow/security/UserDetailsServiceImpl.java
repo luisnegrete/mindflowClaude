@@ -15,8 +15,19 @@ import org.springframework.transaction.annotation.Transactional;
  * antes de validar credenciales. En MindFlow el "username" que usamos
  * internamente es el email (es el campo único que se usa para login).
  *
- * Devuelve un UserDetails de Spring (org.springframework.security.core.userdetails.User)
+ * Devuelve un UserDetails de Spring
+ * (org.springframework.security.core.userdetails.User)
  * construido a partir de nuestra entidad User de JPA, sin acoplar ambas.
+ * El password se devuelve como el hash almacenado en la base de datos, y Spring
+ * se encarga de verificarlo usando BCryptPasswordEncoder.
+ * 
+ * Nota: Si en el futuro se agregan roles o permisos, aquí es donde se deberían
+ * mapear
+ * a los authorities de Spring Security.
+ * 
+ * @author José Luis Negrete
+ * @version 1.0
+ * @since 2024-06
  */
 @Service
 @RequiredArgsConstructor
@@ -28,14 +39,12 @@ public class UserDetailsServiceImpl implements UserDetailsService {
     @Transactional(readOnly = true)
     public UserDetails loadUserByUsername(String email) throws UsernameNotFoundException {
         com.negrete.mindflow.entity.User user = userRepository.findByEmail(email)
-                .orElseThrow(() ->
-                    new UsernameNotFoundException("Usuario no encontrado con email: " + email)
-                );
+                .orElseThrow(() -> new UsernameNotFoundException("Usuario no encontrado con email: " + email));
 
         // Spring Security User builder:
-        // - username  → email (es el subject del JWT)
-        // - password  → password_hash (BCrypt, Spring lo verifica internamente)
-        // - roles     → por ahora todos son ROLE_USER (sin RBAC en S3)
+        // - username → email (es el subject del JWT)
+        // - password → password_hash (BCrypt, Spring lo verifica internamente)
+        // - roles → por ahora todos son ROLE_USER (sin RBAC en S3)
         return org.springframework.security.core.userdetails.User
                 .withUsername(user.getEmail())
                 .password(user.getPasswordHash())

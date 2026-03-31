@@ -20,16 +20,20 @@ import java.io.IOException;
  * Filtro JWT que intercepta cada request HTTP una sola vez.
  *
  * Flujo por request:
- *   1. Lee el header "Authorization: Bearer <token>"
- *   2. Extrae el email del token
- *   3. Carga el usuario desde la BD vía UserDetailsService
- *   4. Valida token (firma + expiración + coincidencia de email)
- *   5. Si es válido → pone la autenticación en el SecurityContext
- *   6. Pasa al siguiente filtro de la cadena
+ * 1. Lee el header "Authorization: Bearer <token>"
+ * 2. Extrae el email del token
+ * 3. Carga el usuario desde la BD vía UserDetailsService
+ * 4. Valida token (firma + expiración + coincidencia de email)
+ * 5. Si es válido → pone la autenticación en el SecurityContext
+ * 6. Pasa al siguiente filtro de la cadena
  *
  * Si el token falta o es inválido, el filtro pasa silenciosamente
  * y Spring Security rechazará el request con 401 en los endpoints
  * protegidos (configurado en SecurityConfig).
+ * 
+ * @author José Luis Negrete
+ * @version 1.0
+ * @since 2024-06
  */
 @Slf4j
 @Component
@@ -43,8 +47,7 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
     protected void doFilterInternal(
             @NonNull HttpServletRequest request,
             @NonNull HttpServletResponse response,
-            @NonNull FilterChain filterChain
-    ) throws ServletException, IOException {
+            @NonNull FilterChain filterChain) throws ServletException, IOException {
 
         final String authHeader = request.getHeader("Authorization");
 
@@ -66,15 +69,12 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
 
                 if (jwtUtils.isTokenValid(token, userDetails)) {
                     // Crear el objeto de autenticación y registrarlo en el contexto
-                    UsernamePasswordAuthenticationToken authToken =
-                            new UsernamePasswordAuthenticationToken(
-                                    userDetails,
-                                    null,                        // credentials = null (ya autenticado)
-                                    userDetails.getAuthorities()
-                            );
+                    UsernamePasswordAuthenticationToken authToken = new UsernamePasswordAuthenticationToken(
+                            userDetails,
+                            null, // credentials = null (ya autenticado)
+                            userDetails.getAuthorities());
                     authToken.setDetails(
-                            new WebAuthenticationDetailsSource().buildDetails(request)
-                    );
+                            new WebAuthenticationDetailsSource().buildDetails(request));
                     SecurityContextHolder.getContext().setAuthentication(authToken);
                 }
             }
