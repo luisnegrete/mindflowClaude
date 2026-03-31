@@ -14,6 +14,18 @@ import java.time.ZonedDateTime;
  *
  * Implementa UserDetails indirectamente a través de UserDetailsServiceImpl,
  * manteniendo la entidad limpia de dependencias de Spring Security.
+ * 
+ * El campo passwordHash almacena el hash de la contraseña utilizando BCrypt, y
+ * nunca se expone en respuestas JSON ni se incluye en toString() para
+ * seguridad.
+ * Los campos relacionados con el sistema de niveles y rachas permiten gamificar
+ * la experiencia del usuario, incentivando la consistencia y el progreso.
+ * El uso de Lombok reduce el boilerplate de getters, setters, constructores,
+ * etc., facilitando el desarrollo y mantenimiento de la clase.
+ * 
+ * @author José Luis Negrete
+ * @version 1.0
+ * @since 2024-06
  */
 @Entity
 @Table(name = "users")
