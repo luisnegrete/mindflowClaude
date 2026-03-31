@@ -1,0 +1,67 @@
+package com.negrete.mindflow.controller;
+
+import com.negrete.mindflow.dto.planning.SmartPickResponse;
+import com.negrete.mindflow.dto.planning.WeekAssignRequest;
+import com.negrete.mindflow.dto.planning.WeeklyContainerResponse;
+import com.negrete.mindflow.dto.task.TaskResponse;
+import com.negrete.mindflow.service.PlanningService;
+import jakarta.validation.Valid;
+import lombok.RequiredArgsConstructor;
+import org.springframework.format.annotation.DateTimeFormat;
+import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.security.core.userdetails.UserDetails;
+import org.springframework.web.bind.annotation.*;
+
+import java.time.LocalDate;
+
+/**
+ * Controlador para la planificación de tareas.
+ * Incluye:
+ * - Asignar tareas a semanas de planificación.
+ * - Obtener el contenedor semanal con tareas y metadatos.
+ * - Smart Pick: sugerencias de tareas para el día actual basadas en capacidad
+ * disponible.
+ * Se asume que la autenticación se maneja a nivel de seguridad y el controlador
+ * recibe el email del usuario autenticado para resolver su identidad.
+ * 
+ * @author José Luis Negrete
+ * @version 1.0
+ * @since 2024-06
+ */
+@RestController
+@RequestMapping("/api/v1/planning")
+@RequiredArgsConstructor
+public class PlanningController {
+
+    private final PlanningService planningService;
+
+    // Asignar tarea a una semana
+    @PutMapping("/tasks/{id}/week")
+    public ResponseEntity<TaskResponse> assignToWeek(
+            @AuthenticationPrincipal UserDetails principal,
+            @PathVariable Integer id,
+            @Valid @RequestBody WeekAssignRequest request) {
+
+        return ResponseEntity.ok(
+                planningService.assignToWeek(principal.getUsername(), id, request));
+    }
+
+    // Contenedor semanal — ?date=2026-03-31 (cualquier día de la semana)
+    @GetMapping("/week")
+    public ResponseEntity<WeeklyContainerResponse> getWeek(
+            @AuthenticationPrincipal UserDetails principal,
+            @RequestParam(defaultValue = "#{T(java.time.LocalDate).now().toString()}") @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate date) {
+
+        return ResponseEntity.ok(
+                planningService.getWeeklyContainer(principal.getUsername(), date));
+    }
+
+    // Smart Pick para hoy
+    @GetMapping("/smart-pick")
+    public ResponseEntity<SmartPickResponse> smartPick(
+            @AuthenticationPrincipal UserDetails principal) {
+
+        return ResponseEntity.ok(planningService.smartPick(principal.getUsername()));
+    }
+}

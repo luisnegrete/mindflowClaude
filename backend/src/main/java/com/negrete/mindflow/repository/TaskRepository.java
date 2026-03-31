@@ -6,9 +6,36 @@ import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
+import java.time.LocalDate;
 import java.util.List;
 import java.util.Optional;
 
+/**
+ * Repositorio para la entidad Task, con métodos personalizados para consultas
+ * comunes.
+ * - findByUserUserIdOrderByCreatedAtDesc: Obtiene tareas de un usuario
+ * ordenadas por fecha de creación.
+ * - findByUserUserIdAndStatusOrderByCreatedAtDesc: Filtra tareas por estado.
+ * - findByTaskIdAndUserUserId: Verifica la propiedad de la tarea antes de
+ * modificarla (seguridad).
+ * - countActiveByUserId: Cuenta tareas activas para un usuario (para dashboard
+ * futuro).
+ * - findByUserUserIdAndPlanningWeekOrderByIsNonNegotiableDescPriorityAsc:
+ * Obtiene tareas de la semana de planificación, ordenadas por no negociable y
+ * prioridad.
+ * - findCandidatesForSmartPick: Obtiene tareas candidatas para Smart Pick, sin
+ * target_date o con target_date <= hoy, estado PENDING, ordenadas por no
+ * negociable, prioridad y fecha de creación.
+ * - sumEstimatedMinutesForDate: Suma minutos estimados para el día (tareas
+ * PENDING o IN_PROGRESS con target_date = día).
+ * Nota: Se asume que la entidad Task tiene las relaciones y campos necesarios
+ * para estas consultas (user, createdAt, status, targetDate, isNonNegotiable,
+ * priority, estimatedMinutes, etc.).
+ * 
+ * @author José Luis Negrete
+ * @version 1.0
+ * @since 2024-06
+ */
 public interface TaskRepository extends JpaRepository<Task, Integer> {
 
     // Tareas de un usuario ordenadas por fecha de creación (más reciente primero)
@@ -23,4 +50,29 @@ public interface TaskRepository extends JpaRepository<Task, Integer> {
     // Conteo de tareas activas (para dashboard futuro)
     @Query("SELECT COUNT(t) FROM Task t WHERE t.user.userId = :userId AND t.status <> 'COMPLETED'")
     long countActiveByUserId(@Param("userId") Integer userId);
+
+    // Tareas de la semana de planificación
+    List<Task> findByUserUserIdAndPlanningWeekOrderByIsNonNegotiableDescPriorityAsc(
+            Integer userId, LocalDate planningWeek);
+
+    // Tareas candidatas para Smart Pick:
+    // sin target_date o con target_date <= hoy, estado PENDING
+    @Query("""
+            SELECT t FROM Task t
+            WHERE t.user.userId = :userId
+              AND t.status = 'PENDING'
+              AND (t.targetDate IS NULL OR t.targetDate <= :today)
+            ORDER BY t.isNonNegotiable DESC, t.priority ASC, t.createdAt ASC
+            """)
+    List<Task> findCandidatesForSmartPick(@Param("userId") Integer userId, @Param("today") LocalDate today);
+
+    // Suma de minutos estimados para el día (tareas PENDING o IN_PROGRESS con
+    // target_date = día)
+    @Query("""
+            SELECT COALESCE(SUM(t.estimatedMinutes), 0) FROM Task t
+            WHERE t.user.userId = :userId
+              AND t.targetDate = :date
+              AND t.status IN ('PENDING', 'IN_PROGRESS')
+            """)
+    int sumEstimatedMinutesForDate(@Param("userId") Integer userId, @Param("date") LocalDate date);
 }
