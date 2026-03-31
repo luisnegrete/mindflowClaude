@@ -1,0 +1,166 @@
+### MindFlow — Task Service (S4)
+### Ejecutar primero auth.http para obtener el token
+### Reemplaza {{token}} con el accessToken del login
+
+@base = http://localhost:8080/api/v1
+@token = eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiJqb3NlQG1pbmRmbG93LmRldiIsImlhdCI6MTc3NDk1NjgzNywiZXhwIjoxNzc0OTYwNDM3fQ.d3IvoKCiHASFPK8xBZ1QhCWk8yjzZd_R_4zHr72klu4
+
+# ─────────────────────────────────────────────
+# 1. Quick-In: captura rápida (solo título)
+# ─────────────────────────────────────────────
+POST {{base}}/tasks/quick
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "title": "Revisar documentación de Flyway"
+}
+
+###
+
+# ─────────────────────────────────────────────
+# 2. Quick-In con rawData (captura enriquecida)
+# ─────────────────────────────────────────────
+POST {{base}}/tasks/quick
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "title": "Leer artículo sobre arquitectura hexagonal",
+  "rawData": {
+    "source": "browser",
+    "url": "https://example.com/hexagonal-arch",
+    "tags": ["arquitectura", "backend"]
+  }
+}
+
+###
+
+# ─────────────────────────────────────────────
+# 3. Crear tarea completa (PENDING)
+# ─────────────────────────────────────────────
+POST {{base}}/tasks
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "title": "Implementar Task Service S4",
+  "description": "Entidad, repositorio, servicio, controller y pruebas",
+  "priority": "HIGH",
+  "isNonNegotiable": true,
+  "estimatedMinutes": 120,
+  "targetDate": "2026-03-31"
+}
+
+###
+
+# ─────────────────────────────────────────────
+# 4. Listar todas las tareas del usuario
+# ─────────────────────────────────────────────
+GET {{base}}/tasks
+Authorization: Bearer {{token}}
+
+###
+
+# ─────────────────────────────────────────────
+# 5. Ver tarea por ID
+# ─────────────────────────────────────────────
+GET {{base}}/tasks/1
+Authorization: Bearer {{token}}
+
+###
+
+# ─────────────────────────────────────────────
+# 6. Actualizar tarea
+# ─────────────────────────────────────────────
+PUT {{base}}/tasks/1
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "title": "Implementar Task Service S4 — ACTUALIZADO",
+  "description": "Completo con pruebas y manejador de errores",
+  "priority": "HIGH",
+  "isNonNegotiable": true,
+  "estimatedMinutes": 90,
+  "targetDate": "2026-03-31"
+}
+
+###
+
+# ─────────────────────────────────────────────
+# 7. Transición de estado: RAW → PENDING
+# ─────────────────────────────────────────────
+PATCH {{base}}/tasks/1/status
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "status": "PENDING"
+}
+
+###
+
+# ─────────────────────────────────────────────
+# 8. Transición: PENDING → IN_PROGRESS
+# ─────────────────────────────────────────────
+PATCH {{base}}/tasks/1/status
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "status": "IN_PROGRESS"
+}
+
+###
+
+# ─────────────────────────────────────────────
+# 9. Transición: IN_PROGRESS → COMPLETED
+# ─────────────────────────────────────────────
+PATCH {{base}}/tasks/1/status
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "status": "COMPLETED"
+}
+
+###
+
+# ─────────────────────────────────────────────
+# 10. Transición inválida (debe devolver 409)
+#     COMPLETED → IN_PROGRESS no está permitido
+# ─────────────────────────────────────────────
+PATCH {{base}}/tasks/1/status
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "status": "IN_PROGRESS"
+}
+
+###
+
+# ─────────────────────────────────────────────
+# 11. Límite No Negociables (3 máximo por día)
+#     Crea 3 NN y luego intenta un 4to — debe devolver 409
+# ─────────────────────────────────────────────
+POST {{base}}/tasks
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "title": "No Negociable #4 (debe fallar)",
+  "isNonNegotiable": true,
+  "targetDate": "2026-03-31"
+}
+
+###
+
+# ─────────────────────────────────────────────
+# 12. Eliminar tarea
+# ─────────────────────────────────────────────
+DELETE {{base}}/tasks/1
+Authorization: Bearer {{token}}
+
+###

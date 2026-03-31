@@ -81,5 +81,6 @@
     // Excluir target/ del watcher para no saturar el sistema de archivos
     "files.watcherExclude": {
         "backend/target/**": true
-    }
+    },
+    "java.compile.nullAnalysis.mode": "automatic"
 }
