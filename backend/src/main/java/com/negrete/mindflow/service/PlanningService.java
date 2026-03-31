@@ -1,0 +1,170 @@
+package com.negrete.mindflow.service;
+
+import com.negrete.mindflow.dto.planning.SmartPickResponse;
+import com.negrete.mindflow.dto.planning.WeekAssignRequest;
+import com.negrete.mindflow.dto.planning.WeeklyContainerResponse;
+import com.negrete.mindflow.dto.task.TaskResponse;
+import com.negrete.mindflow.entity.Task;
+import com.negrete.mindflow.entity.TaskStatus;
+import com.negrete.mindflow.entity.User;
+import com.negrete.mindflow.repository.TaskRepository;
+import com.negrete.mindflow.repository.UserRepository;
+import lombok.RequiredArgsConstructor;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.time.DayOfWeek;
+import java.time.LocalDate;
+import java.time.temporal.TemporalAdjusters;
+import java.util.ArrayList;
+import java.util.List;
+
+/**
+ * Servicio para la lógica de planificación de tareas.
+ * Incluye:
+ * - Asignar tareas a semanas de planificación (con validaciones de estado y
+ * fechas).
+ * - Obtener el contenedor semanal con tareas y metadatos.
+ * - Smart Pick: sugerencias de tareas para el día actual basadas en capacidad
+ * disponible.
+ * Se asume que el controlador se encargará de la autenticación y pasará el
+ * email del usuario para resolver su identidad.
+ * 
+ * @author José Luis Negrete
+ * @version 1.0
+ * @since 2024-06
+ */
+
+@Service
+@RequiredArgsConstructor
+public class PlanningService {
+
+    private static final int DEFAULT_DAILY_CAPACITY_MIN = 480; // 8 horas
+
+    private final TaskRepository taskRepository;
+    private final UserRepository userRepository;
+
+    // ── Asignar tarea a semana ────────────────────────────────
+
+    @Transactional
+    public TaskResponse assignToWeek(String email, Integer taskId, WeekAssignRequest request) {
+        User user = resolveUser(email);
+        Task task = resolveTask(taskId, user.getUserId());
+
+        if (task.getStatus() == TaskStatus.COMPLETED) {
+            throw new IllegalStateException("No se puede replanificar una tarea completada.");
+        }
+
+        LocalDate monday = toMonday(request.weekDate());
+
+        // planning_week solo se asigna la primera vez
+        if (task.getPlanningWeek() == null) {
+            task.setPlanningWeek(monday);
+        }
+
+        // targetDate sí puede actualizarse
+        if (request.targetDate() != null) {
+            LocalDate sunday = monday.plusDays(6);
+            if (request.targetDate().isBefore(monday) || request.targetDate().isAfter(sunday)) {
+                throw new IllegalArgumentException(
+                        "targetDate debe estar dentro de la semana (%s – %s)."
+                                .formatted(monday, sunday));
+            }
+            task.setTargetDate(request.targetDate());
+        }
+
+        // Si estaba en RAW, promover a PENDING al planificar
+        if (task.getStatus() == TaskStatus.RAW) {
+            task.setStatus(TaskStatus.PENDING);
+        }
+
+        return TaskResponse.from(taskRepository.save(task));
+    }
+
+    // ── Contenedor semanal ────────────────────────────────────
+
+    @Transactional(readOnly = true)
+    public WeeklyContainerResponse getWeeklyContainer(String email, LocalDate anyDayOfWeek) {
+        User user = resolveUser(email);
+        LocalDate monday = toMonday(anyDayOfWeek);
+        LocalDate sunday = monday.plusDays(6);
+
+        List<Task> tasks = taskRepository
+                .findByUserUserIdAndPlanningWeekOrderByIsNonNegotiableDescPriorityAsc(
+                        user.getUserId(), monday);
+
+        List<TaskResponse> responses = tasks.stream().map(TaskResponse::from).toList();
+
+        int totalMinutes = tasks.stream()
+                .mapToInt(t -> t.getEstimatedMinutes() != null ? t.getEstimatedMinutes() : 0)
+                .sum();
+
+        long nnCount = tasks.stream().filter(Task::getIsNonNegotiable).count();
+
+        return new WeeklyContainerResponse(
+                monday, sunday,
+                tasks.size(),
+                totalMinutes,
+                (int) nnCount,
+                responses);
+    }
+
+    // ── Smart Pick ────────────────────────────────────────────
+    // Sugerencias de tareas para el día actual basadas en capacidad disponible.
+
+    @Transactional(readOnly = true)
+    public SmartPickResponse smartPick(String email) {
+        User user = resolveUser(email);
+        LocalDate today = LocalDate.now();
+
+        int alreadyPlanned = taskRepository.sumEstimatedMinutesForDate(user.getUserId(), today);
+        int available = Math.max(0, DEFAULT_DAILY_CAPACITY_MIN - alreadyPlanned);
+
+        List<Task> candidates = taskRepository
+                .findCandidatesForSmartPick(user.getUserId(), today);
+
+        // Selecciona tareas hasta llenar la capacidad disponible
+        List<TaskResponse> suggestions = new ArrayList<>();
+        int accumulated = 0;
+
+        for (Task candidate : candidates) {
+            int estimated = candidate.getEstimatedMinutes() != null
+                    ? candidate.getEstimatedMinutes()
+                    : 0;
+
+            // Siempre incluye No Negociables aunque superen la capacidad
+            if (candidate.getIsNonNegotiable() || accumulated + estimated <= available) {
+                suggestions.add(TaskResponse.from(candidate));
+                accumulated += estimated;
+            }
+        }
+
+        return new SmartPickResponse(
+                today,
+                DEFAULT_DAILY_CAPACITY_MIN,
+                alreadyPlanned,
+                available,
+                suggestions);
+    }
+
+    // ── Helpers ───────────────────────────────────────────────
+
+    // Normaliza cualquier fecha de la semana al lunes correspondiente
+    private LocalDate toMonday(LocalDate date) {
+        return date.with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY));
+    }
+
+    // Resuelve usuario por email, lanza excepción si no existe
+    private User resolveUser(String email) {
+        return userRepository.findByEmail(email)
+                .orElseThrow(() -> new IllegalStateException("Usuario no encontrado: " + email));
+    }
+
+    // Resuelve tarea por ID y usuario, lanza excepción si no existe o no pertenece
+    // al usuario
+    private Task resolveTask(Integer taskId, Integer userId) {
+        return taskRepository.findByTaskIdAndUserUserId(taskId, userId)
+                .orElseThrow(() -> new jakarta.persistence.EntityNotFoundException(
+                        "Tarea %d no encontrada o no pertenece al usuario.".formatted(taskId)));
+    }
+}

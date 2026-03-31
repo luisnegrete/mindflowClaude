@@ -1,0 +1,36 @@
+### MindFlow — Planning Service (S5)
+### Requiere token válido de auth.http
+
+@base = http://localhost:8080/api/v1
+@token = eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiJqb3NlQG1pbmRmbG93LmRldiIsImlhdCI6MTc3NDk2MDIzMiwiZXhwIjoxNzc0OTYzODMyfQ.m5kLX9rwfgkeOg_Mx4rdjmeFY06YqgTpf1L_DAPGu5c
+
+# ─────────────────────────────────────────────
+# 1. Asignar tarea al contenedor semanal
+#    Cambia el ID según una tarea existente
+# ─────────────────────────────────────────────
+PUT {{base}}/planning/tasks/2/week
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "weekDate": "2026-03-31",
+  "targetDate": "2026-04-01"
+}
+
+###
+
+# ─────────────────────────────────────────────
+# 2. Ver contenedor de la semana actual
+# ─────────────────────────────────────────────
+GET {{base}}/planning/week?date=2026-03-31
+Authorization: Bearer {{token}}
+
+###
+
+# ─────────────────────────────────────────────
+# 3. Smart Pick para hoy
+# ─────────────────────────────────────────────
+GET {{base}}/planning/smart-pick
+Authorization: Bearer {{token}}
+
+###
