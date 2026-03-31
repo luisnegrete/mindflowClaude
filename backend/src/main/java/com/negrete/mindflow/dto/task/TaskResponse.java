@@ -11,6 +11,15 @@ import java.util.Map;
 /**
  * Respuesta de tarea. Incluye todos los campos públicos.
  * No expone user_id completo — solo el taskId y los datos de la tarea.
+ * Se utiliza en TaskController para devolver la representación de la tarea
+ * al cliente después de crear, actualizar o consultar tareas.
+ * El método estático from(Task task) facilita la conversión de la entidad Task
+ * a esta clase de respuesta, asegurando que solo los campos necesarios se
+ * incluyan en la respuesta JSON.
+ * 
+ * @author José Luis Negrete
+ * @version 1.0
+ * @since 2024-06
  */
 public record TaskResponse(
         Integer taskId,
@@ -25,8 +34,7 @@ public record TaskResponse(
         Integer categoryId,
         Map<String, Object> rawData,
         ZonedDateTime completedAt,
-        ZonedDateTime createdAt
-) {
+        ZonedDateTime createdAt) {
     public static TaskResponse from(Task task) {
         return new TaskResponse(
                 task.getTaskId(),
@@ -41,7 +49,6 @@ public record TaskResponse(
                 task.getCategoryId(),
                 task.getRawData(),
                 task.getCompletedAt(),
-                task.getCreatedAt()
-        );
+                task.getCreatedAt());
     }
 }

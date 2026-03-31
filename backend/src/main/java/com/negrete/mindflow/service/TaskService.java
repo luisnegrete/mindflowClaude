@@ -19,6 +19,24 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
+/**
+ * Servicio de tareas. Contiene la lógica de negocio para gestionar tareas.
+ * Implementa la máquina de estados para validar transiciones de estado.
+ * Proporciona métodos para crear, listar, obtener por ID, actualizar, cambiar
+ * estado y eliminar tareas.
+ * Cada método recibe el email del usuario autenticado para garantizar que solo
+ * se acceda a las tareas propias.
+ * Las transiciones de estado válidas se definen en el mapa VALID_TRANSITIONS.
+ * Si se intenta una transición no permitida, se lanza una excepción que se
+ * traduce en un 409 Conflict.
+ * Las tareas completadas son inmutables y no pueden ser modificadas ni cambiar
+ * de estado.
+ * 
+ * @author José Luis Negrete
+ * @version 1.0
+ * @since 2024-06
+ */
+
 @Service
 @RequiredArgsConstructor
 public class TaskService {
@@ -29,12 +47,11 @@ public class TaskService {
     // ── Máquina de estados ────────────────────────────────────
     // Define las transiciones válidas: origen → destinos permitidos
     private static final Map<TaskStatus, Set<TaskStatus>> VALID_TRANSITIONS = Map.of(
-            TaskStatus.RAW,         EnumSet.of(TaskStatus.PENDING),
-            TaskStatus.PENDING,     EnumSet.of(TaskStatus.IN_PROGRESS, TaskStatus.RAW),
+            TaskStatus.RAW, EnumSet.of(TaskStatus.PENDING),
+            TaskStatus.PENDING, EnumSet.of(TaskStatus.IN_PROGRESS, TaskStatus.RAW),
             TaskStatus.IN_PROGRESS, EnumSet.of(TaskStatus.PAUSED, TaskStatus.COMPLETED),
-            TaskStatus.PAUSED,      EnumSet.of(TaskStatus.IN_PROGRESS),
-            TaskStatus.COMPLETED,   EnumSet.noneOf(TaskStatus.class)
-    );
+            TaskStatus.PAUSED, EnumSet.of(TaskStatus.IN_PROGRESS),
+            TaskStatus.COMPLETED, EnumSet.noneOf(TaskStatus.class));
 
     // ── Quick-In ──────────────────────────────────────────────
 
@@ -101,7 +118,8 @@ public class TaskService {
         task.setTitle(request.title());
         task.setDescription(request.description());
         task.setPriority(request.priority());
-        task.setEstimatedMinutes(request.estimatedMinutes() != null ? request.estimatedMinutes() : task.getEstimatedMinutes());
+        task.setEstimatedMinutes(
+                request.estimatedMinutes() != null ? request.estimatedMinutes() : task.getEstimatedMinutes());
         task.setTargetDate(request.targetDate());
         task.setCategoryId(request.categoryId());
         task.setRawData(request.rawData());

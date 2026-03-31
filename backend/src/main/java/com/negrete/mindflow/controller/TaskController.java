@@ -15,6 +15,39 @@ import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
 
+/**
+ * Controlador REST para la gestión de tareas.
+ * Proporciona endpoints para crear, listar, obtener por ID, actualizar, cambiar
+ * estado y eliminar tareas.
+ * Todos los endpoints requieren autenticación JWT y operan sobre las tareas del
+ * usuario autenticado.
+ * Endpoints:
+ * - POST /api/v1/tasks/quick: creación rápida de tarea con solo título
+ * (RNF-01).
+ * - POST /api/v1/tasks: creación completa de tarea con todos los campos.
+ * - GET /api/v1/tasks: lista todas las tareas del usuario.
+ * - GET /api/v1/tasks/{id}: obtiene una tarea por su ID.
+ * - PUT /api/v1/tasks/{id}: actualiza todos los campos de una tarea.
+ * - PATCH /api/v1/tasks/{id}/status: actualiza solo el estado de una tarea.
+ * - DELETE /api/v1/tasks/{id}: elimina una tarea por su ID.
+ * Cada método delega la lógica de negocio al TaskService, pasando el username
+ * del usuario autenticado para garantizar que solo se acceda a las tareas
+ * propias.
+ * Respuestas de error (manejadas por GlobalExceptionHandler):
+ * - 404 Not Found: tarea no encontrada o sin permisos.
+ * - 400 Bad Request: validaciones fallidas (e.g., título vacío, estado
+ * inválido).
+ * - 409 Conflict: violaciones de reglas de negocio (e.g., transición de estado
+ * inválida, tarea completada inmutable, límite de tareas NN).
+ * Esta implementación proporciona una API REST completa para la gestión de
+ * tareas, con un enfoque en la seguridad, validación y manejo de errores,
+ * siguiendo las mejores prácticas de diseño de APIs.
+ * 
+ * @author José Luis Negrete
+ * @version 1.0
+ * @since 2024-06
+ */
+
 @RestController
 @RequestMapping("/api/v1/tasks")
 @RequiredArgsConstructor

@@ -17,6 +17,19 @@ import java.util.Map;
  *
  * El campo raw_data (JSONB) permite captura rápida sin estructura
  * definida — filosofía "Fricción Cero" del Quick-In.
+ * El campo planning_week se asigna al momento de la planificación (S5) y es
+ * inmutable
+ * para permitir análisis de intención vs realidad.
+ * La relación con User es ManyToOne, ya que un usuario puede tener múltiples
+ * tareas.
+ * La categoría se maneja como un Integer nullable, ya que la asociación se
+ * realiza en S5 (Planning) y no es obligatoria al crear la tarea.
+ * El uso de Lombok reduce el boilerplate de getters, setters, constructores,
+ * etc., facilitando el desarrollo y mantenimiento de la clase.
+ * 
+ * @author José Luis Negrete
+ * @version 1.0
+ * @since 2024-06
  */
 @Entity
 @Table(name = "tasks")

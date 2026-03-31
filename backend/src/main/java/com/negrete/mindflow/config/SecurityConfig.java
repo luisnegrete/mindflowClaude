@@ -23,12 +23,27 @@ import org.springframework.security.web.authentication.UsernamePasswordAuthentic
  * Reemplaza la SecurityConfig temporal de S2.
  *
  * Esquema de seguridad:
- *   - Endpoints públicos:  /api/v1/auth/**, /api/v1/health,
- *                          /swagger-ui/**, /api-docs/**
- *   - Todo lo demás:       requiere JWT válido en Authorization: Bearer <token>
+ * - Endpoints públicos: /api/v1/auth/**, /api/v1/health,
+ * /swagger-ui/**, /api-docs/**
+ * - Todo lo demás: requiere JWT válido en Authorization: Bearer <token>
  *
  * Stateless: sin sesiones HTTP — cada request se autentica
  * de forma independiente vía el JwtAuthenticationFilter.
+ * DaoAuthenticationProvider conecta Spring Security con nuestra
+ * implementación de UserDetailsService y el encoder BCrypt.
+ * JwtAuthenticationFilter intercepta requests, extrae el JWT,
+ * valida su firma y carga el usuario en el contexto de seguridad.
+ * BCryptPasswordEncoder con strength 12 para un buen balance entre
+ * seguridad y rendimiento en el hashing de contraseñas.
+ * Esta configuración garantiza que solo usuarios autenticados con un JWT válido
+ * puedan acceder a los endpoints protegidos, mientras que los endpoints
+ * públicos
+ * permanecen accesibles sin autenticación, proporcionando una base sólida para
+ * la seguridad de la API REST.
+ * 
+ * @author José Luis Negrete
+ * @version 1.0
+ * @since 2024-06
  */
 @Configuration
 @EnableWebSecurity
@@ -43,24 +58,21 @@ public class SecurityConfig {
     @Bean
     SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
         http
-            .csrf(AbstractHttpConfigurer::disable)
-            .sessionManagement(session ->
-                session.sessionCreationPolicy(SessionCreationPolicy.STATELESS)
-            )
-            .authorizeHttpRequests(auth -> auth
-                // Públicos: auth, health y documentación
-                .requestMatchers(
-                    "/api/v1/auth/**",
-                    "/api/v1/health",
-                    "/swagger-ui/**",
-                    "/swagger-ui.html",
-                    "/api-docs/**"
-                ).permitAll()
-                // Todo lo demás requiere autenticación
-                .anyRequest().authenticated()
-            )
-            // Registrar el filtro JWT antes del filtro de usuario/contraseña estándar
-            .addFilterBefore(jwtAuthFilter, UsernamePasswordAuthenticationFilter.class);
+                .csrf(AbstractHttpConfigurer::disable)
+                .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
+                .authorizeHttpRequests(auth -> auth
+                        // Públicos: auth, health y documentación
+                        .requestMatchers(
+                                "/api/v1/auth/**",
+                                "/api/v1/health",
+                                "/swagger-ui/**",
+                                "/swagger-ui.html",
+                                "/api-docs/**")
+                        .permitAll()
+                        // Todo lo demás requiere autenticación
+                        .anyRequest().authenticated())
+                // Registrar el filtro JWT antes del filtro de usuario/contraseña estándar
+                .addFilterBefore(jwtAuthFilter, UsernamePasswordAuthenticationFilter.class);
 
         return http.build();
     }

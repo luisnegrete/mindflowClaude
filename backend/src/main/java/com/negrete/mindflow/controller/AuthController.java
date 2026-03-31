@@ -25,8 +25,25 @@ import java.util.Map;
  * Endpoints de autenticación — públicos (no requieren JWT).
  *
  * POST /api/v1/auth/register → crea cuenta nueva
- * POST /api/v1/auth/login    → devuelve accessToken + refreshToken
- * POST /api/v1/auth/refresh  → renueva el accessToken con el refreshToken
+ * POST /api/v1/auth/login → devuelve accessToken + refreshToken
+ * POST /api/v1/auth/refresh → renueva el accessToken con el refreshToken
+ * 
+ * Registro: valida que email y username sean únicos, hashea la contraseña con
+ * BCrypt, guarda el usuario y devuelve tokens JWT.
+ * Login: autentica email + password usando AuthenticationManager, y si es
+ * exitoso devuelve tokens JWT.
+ * Refresh: valida el refreshToken, extrae el email, verifica que el usuario
+ * exista y genera un nuevo accessToken.
+ * Respuestas de error: conflictos en registro (409), credenciales inválidas en
+ * login (401), refreshToken inválido o expirado (401), y validaciones de campos
+ * (400).
+ * Esta implementación proporciona una base sólida para la autenticación de
+ * usuarios en la API REST, utilizando JWT para mantener un esquema de seguridad
+ * stateless y escalable.
+ * 
+ * @author José Luis Negrete
+ * @version 1.0
+ * @since 2024-06
  */
 @RestController
 @RequestMapping("/api/v1/auth")
@@ -34,109 +51,107 @@ import java.util.Map;
 @Tag(name = "Auth", description = "Registro, login y renovación de tokens")
 public class AuthController {
 
-    private final UserRepository       userRepository;
-    private final PasswordEncoder      passwordEncoder;
-    private final JwtUtils             jwtUtils;
-    private final AuthenticationManager authenticationManager;
+        private final UserRepository userRepository;
+        private final PasswordEncoder passwordEncoder;
+        private final JwtUtils jwtUtils;
+        private final AuthenticationManager authenticationManager;
 
-    // ── REGISTER ─────────────────────────────────────────────────
+        // ── REGISTER ─────────────────────────────────────────────────
 
-    @PostMapping("/register")
-    @Operation(summary = "Registra un nuevo usuario")
-    public ResponseEntity<?> register(@Valid @RequestBody RegisterRequest request) {
+        @PostMapping("/register")
+        @Operation(summary = "Registra un nuevo usuario")
+        public ResponseEntity<?> register(@Valid @RequestBody RegisterRequest request) {
 
-        if (userRepository.existsByEmail(request.getEmail())) {
-            return ResponseEntity
-                    .status(HttpStatus.CONFLICT)
-                    .body(Map.of("error", "El email ya está registrado"));
+                if (userRepository.existsByEmail(request.getEmail())) {
+                        return ResponseEntity
+                                        .status(HttpStatus.CONFLICT)
+                                        .body(Map.of("error", "El email ya está registrado"));
+                }
+
+                if (userRepository.existsByUsername(request.getUsername())) {
+                        return ResponseEntity
+                                        .status(HttpStatus.CONFLICT)
+                                        .body(Map.of("error", "El nombre de usuario ya está en uso"));
+                }
+
+                User newUser = User.builder()
+                                .username(request.getUsername())
+                                .email(request.getEmail())
+                                .passwordHash(passwordEncoder.encode(request.getPassword()))
+                                .build();
+
+                userRepository.save(newUser);
+
+                String accessToken = jwtUtils.generateAccessToken(newUser.getEmail());
+                String refreshToken = jwtUtils.generateRefreshToken(newUser.getEmail());
+
+                return ResponseEntity
+                                .status(HttpStatus.CREATED)
+                                .body(AuthResponse.builder()
+                                                .accessToken(accessToken)
+                                                .refreshToken(refreshToken)
+                                                .username(newUser.getUsername())
+                                                .email(newUser.getEmail())
+                                                .level(newUser.getLevel())
+                                                .experiencePoints(newUser.getExperiencePoints())
+                                                .build());
         }
 
-        if (userRepository.existsByUsername(request.getUsername())) {
-            return ResponseEntity
-                    .status(HttpStatus.CONFLICT)
-                    .body(Map.of("error", "El nombre de usuario ya está en uso"));
+        // ── LOGIN ─────────────────────────────────────────────────────
+
+        @PostMapping("/login")
+        @Operation(summary = "Autentica un usuario y devuelve tokens JWT")
+        public ResponseEntity<AuthResponse> login(@Valid @RequestBody LoginRequest request) {
+
+                // AuthenticationManager verifica email + password contra la BD
+                // Si las credenciales son incorrectas lanza BadCredentialsException → 401
+                Authentication auth = authenticationManager.authenticate(
+                                new UsernamePasswordAuthenticationToken(request.getEmail(), request.getPassword()));
+
+                UserDetails userDetails = (UserDetails) auth.getPrincipal();
+                User user = userRepository.findByEmail(userDetails.getUsername()).orElseThrow();
+
+                String accessToken = jwtUtils.generateAccessToken(user.getEmail());
+                String refreshToken = jwtUtils.generateRefreshToken(user.getEmail());
+
+                return ResponseEntity.ok(AuthResponse.builder()
+                                .accessToken(accessToken)
+                                .refreshToken(refreshToken)
+                                .username(user.getUsername())
+                                .email(user.getEmail())
+                                .level(user.getLevel())
+                                .experiencePoints(user.getExperiencePoints())
+                                .build());
         }
 
-        User newUser = User.builder()
-                .username(request.getUsername())
-                .email(request.getEmail())
-                .passwordHash(passwordEncoder.encode(request.getPassword()))
-                .build();
+        // ── REFRESH TOKEN ─────────────────────────────────────────────
 
-        userRepository.save(newUser);
+        @PostMapping("/refresh")
+        @Operation(summary = "Renueva el accessToken usando el refreshToken")
+        public ResponseEntity<?> refresh(@RequestBody Map<String, String> body) {
 
-        String accessToken  = jwtUtils.generateAccessToken(newUser.getEmail());
-        String refreshToken = jwtUtils.generateRefreshToken(newUser.getEmail());
+                String refreshToken = body.get("refreshToken");
 
-        return ResponseEntity
-                .status(HttpStatus.CREATED)
-                .body(AuthResponse.builder()
-                        .accessToken(accessToken)
-                        .refreshToken(refreshToken)
-                        .username(newUser.getUsername())
-                        .email(newUser.getEmail())
-                        .level(newUser.getLevel())
-                        .experiencePoints(newUser.getExperiencePoints())
-                        .build());
-    }
+                if (refreshToken == null || refreshToken.isBlank()) {
+                        return ResponseEntity
+                                        .badRequest()
+                                        .body(Map.of("error", "refreshToken es requerido"));
+                }
 
-    // ── LOGIN ─────────────────────────────────────────────────────
+                try {
+                        String email = jwtUtils.extractEmail(refreshToken);
+                        User user = userRepository.findByEmail(email).orElseThrow();
 
-    @PostMapping("/login")
-    @Operation(summary = "Autentica un usuario y devuelve tokens JWT")
-    public ResponseEntity<AuthResponse> login(@Valid @RequestBody LoginRequest request) {
+                        String newAccessToken = jwtUtils.generateAccessToken(user.getEmail());
 
-        // AuthenticationManager verifica email + password contra la BD
-        // Si las credenciales son incorrectas lanza BadCredentialsException → 401
-        Authentication auth = authenticationManager.authenticate(
-                new UsernamePasswordAuthenticationToken(request.getEmail(), request.getPassword())
-        );
+                        return ResponseEntity.ok(Map.of(
+                                        "accessToken", newAccessToken,
+                                        "tokenType", "Bearer"));
 
-        UserDetails userDetails = (UserDetails) auth.getPrincipal();
-        User user = userRepository.findByEmail(userDetails.getUsername()).orElseThrow();
-
-        String accessToken  = jwtUtils.generateAccessToken(user.getEmail());
-        String refreshToken = jwtUtils.generateRefreshToken(user.getEmail());
-
-        return ResponseEntity.ok(AuthResponse.builder()
-                .accessToken(accessToken)
-                .refreshToken(refreshToken)
-                .username(user.getUsername())
-                .email(user.getEmail())
-                .level(user.getLevel())
-                .experiencePoints(user.getExperiencePoints())
-                .build());
-    }
-
-    // ── REFRESH TOKEN ─────────────────────────────────────────────
-
-    @PostMapping("/refresh")
-    @Operation(summary = "Renueva el accessToken usando el refreshToken")
-    public ResponseEntity<?> refresh(@RequestBody Map<String, String> body) {
-
-        String refreshToken = body.get("refreshToken");
-
-        if (refreshToken == null || refreshToken.isBlank()) {
-            return ResponseEntity
-                    .badRequest()
-                    .body(Map.of("error", "refreshToken es requerido"));
+                } catch (Exception e) {
+                        return ResponseEntity
+                                        .status(HttpStatus.UNAUTHORIZED)
+                                        .body(Map.of("error", "refreshToken inválido o expirado"));
+                }
         }
-
-        try {
-            String email = jwtUtils.extractEmail(refreshToken);
-            User user    = userRepository.findByEmail(email).orElseThrow();
-
-            String newAccessToken = jwtUtils.generateAccessToken(user.getEmail());
-
-            return ResponseEntity.ok(Map.of(
-                    "accessToken", newAccessToken,
-                    "tokenType",   "Bearer"
-            ));
-
-        } catch (Exception e) {
-            return ResponseEntity
-                    .status(HttpStatus.UNAUTHORIZED)
-                    .body(Map.of("error", "refreshToken inválido o expirado"));
-        }
-    }
 }

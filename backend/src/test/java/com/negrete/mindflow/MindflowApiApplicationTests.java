@@ -14,8 +14,12 @@ import org.springframework.test.context.ActiveProfiles;
  * entorno faltantes, BD inalcanzable, bean mal definido, etc.).
  *
  * @SpringBootTest carga el contexto completo de la aplicación.
- * @ActiveProfiles("test") cargará application-test.yml cuando lo creemos
- * en S4 para correr tests sin depender de la BD real.
+ *                 @ActiveProfiles("test") cargará application-test.yml cuando
+ *                 lo creemos
+ *                 en S4 para correr tests sin depender de la BD real.
+ * @author José Luis Negrete
+ * @version 1.0
+ * @since 2024-06
  */
 @SpringBootTest
 @ActiveProfiles("test")

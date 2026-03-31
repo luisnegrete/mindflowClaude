@@ -9,6 +9,35 @@ import org.springframework.web.bind.annotation.RestControllerAdvice;
 
 import java.util.stream.Collectors;
 
+/**
+ * Manejo global de excepciones para la API REST.
+ * Captura errores comunes como validaciones fallidas, entidades no encontradas
+ * y violaciones de reglas de negocio, y devuelve respuestas estructuradas con
+ * detalles claros para el cliente.
+ * Utiliza el formato Problem Detail (RFC 7807) para estandarizar las respuestas
+ * de error.
+ * - MethodArgumentNotValidException: Captura errores de validación de campos
+ * (e.g., @NotBlank, @Size) y devuelve un mensaje detallado de qué campos
+ * fallaron.
+ * - EntityNotFoundException: Captura casos donde una entidad (e.g., Tarea) no
+ * se encuentra o el usuario no tiene permisos, devolviendo un 404 Not Found con
+ * un mensaje descriptivo.
+ * - IllegalStateException: Captura violaciones de reglas de negocio (e.g.,
+ * transición de estado inválida, tarea completada inmutable, límite de tareas
+ * NN) y devuelve un 409 Conflict con un mensaje que explica la violación.
+ * 
+ * Cada método de manejo de excepciones construye un ProblemDetail con el estado
+ * HTTP adecuado, un título descriptivo y un detalle que explica el error
+ * específico, facilitando la comprensión del problema por parte del cliente.
+ * * Este enfoque centralizado para el manejo de excepciones mejora la
+ * mantenibilidad del código y proporciona una experiencia de API más
+ * consistente y amigable para los desarrolladores que consumen la API.
+ * 
+ * @author José Luis Negrete
+ * @version 1.0
+ * @since 2024-06
+ */
+
 @RestControllerAdvice
 public class GlobalExceptionHandler {
 

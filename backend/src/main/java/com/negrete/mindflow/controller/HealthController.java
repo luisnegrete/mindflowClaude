@@ -20,6 +20,10 @@ import java.util.Map;
  *
  * Este endpoint permanece en producción — es útil para el healthcheck
  * de Docker y para los pipelines de CI/CD en S17.
+ * 
+ * @author José Luis Negrete
+ * @version 1.0
+ * @since 2024-06
  */
 @RestController
 @RequestMapping("/api/v1")
@@ -31,10 +35,9 @@ public class HealthController {
     @GetMapping("/health")
     public ResponseEntity<Map<String, Object>> health() {
         return ResponseEntity.ok(Map.of(
-            "status",    "UP",
-            "app",       appName,
-            "version",   "0.0.1-SNAPSHOT",
-            "timestamp", Instant.now().toString()
-        ));
+                "status", "UP",
+                "app", appName,
+                "version", "0.0.1-SNAPSHOT",
+                "timestamp", Instant.now().toString()));
     }
 }
