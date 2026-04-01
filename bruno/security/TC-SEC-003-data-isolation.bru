@@ -4,10 +4,6 @@ meta {
   seq: 5
 }
 
-// Autenticado como User-A, intenta acceder a tarea de User-B.
-// accessToken = token de User-A
-// taskIdUserB = ID de tarea que pertenece a User-B
-
 get {
   url: {{baseUrl}}/api/v1/tasks/{{taskIdUserB}}
   body: none

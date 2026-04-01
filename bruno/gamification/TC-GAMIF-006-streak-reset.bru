@@ -4,11 +4,6 @@ meta {
   seq: 7
 }
 
-// Pre-condición: lastActivityDate >= hace 2 días.
-// Simular actualizando directamente en BD:
-//   UPDATE user_gamification SET last_activity_date = CURRENT_DATE - 2 WHERE user_id = <userId>;
-// Luego completar una tarea y verificar streakDays = 1.
-
 get {
   url: {{baseUrl}}/api/v1/gamification/profile
   body: none

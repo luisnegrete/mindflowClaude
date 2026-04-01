@@ -4,9 +4,6 @@ meta {
   seq: 1
 }
 
-// Verificación de 4 endpoints críticos sin Authorization header.
-// Este archivo verifica GET /tasks. Replicar manualmente para los otros 3.
-
 get {
   url: {{baseUrl}}/api/v1/tasks
   body: none

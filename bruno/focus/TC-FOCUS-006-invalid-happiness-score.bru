@@ -4,8 +4,6 @@ meta {
   seq: 6
 }
 
-// Pre-requisito: sesión activa. Iniciar una sesión nueva antes de este TC.
-
 post {
   url: {{baseUrl}}/api/v1/focus/{{sessionId}}/stop
   body: json

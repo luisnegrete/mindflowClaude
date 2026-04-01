@@ -4,8 +4,6 @@ meta {
   seq: 11
 }
 
-// Pre-requisito: taskIdNN debe estar en estado PENDING.
-
 patch {
   url: {{baseUrl}}/api/v1/tasks/{{taskIdNN}}/status
   body: json

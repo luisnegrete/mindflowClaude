@@ -4,9 +4,6 @@ meta {
   seq: 5
 }
 
-// Pre-condición: crear tareas PENDING con targetDate=hoy y estimatedMinutes > 480 en total,
-// sin ninguna tarea isNonNegotiable=true.
-
 get {
   url: {{baseUrl}}/api/v1/planning/smart-pick
   body: none

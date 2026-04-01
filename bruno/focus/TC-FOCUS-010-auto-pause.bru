@@ -4,16 +4,6 @@ meta {
   seq: 10
 }
 
-// Este TC verifica que la sesión fue pausada automáticamente después de 12 min sin respuesta.
-// La verificación del mensaje WebSocket (AUTO_PAUSE) se hace de forma manual.
-//
-// Pasos manuales:
-// 1. Tras recibir el NUDGE (TC-FOCUS-009), no responder durante 2 min adicionales
-// 2. Verificar mensaje WebSocket: { "type": "AUTO_PAUSE", "sessionId": "..." }
-// 3. Verificar en Redis: status = PAUSED
-//
-// Este request verifica que la sesión quedó en PAUSED:
-
 get {
   url: {{baseUrl}}/api/v1/focus/active
   body: none

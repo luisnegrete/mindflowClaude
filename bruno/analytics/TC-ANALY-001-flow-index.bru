@@ -4,9 +4,6 @@ meta {
   seq: 1
 }
 
-// Pre-condición: al menos un TaskLog con happinessScore y durationSeconds > 0
-// en los últimos 30 días (ejecutar TC-FOCUS-005 antes).
-
 get {
   url: {{baseUrl}}/api/v1/analytics/flow-index
   body: none

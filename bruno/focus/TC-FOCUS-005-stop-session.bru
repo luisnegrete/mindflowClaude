@@ -4,9 +4,6 @@ meta {
   seq: 5
 }
 
-// Pre-requisito: sesión activa (RUNNING o PAUSED) con > 60 segundos acumulados.
-// Verificar en Analytics que el nuevo log contribuye al Flow Index.
-
 post {
   url: {{baseUrl}}/api/v1/focus/{{sessionId}}/stop
   body: json

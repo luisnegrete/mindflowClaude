@@ -4,9 +4,6 @@ meta {
   seq: 10
 }
 
-// Pre-requisito: taskId debe estar en estado IN_PROGRESS (ejecutar TC-TASKS-009 antes).
-// Al completar se dispara TaskCompletedEvent -> GamificationService.
-
 patch {
   url: {{baseUrl}}/api/v1/tasks/{{taskId}}/status
   body: json

@@ -4,8 +4,6 @@ meta {
   seq: 12
 }
 
-// Pre-requisito: taskIdCompleted debe estar en estado COMPLETED.
-
 patch {
   url: {{baseUrl}}/api/v1/tasks/{{taskIdCompleted}}/status
   body: json

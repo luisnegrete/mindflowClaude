@@ -4,9 +4,6 @@ meta {
   seq: 2
 }
 
-// Pre-condición: usuario sin TaskLogs en los últimos 30 días.
-// Usar un usuario de prueba limpio o ejecutar en entorno sin datos de focus.
-
 get {
   url: {{baseUrl}}/api/v1/analytics/flow-index
   body: none

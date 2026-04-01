@@ -4,9 +4,6 @@ meta {
   seq: 8
 }
 
-// Pre-requisito: taskIdCompleted debe estar en estado COMPLETED.
-// Ejecutar TC-TASKS-010 antes para obtener taskIdCompleted.
-
 put {
   url: {{baseUrl}}/api/v1/tasks/{{taskIdCompleted}}
   body: json

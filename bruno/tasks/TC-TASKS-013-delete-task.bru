@@ -4,9 +4,6 @@ meta {
   seq: 13
 }
 
-// Crear una tarea desechable antes de ejecutar este TC.
-// Usar taskId de TC-TASKS-001 (Quick-In) para no afectar otros TCs.
-
 delete {
   url: {{baseUrl}}/api/v1/tasks/{{taskId}}
   body: none

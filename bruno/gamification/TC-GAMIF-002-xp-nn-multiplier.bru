@@ -4,15 +4,6 @@ meta {
   seq: 3
 }
 
-// Completar una tarea con isNonNegotiable=true (taskIdNN en estado IN_PROGRESS).
-// XP esperado: base(10) × NN(2.0) = 20 puntos.
-//
-// Pasos:
-// 1. Anotar XP actual con TC-GAMIF-001
-// 2. Ejecutar TC-TASKS-009 (PENDING -> IN_PROGRESS) con taskIdNN
-// 3. Ejecutar ESTE request (IN_PROGRESS -> COMPLETED con tarea NN)
-// 4. Verificar XP con TC-GAMIF-001b
-
 patch {
   url: {{baseUrl}}/api/v1/tasks/{{taskIdNN}}/status
   body: json

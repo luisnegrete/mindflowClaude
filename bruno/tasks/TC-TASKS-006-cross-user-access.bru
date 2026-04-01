@@ -4,9 +4,6 @@ meta {
   seq: 6
 }
 
-// Pre-requisito: taskIdUserB debe ser una tarea creada por User-B.
-// Ejecutar autenticado como User-A (accessToken de User-A).
-
 get {
   url: {{baseUrl}}/api/v1/tasks/{{taskIdUserB}}
   body: none

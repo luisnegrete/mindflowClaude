@@ -4,9 +4,6 @@ meta {
   seq: 3
 }
 
-// Pre-condición: semana con tareas planificadas (planningWeek=2026-03-30)
-// y al menos algunas completadas. Ejecutar módulo PLANNING primero.
-
 get {
   url: {{baseUrl}}/api/v1/analytics/weekly-summary?week={{planningWeek}}
   body: none
