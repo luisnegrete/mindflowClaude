@@ -24,11 +24,11 @@ assert {
   res.body.periodDays: eq 30
 }
 
-script:post-response {
-  test("Flow Index >= 0", () => {
+tests {
+  test("Flow Index >= 0", function() {
     expect(res.body.flowIndex).to.be.gte(0);
   });
-  test("basedOnLogs >= 1", () => {
+  test("basedOnLogs >= 1", function() {
     expect(res.body.basedOnLogs).to.be.gte(1);
   });
 }

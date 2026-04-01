@@ -34,12 +34,12 @@ assert {
   res.body.completionRate: isDefined
 }
 
-script:post-response {
-  test("E2E-002: Al menos 3 tareas completadas", () => {
+tests {
+  test("E2E-002: Al menos 3 tareas completadas", function() {
     expect(res.body.completed).to.be.gte(3);
   });
 
-  test("E2E-002: completionRate coherente", () => {
+  test("E2E-002: completionRate coherente", function() {
     const expected = res.body.completed / res.body.planned;
     expect(res.body.completionRate).to.be.closeTo(expected, 0.01);
   });

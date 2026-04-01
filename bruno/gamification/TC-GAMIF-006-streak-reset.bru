@@ -24,8 +24,8 @@ assert {
   res.body.streakDays: isDefined
 }
 
-script:post-response {
-  test("Racha reseteada a 1 tras inactividad", () => {
+tests {
+  test("Racha reseteada a 1 tras inactividad", function() {
     expect(res.body.streakDays).to.equal(1);
   });
 }

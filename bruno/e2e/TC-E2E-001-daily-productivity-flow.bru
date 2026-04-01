@@ -38,12 +38,12 @@ assert {
   res.body.streakDays: isDefined
 }
 
-script:post-response {
-  test("E2E-001: XP mayor que 0 tras completar tareas", () => {
+tests {
+  test("E2E-001: XP mayor que 0 tras completar tareas", function() {
     expect(res.body.xp).to.be.gt(0);
   });
 
-  test("E2E-001: Racha activa (streakDays >= 1)", () => {
+  test("E2E-001: Racha activa (streakDays >= 1)", function() {
     expect(res.body.streakDays).to.be.gte(1);
   });
 }

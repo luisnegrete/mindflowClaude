@@ -22,11 +22,9 @@ assert {
   res.body.xp: isDefined
 }
 
-script:post-response {
-  const xpBefore = parseInt(bru.getEnvVar("xpBefore") || "0");
-  const xpAfter = res.body.xp;
-
-  test("XP aumentó en al menos 10 puntos", () => {
-    expect(xpAfter).to.be.gte(xpBefore + 10);
+tests {
+  test("XP aumentó en al menos 10 puntos", function() {
+    const xpBefore = parseInt(bru.getEnvVar("xpBefore") || "0");
+    expect(res.body.xp).to.be.gte(xpBefore + 10);
   });
 }
