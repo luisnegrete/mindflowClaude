@@ -28,9 +28,20 @@ import java.util.Optional;
  * negociable, prioridad y fecha de creación.
  * - sumEstimatedMinutesForDate: Suma minutos estimados para el día (tareas
  * PENDING o IN_PROGRESS con target_date = día).
+ * - countByUserUserId: Cuenta total de tareas creadas por el usuario.
+ * - countByUserUserIdAndStatus: Cuenta total de tareas completadas por el
+ * usuario.
+ * - countByUserUserIdAndPlanningWeek: Cuenta tareas planificadas en una semana
+ * (con planning_week asignado).
+ * - countCompletedByUserIdAndPlanningWeek: Cuenta tareas completadas de una
+ * semana
+ * específica.
+ * - sumPlannedMinutesForWeek: Suma de minutos planificados para una semana.
+ * 
  * Nota: Se asume que la entidad Task tiene las relaciones y campos necesarios
  * para estas consultas (user, createdAt, status, targetDate, isNonNegotiable,
  * priority, estimatedMinutes, etc.).
+ *
  * 
  * @author José Luis Negrete
  * @version 1.0
@@ -38,41 +49,71 @@ import java.util.Optional;
  */
 public interface TaskRepository extends JpaRepository<Task, Integer> {
 
-    // Tareas de un usuario ordenadas por fecha de creación (más reciente primero)
-    List<Task> findByUserUserIdOrderByCreatedAtDesc(Integer userId);
+        // Tareas de un usuario ordenadas por fecha de creación (más reciente primero)
+        List<Task> findByUserUserIdOrderByCreatedAtDesc(Integer userId);
 
-    // Filtrar por estado
-    List<Task> findByUserUserIdAndStatusOrderByCreatedAtDesc(Integer userId, TaskStatus status);
+        // Filtrar por estado
+        List<Task> findByUserUserIdAndStatusOrderByCreatedAtDesc(Integer userId, TaskStatus status);
 
-    // Verificar propiedad antes de modificar (seguridad)
-    Optional<Task> findByTaskIdAndUserUserId(Integer taskId, Integer userId);
+        // Verificar propiedad antes de modificar (seguridad)
+        Optional<Task> findByTaskIdAndUserUserId(Integer taskId, Integer userId);
 
-    // Conteo de tareas activas (para dashboard futuro)
-    @Query("SELECT COUNT(t) FROM Task t WHERE t.user.userId = :userId AND t.status <> 'COMPLETED'")
-    long countActiveByUserId(@Param("userId") Integer userId);
+        // Conteo de tareas activas (para dashboard futuro)
+        @Query("SELECT COUNT(t) FROM Task t WHERE t.user.userId = :userId AND t.status <> 'COMPLETED'")
+        long countActiveByUserId(@Param("userId") Integer userId);
 
-    // Tareas de la semana de planificación
-    List<Task> findByUserUserIdAndPlanningWeekOrderByIsNonNegotiableDescPriorityAsc(
-            Integer userId, LocalDate planningWeek);
+        // Tareas de la semana de planificación
+        List<Task> findByUserUserIdAndPlanningWeekOrderByIsNonNegotiableDescPriorityAsc(
+                        Integer userId, LocalDate planningWeek);
 
-    // Tareas candidatas para Smart Pick:
-    // sin target_date o con target_date <= hoy, estado PENDING
-    @Query("""
-            SELECT t FROM Task t
-            WHERE t.user.userId = :userId
-              AND t.status = 'PENDING'
-              AND (t.targetDate IS NULL OR t.targetDate <= :today)
-            ORDER BY t.isNonNegotiable DESC, t.priority ASC, t.createdAt ASC
-            """)
-    List<Task> findCandidatesForSmartPick(@Param("userId") Integer userId, @Param("today") LocalDate today);
+        // Tareas candidatas para Smart Pick:
+        // sin target_date o con target_date <= hoy, estado PENDING
+        @Query("""
+                        SELECT t FROM Task t
+                        WHERE t.user.userId = :userId
+                          AND t.status = 'PENDING'
+                          AND (t.targetDate IS NULL OR t.targetDate <= :today)
+                        ORDER BY t.isNonNegotiable DESC, t.priority ASC, t.createdAt ASC
+                        """)
+        List<Task> findCandidatesForSmartPick(@Param("userId") Integer userId, @Param("today") LocalDate today);
 
-    // Suma de minutos estimados para el día (tareas PENDING o IN_PROGRESS con
-    // target_date = día)
-    @Query("""
-            SELECT COALESCE(SUM(t.estimatedMinutes), 0) FROM Task t
-            WHERE t.user.userId = :userId
-              AND t.targetDate = :date
-              AND t.status IN ('PENDING', 'IN_PROGRESS')
-            """)
-    int sumEstimatedMinutesForDate(@Param("userId") Integer userId, @Param("date") LocalDate date);
+        // Suma de minutos estimados para el día (tareas PENDING o IN_PROGRESS con
+        // target_date = día)
+        @Query("""
+                        SELECT COALESCE(SUM(t.estimatedMinutes), 0) FROM Task t
+                        WHERE t.user.userId = :userId
+                          AND t.targetDate = :date
+                          AND t.status IN ('PENDING', 'IN_PROGRESS')
+                        """)
+        int sumEstimatedMinutesForDate(@Param("userId") Integer userId, @Param("date") LocalDate date);
+
+        // Total de tareas creadas por el usuario
+        long countByUserUserId(Integer userId);
+
+        // Total de tareas completadas por el usuario
+        long countByUserUserIdAndStatus(Integer userId, TaskStatus status);
+
+        // Tareas planificadas en una semana (con planning_week asignado)
+        long countByUserUserIdAndPlanningWeek(Integer userId, LocalDate planningWeek);
+
+        // Tareas completadas de una semana específica
+        @Query("""
+                        SELECT COUNT(t) FROM Task t
+                        WHERE t.user.userId = :userId
+                          AND t.planningWeek = :planningWeek
+                          AND t.status = 'COMPLETED'
+                        """)
+        long countCompletedByUserIdAndPlanningWeek(
+                        @Param("userId") Integer userId,
+                        @Param("planningWeek") LocalDate planningWeek);
+
+        // Suma de minutos planificados para una semana
+        @Query("""
+                        SELECT COALESCE(SUM(t.estimatedMinutes), 0) FROM Task t
+                        WHERE t.user.userId = :userId
+                          AND t.planningWeek = :planningWeek
+                        """)
+        long sumPlannedMinutesForWeek(
+                        @Param("userId") Integer userId,
+                        @Param("planningWeek") LocalDate planningWeek);
 }

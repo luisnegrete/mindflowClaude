@@ -1,6 +1,9 @@
 package com.negrete.mindflow.controller;
 
 import com.negrete.mindflow.service.FocusTimerService;
+
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.RequiredArgsConstructor;
 import org.springframework.messaging.handler.annotation.MessageMapping;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
@@ -29,12 +32,14 @@ import org.springframework.stereotype.Controller;
 
 @Controller
 @RequiredArgsConstructor
+@Tag(name = "Focus WebSocket", description = "Controlador WebSocket para manejar latidos de sesiones de enfoque en tiempo real")
 public class FocusWebSocketController {
 
     private final FocusTimerService focusTimerService;
 
     // El cliente envía un frame STOMP a /app/focus/heartbeat cada 30s
     @MessageMapping("/focus/heartbeat")
+    @Operation(summary = "Enviar latido de sesión de enfoque")
     public void heartbeat(@AuthenticationPrincipal UserDetails principal) {
         if (principal != null) {
             focusTimerService.heartbeat(principal.getUsername());

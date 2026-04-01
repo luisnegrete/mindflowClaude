@@ -4,6 +4,9 @@ import com.negrete.mindflow.dto.focus.FocusSessionResponse;
 import com.negrete.mindflow.dto.focus.StartFocusRequest;
 import com.negrete.mindflow.dto.focus.StopFocusRequest;
 import com.negrete.mindflow.service.FocusTimerService;
+
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
@@ -46,11 +49,13 @@ import org.springframework.web.bind.annotation.*;
 @RestController
 @RequestMapping("/api/v1/focus")
 @RequiredArgsConstructor
+@Tag(name = "Focus", description = "Gestión de sesiones de enfoque: iniciar, pausar, reanudar, finalizar y consultar sesión activa")
 public class FocusController {
 
     private final FocusTimerService focusTimerService;
 
     @PostMapping("/start")
+    @Operation(summary = "Iniciar sesión de enfoque")
     public ResponseEntity<FocusSessionResponse> start(
             @AuthenticationPrincipal UserDetails principal,
             @Valid @RequestBody StartFocusRequest request) {
@@ -58,18 +63,21 @@ public class FocusController {
     }
 
     @PostMapping("/pause")
+    @Operation(summary = "Pausar sesión de enfoque")
     public ResponseEntity<FocusSessionResponse> pause(
             @AuthenticationPrincipal UserDetails principal) {
         return ResponseEntity.ok(focusTimerService.pause(principal.getUsername()));
     }
 
     @PostMapping("/resume")
+    @Operation(summary = "Reanudar sesión de enfoque")
     public ResponseEntity<FocusSessionResponse> resume(
             @AuthenticationPrincipal UserDetails principal) {
         return ResponseEntity.ok(focusTimerService.resume(principal.getUsername()));
     }
 
     @PostMapping("/stop")
+    @Operation(summary = "Finalizar sesión de enfoque")
     public ResponseEntity<FocusSessionResponse> stop(
             @AuthenticationPrincipal UserDetails principal,
             @Valid @RequestBody StopFocusRequest request) {
@@ -77,6 +85,7 @@ public class FocusController {
     }
 
     @GetMapping("/session")
+    @Operation(summary = "Obtener sesión de enfoque activa")
     public ResponseEntity<FocusSessionResponse> getSession(
             @AuthenticationPrincipal UserDetails principal) {
         return ResponseEntity.ok(focusTimerService.getSession(principal.getUsername()));

@@ -1,0 +1,29 @@
+### MindFlow — Analytics Service (S8)
+### Requiere token válido de auth.http
+
+@base = http://localhost:8080/api/v1
+@token = eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiJqb3NlQG1pbmRmbG93LmRldiIsImlhdCI6MTc3NTA0MzE3MiwiZXhwIjoxNzc1MDQ2NzcyfQ.Ol74khedkb_0J_7eAjG2qNrT3L8ZJw81JCkD3vKdsVY
+
+# ─────────────────────────────────────────────
+# 1. Resumen de productividad
+# ─────────────────────────────────────────────
+GET {{base}}/analytics/summary
+Authorization: Bearer {{token}}
+
+###
+
+# ─────────────────────────────────────────────
+# 2. Intención vs Realidad — semana actual
+# ─────────────────────────────────────────────
+GET {{base}}/analytics/weekly?date=2026-04-01
+Authorization: Bearer {{token}}
+
+###
+
+# ─────────────────────────────────────────────
+# 3. Índice de Flow últimos 30 días
+# ─────────────────────────────────────────────
+GET {{base}}/analytics/flow-index
+Authorization: Bearer {{token}}
+
+###

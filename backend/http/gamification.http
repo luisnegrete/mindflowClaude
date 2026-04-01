@@ -17,7 +17,7 @@ Authorization: Bearer {{token}}
 # 2. Completar una tarea normal (PENDING → COMPLETED)
 #    Debe sumar 10 XP (base, sin multiplicadores)
 # ─────────────────────────────────────────────
-PATCH {{base}}/tasks/1/status
+PATCH {{base}}/tasks/2/status
 Authorization: Bearer {{token}}
 Content-Type: application/json
 
@@ -40,7 +40,7 @@ Authorization: Bearer {{token}}
 # 4. Completar una tarea No Negociable
 #    Debe aplicar multiplier_nn (×2.0) → 20 XP
 # ─────────────────────────────────────────────
-PATCH {{base}}/tasks/2/status
+PATCH {{base}}/tasks/3/status
 Authorization: Bearer {{token}}
 Content-Type: application/json
 
