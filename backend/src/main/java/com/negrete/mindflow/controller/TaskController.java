@@ -5,6 +5,9 @@ import com.negrete.mindflow.dto.task.StatusUpdateRequest;
 import com.negrete.mindflow.dto.task.TaskRequest;
 import com.negrete.mindflow.dto.task.TaskResponse;
 import com.negrete.mindflow.service.TaskService;
+
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
@@ -51,6 +54,7 @@ import java.util.List;
 @RestController
 @RequestMapping("/api/v1/tasks")
 @RequiredArgsConstructor
+@Tag(name = "Tasks", description = "Gestión de tareas: Quick-In, CRUD y máquina de estados")
 public class TaskController {
 
     private final TaskService taskService;
@@ -58,6 +62,7 @@ public class TaskController {
     // ── Quick-In: captura rápida ──────────────────────────────
     // RNF-01: respuesta <150ms, mínima fricción
     @PostMapping("/quick")
+    @Operation(summary = "Quick-In: captura rápida con solo título")
     public ResponseEntity<TaskResponse> quickCreate(
             @AuthenticationPrincipal UserDetails principal,
             @Valid @RequestBody QuickTaskRequest request) {
@@ -69,6 +74,7 @@ public class TaskController {
     // ── CRUD completo ─────────────────────────────────────────
 
     @PostMapping
+    @Operation(summary = "Crear tarea completa")
     public ResponseEntity<TaskResponse> create(
             @AuthenticationPrincipal UserDetails principal,
             @Valid @RequestBody TaskRequest request) {
@@ -78,6 +84,7 @@ public class TaskController {
     }
 
     @GetMapping
+    @Operation(summary = "Listar tareas del usuario")
     public ResponseEntity<List<TaskResponse>> list(
             @AuthenticationPrincipal UserDetails principal) {
 
@@ -85,6 +92,7 @@ public class TaskController {
     }
 
     @GetMapping("/{id}")
+    @Operation(summary = "Obtener tarea por ID")
     public ResponseEntity<TaskResponse> getById(
             @AuthenticationPrincipal UserDetails principal,
             @PathVariable Integer id) {
@@ -93,6 +101,7 @@ public class TaskController {
     }
 
     @PutMapping("/{id}")
+    @Operation(summary = "Actualizar tarea completa")
     public ResponseEntity<TaskResponse> update(
             @AuthenticationPrincipal UserDetails principal,
             @PathVariable Integer id,
@@ -102,6 +111,7 @@ public class TaskController {
     }
 
     @PatchMapping("/{id}/status")
+    @Operation(summary = "Actualizar solo el estado de la tarea")
     public ResponseEntity<TaskResponse> updateStatus(
             @AuthenticationPrincipal UserDetails principal,
             @PathVariable Integer id,
@@ -111,6 +121,7 @@ public class TaskController {
     }
 
     @DeleteMapping("/{id}")
+    @Operation(summary = "Eliminar tarea por ID")
     public ResponseEntity<Void> delete(
             @AuthenticationPrincipal UserDetails principal,
             @PathVariable Integer id) {

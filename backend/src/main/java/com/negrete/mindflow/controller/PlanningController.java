@@ -5,6 +5,9 @@ import com.negrete.mindflow.dto.planning.WeekAssignRequest;
 import com.negrete.mindflow.dto.planning.WeeklyContainerResponse;
 import com.negrete.mindflow.dto.task.TaskResponse;
 import com.negrete.mindflow.service.PlanningService;
+
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.format.annotation.DateTimeFormat;
@@ -32,12 +35,14 @@ import java.time.LocalDate;
 @RestController
 @RequestMapping("/api/v1/planning")
 @RequiredArgsConstructor
+@Tag(name = "Planning", description = "Contenedor semanal, asignación de semana y Smart Pick")
 public class PlanningController {
 
     private final PlanningService planningService;
 
     // Asignar tarea a una semana
     @PutMapping("/tasks/{id}/week")
+    @Operation(summary = "Asignar tarea a una semana")
     public ResponseEntity<TaskResponse> assignToWeek(
             @AuthenticationPrincipal UserDetails principal,
             @PathVariable Integer id,
@@ -49,6 +54,7 @@ public class PlanningController {
 
     // Contenedor semanal — ?date=2026-03-31 (cualquier día de la semana)
     @GetMapping("/week")
+    @Operation(summary = "Obtener contenedor semanal", description = "Pasa cualquier día de la semana en ?date=. Devuelve tareas planificadas, capacidad y metadatos.")
     public ResponseEntity<WeeklyContainerResponse> getWeek(
             @AuthenticationPrincipal UserDetails principal,
             @RequestParam(defaultValue = "#{T(java.time.LocalDate).now().toString()}") @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate date) {
@@ -59,6 +65,7 @@ public class PlanningController {
 
     // Smart Pick para hoy
     @GetMapping("/smart-pick")
+    @Operation(summary = "Smart Pick para hoy", description = "Sugerencias de tareas para el día actual basadas en capacidad disponible, sin target_date o con target_date <= hoy, estado PENDING, ordenadas por no negociable, prioridad y fecha de creación.")
     public ResponseEntity<SmartPickResponse> smartPick(
             @AuthenticationPrincipal UserDetails principal) {
 

@@ -6,6 +6,9 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.tags.Tag;
+
 import java.time.Instant;
 import java.util.Map;
 
@@ -27,12 +30,14 @@ import java.util.Map;
  */
 @RestController
 @RequestMapping("/api/v1")
+@Tag(name = "Health", description = "Endpoint de verificación de salud de la API")
 public class HealthController {
 
     @Value("${spring.application.name}")
     private String appName;
 
     @GetMapping("/health")
+    @Operation(summary = "Verificar salud de la API", description = "Confirma que Spring Boot arrancó, Flyway aplicó migraciones y conexión a BD existe. Responde con estado, nombre de app, versión y timestamp.")
     public ResponseEntity<Map<String, Object>> health() {
         return ResponseEntity.ok(Map.of(
                 "status", "UP",
