@@ -1,0 +1,21 @@
+meta {
+  name: TC-ANALY-002 Flow Index sin datos (0.0)
+  type: http
+  seq: 2
+}
+
+get {
+  url: {{baseUrl}}/api/v1/analytics/flow-index
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{accessToken}}
+}
+
+assert {
+  res.status: eq 200
+  res.body.flowIndex: eq 0.0
+  res.body.basedOnLogs: eq 0
+}

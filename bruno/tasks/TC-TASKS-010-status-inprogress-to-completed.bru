@@ -1,0 +1,31 @@
+meta {
+  name: TC-TASKS-010 IN_PROGRESS a COMPLETED
+  type: http
+  seq: 10
+}
+
+patch {
+  url: {{baseUrl}}/api/v1/tasks/{{taskId}}/status
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{accessToken}}
+}
+
+body:json {
+  {
+    "status": "COMPLETED"
+  }
+}
+
+assert {
+  res.status: eq 200
+  res.body.status: eq COMPLETED
+  res.body.completedAt: isDefined
+}
+
+script:post-response {
+  bru.setEnvVar("taskIdCompleted", bru.getEnvVar("taskId"));
+}

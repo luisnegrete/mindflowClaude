@@ -1,0 +1,26 @@
+meta {
+  name: TC-TASKS-009 PENDING a IN_PROGRESS
+  type: http
+  seq: 9
+}
+
+patch {
+  url: {{baseUrl}}/api/v1/tasks/{{taskId}}/status
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{accessToken}}
+}
+
+body:json {
+  {
+    "status": "IN_PROGRESS"
+  }
+}
+
+assert {
+  res.status: eq 200
+  res.body.status: eq IN_PROGRESS
+}

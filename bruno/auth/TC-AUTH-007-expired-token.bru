@@ -1,0 +1,19 @@
+meta {
+  name: TC-AUTH-007 Token JWT expirado (401)
+  type: http
+  seq: 7
+}
+
+get {
+  url: {{baseUrl}}/api/v1/tasks
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiJ0ZXN0QG1pbmRmbG93LmRldiIsImlhdCI6MTYwMDAwMDAwMCwiZXhwIjoxNjAwMDAwMDAxfQ.INVALID_SIGNATURE
+}
+
+assert {
+  res.status: eq 401
+}

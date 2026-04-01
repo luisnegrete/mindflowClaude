@@ -1,0 +1,27 @@
+meta {
+  name: TC-PLAN-002 Inmutabilidad planningWeek (409)
+  type: http
+  seq: 2
+}
+
+post {
+  url: {{baseUrl}}/api/v1/planning/assign
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{accessToken}}
+}
+
+body:json {
+  {
+    "taskId": {{taskIdNN}},
+    "planningWeek": "2026-04-06"
+  }
+}
+
+assert {
+  res.status: eq 409
+  res.body.status: eq 409
+}

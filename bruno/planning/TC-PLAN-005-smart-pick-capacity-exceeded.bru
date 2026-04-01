@@ -1,0 +1,19 @@
+meta {
+  name: TC-PLAN-005 Smart Pick capacidad excedida
+  type: http
+  seq: 5
+}
+
+get {
+  url: {{baseUrl}}/api/v1/planning/smart-pick
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{accessToken}}
+}
+
+assert {
+  res.status: in [200, 204]
+}

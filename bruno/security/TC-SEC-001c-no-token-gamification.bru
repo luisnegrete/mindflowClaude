@@ -1,0 +1,15 @@
+meta {
+  name: TC-SEC-001c Gamification sin token (401)
+  type: http
+  seq: 3
+}
+
+get {
+  url: {{baseUrl}}/api/v1/gamification/profile
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 401
+}

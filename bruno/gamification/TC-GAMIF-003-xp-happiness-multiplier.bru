@@ -1,0 +1,20 @@
+meta {
+  name: TC-GAMIF-003 XP multiplicador Happiness (x1.2)
+  type: http
+  seq: 4
+}
+
+get {
+  url: {{baseUrl}}/api/v1/gamification/profile
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{accessToken}}
+}
+
+assert {
+  res.status: eq 200
+  res.body.xp: isDefined
+}

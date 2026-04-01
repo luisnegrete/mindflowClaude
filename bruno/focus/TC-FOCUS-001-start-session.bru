@@ -1,0 +1,33 @@
+meta {
+  name: TC-FOCUS-001 Iniciar sesión de enfoque
+  type: http
+  seq: 1
+}
+
+post {
+  url: {{baseUrl}}/api/v1/focus/start
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{accessToken}}
+}
+
+body:json {
+  {
+    "taskId": {{taskIdNN}}
+  }
+}
+
+assert {
+  res.status: eq 201
+  res.body.sessionId: isDefined
+  res.body.taskId: isDefined
+  res.body.startedAt: isDefined
+  res.body.status: eq RUNNING
+}
+
+script:post-response {
+  bru.setEnvVar("sessionId", res.body.sessionId);
+}

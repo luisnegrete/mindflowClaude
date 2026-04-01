@@ -1,0 +1,26 @@
+meta {
+  name: TC-GAMIF-006 Reset racha por inactividad
+  type: http
+  seq: 7
+}
+
+get {
+  url: {{baseUrl}}/api/v1/gamification/profile
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{accessToken}}
+}
+
+assert {
+  res.status: eq 200
+  res.body.streakDays: isDefined
+}
+
+tests {
+  test("Racha reseteada a 1 tras inactividad", function() {
+    expect(res.body.streakDays).to.equal(1);
+  });
+}

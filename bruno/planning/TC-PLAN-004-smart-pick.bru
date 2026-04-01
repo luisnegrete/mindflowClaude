@@ -1,0 +1,26 @@
+meta {
+  name: TC-PLAN-004 Smart Pick tarea NN sugerida
+  type: http
+  seq: 4
+}
+
+get {
+  url: {{baseUrl}}/api/v1/planning/smart-pick
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{accessToken}}
+}
+
+assert {
+  res.status: eq 200
+  res.body.taskId: isDefined
+}
+
+script:post-response {
+  if (res.body && res.body.taskId) {
+    bru.setEnvVar("smartPickTaskId", String(res.body.taskId));
+  }
+}

@@ -1,0 +1,31 @@
+meta {
+  name: TC-ANALY-001 Flow Index con datos
+  type: http
+  seq: 1
+}
+
+get {
+  url: {{baseUrl}}/api/v1/analytics/flow-index
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{accessToken}}
+}
+
+assert {
+  res.status: eq 200
+  res.body.flowIndex: isDefined
+  res.body.basedOnLogs: isDefined
+  res.body.periodDays: eq 30
+}
+
+tests {
+  test("Flow Index >= 0", function() {
+    expect(res.body.flowIndex).to.be.gte(0);
+  });
+  test("basedOnLogs >= 1", function() {
+    expect(res.body.basedOnLogs).to.be.gte(1);
+  });
+}
