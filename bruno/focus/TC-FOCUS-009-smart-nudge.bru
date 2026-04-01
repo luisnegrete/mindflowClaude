@@ -1,0 +1,30 @@
+meta {
+  name: TC-FOCUS-009 Smart-Nudge 10 min (verificación manual WebSocket)
+  type: http
+  seq: 9
+}
+
+// Este TC verifica el estado de la sesión después de que debería haberse enviado el NUDGE.
+// La verificación del mensaje WebSocket se hace de forma manual (ver QC-002 TC-FOCUS-009).
+//
+// Pasos manuales:
+// 1. Conectar cliente WebSocket: ws://{{baseUrl}}/ws con header Authorization: Bearer {{accessToken}}
+// 2. Suscribirse a: /user/queue/focus-nudge
+// 3. Iniciar sesión y esperar 10 min (o manipular startedAt en Redis)
+// 4. Verificar mensaje: { "type": "NUDGE", "sessionId": "..." }
+//
+// Este request verifica que la sesión sigue activa después del nudge:
+
+get {
+  url: {{baseUrl}}/api/v1/focus/active
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{accessToken}}
+}
+
+assert {
+  res.status: in [200, 204]
+}

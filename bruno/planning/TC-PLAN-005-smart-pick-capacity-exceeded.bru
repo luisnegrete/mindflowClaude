@@ -1,0 +1,22 @@
+meta {
+  name: TC-PLAN-005 Smart Pick capacidad excedida
+  type: http
+  seq: 5
+}
+
+// Pre-condición: crear tareas PENDING con targetDate=hoy y estimatedMinutes > 480 en total,
+// sin ninguna tarea isNonNegotiable=true.
+
+get {
+  url: {{baseUrl}}/api/v1/planning/smart-pick
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{accessToken}}
+}
+
+assert {
+  res.status: in [200, 204]
+}

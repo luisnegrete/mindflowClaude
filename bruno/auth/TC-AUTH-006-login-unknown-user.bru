@@ -1,0 +1,22 @@
+meta {
+  name: TC-AUTH-006 Login usuario inexistente (401)
+  type: http
+  seq: 6
+}
+
+post {
+  url: {{baseUrl}}/api/v1/auth/login
+  body: json
+  auth: none
+}
+
+body:json {
+  {
+    "email": "ghost@mindflow.dev",
+    "password": "AnyPass123!"
+  }
+}
+
+assert {
+  res.status: eq 401
+}

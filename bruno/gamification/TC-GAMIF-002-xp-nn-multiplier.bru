@@ -1,0 +1,36 @@
+meta {
+  name: TC-GAMIF-002 XP multiplicador Non-Negotiable (x2.0)
+  type: http
+  seq: 3
+}
+
+// Completar una tarea con isNonNegotiable=true (taskIdNN en estado IN_PROGRESS).
+// XP esperado: base(10) × NN(2.0) = 20 puntos.
+//
+// Pasos:
+// 1. Anotar XP actual con TC-GAMIF-001
+// 2. Ejecutar TC-TASKS-009 (PENDING -> IN_PROGRESS) con taskIdNN
+// 3. Ejecutar ESTE request (IN_PROGRESS -> COMPLETED con tarea NN)
+// 4. Verificar XP con TC-GAMIF-001b
+
+patch {
+  url: {{baseUrl}}/api/v1/tasks/{{taskIdNN}}/status
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{accessToken}}
+}
+
+body:json {
+  {
+    "status": "COMPLETED"
+  }
+}
+
+assert {
+  res.status: eq 200
+  res.body.status: eq COMPLETED
+  res.body.completedAt: isDefined
+}

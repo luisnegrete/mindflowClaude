@@ -1,0 +1,28 @@
+meta {
+  name: TC-FOCUS-002 Sesión duplicada (409)
+  type: http
+  seq: 2
+}
+
+// Pre-requisito: TC-FOCUS-001 ejecutado; sesión activa en Redis.
+
+post {
+  url: {{baseUrl}}/api/v1/focus/start
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{accessToken}}
+}
+
+body:json {
+  {
+    "taskId": {{taskIdNN}}
+  }
+}
+
+assert {
+  res.status: eq 409
+  res.body.status: eq 409
+}

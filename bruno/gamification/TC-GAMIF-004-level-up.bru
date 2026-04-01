@@ -1,0 +1,30 @@
+meta {
+  name: TC-GAMIF-004 Progresión de nivel (level-up)
+  type: http
+  seq: 5
+}
+
+// Verificar que el nivel aumenta cuando el XP supera el umbral.
+// Pre-condición: llevar el XP al límite del nivel actual completando tareas.
+
+get {
+  url: {{baseUrl}}/api/v1/gamification/profile
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{accessToken}}
+}
+
+assert {
+  res.status: eq 200
+  res.body.level: isDefined
+  res.body.xp: isDefined
+  res.body.xpForNextLevel: isDefined
+}
+
+script:post-response {
+  bru.setEnvVar("levelBefore", String(res.body.level));
+  bru.setEnvVar("xpForNextLevel", String(res.body.xpForNextLevel));
+}

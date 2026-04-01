@@ -1,0 +1,46 @@
+meta {
+  name: TC-E2E-002 Planificación semanal completa
+  type: http
+  seq: 2
+}
+
+// FLUJO COMPLETO — ejecutar los siguientes requests en orden:
+//
+// Paso 1  → Crear 5 tareas PENDING (tasks/TC-TASKS-003 x5, variar títulos)
+// Paso 2  → Asignar las 5 tareas a semana 2026-03-30 (planning/TC-PLAN-001 x5)
+// Paso 3  → planning/TC-PLAN-003-list-week.bru        (5 tareas, orden NN+priority)
+// Paso 4  → planning/TC-PLAN-004-smart-pick.bru       (tarea NN sugerida)
+// Paso 5  → Completar 3 de las 5 tareas:
+//           tasks/TC-TASKS-009 + TC-TASKS-010 x3
+// Paso 6  → analytics/TC-ANALY-003-weekly-summary.bru (planned=5, completed=3, rate=0.6)
+// Paso 7  → planning/TC-PLAN-002-assign-immutable.bru (intentar reasignar → 409)
+//
+// Este archivo es el REQUEST DE VERIFICACIÓN FINAL del flujo E2E de planificación.
+
+get {
+  url: {{baseUrl}}/api/v1/analytics/weekly-summary?week={{planningWeek}}
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{accessToken}}
+}
+
+assert {
+  res.status: eq 200
+  res.body.planned: isDefined
+  res.body.completed: isDefined
+  res.body.completionRate: isDefined
+}
+
+script:post-response {
+  test("E2E-002: Al menos 3 tareas completadas", () => {
+    expect(res.body.completed).to.be.gte(3);
+  });
+
+  test("E2E-002: completionRate coherente", () => {
+    const expected = res.body.completed / res.body.planned;
+    expect(res.body.completionRate).to.be.closeTo(expected, 0.01);
+  });
+}

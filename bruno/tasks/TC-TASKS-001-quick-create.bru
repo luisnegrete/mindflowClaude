@@ -1,0 +1,35 @@
+meta {
+  name: TC-TASKS-001 Quick-In solo título
+  type: http
+  seq: 1
+}
+
+post {
+  url: {{baseUrl}}/api/v1/tasks/quick
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{accessToken}}
+}
+
+body:json {
+  {
+    "title": "Revisar correos de la mañana"
+  }
+}
+
+assert {
+  res.status: eq 201
+  res.body.taskId: isDefined
+  res.body.title: eq Revisar correos de la mañana
+  res.body.status: eq RAW
+  res.body.isNonNegotiable: eq false
+  res.body.estimatedMinutes: eq 0
+  res.responseTime: lt 150
+}
+
+script:post-response {
+  bru.setEnvVar("taskId", String(res.body.taskId));
+}

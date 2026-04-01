@@ -1,0 +1,30 @@
+meta {
+  name: TC-GAMIF-001 XP tarea normal (+10)
+  type: http
+  seq: 1
+}
+
+// Paso 1/2: obtener XP actual antes de completar la tarea.
+// Ejecutar este request, anotar res.body.xp, luego ejecutar TC-TASKS-010,
+// luego volver a consultar el perfil y verificar xp += 10.
+
+get {
+  url: {{baseUrl}}/api/v1/gamification/profile
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{accessToken}}
+}
+
+assert {
+  res.status: eq 200
+  res.body.xp: isDefined
+  res.body.level: isDefined
+  res.body.streakDays: isDefined
+}
+
+script:post-response {
+  bru.setEnvVar("xpBefore", String(res.body.xp));
+}

@@ -1,0 +1,37 @@
+meta {
+  name: TC-FOCUS-010 Auto-pausa 12 min (verificación manual WebSocket)
+  type: http
+  seq: 10
+}
+
+// Este TC verifica que la sesión fue pausada automáticamente después de 12 min sin respuesta.
+// La verificación del mensaje WebSocket (AUTO_PAUSE) se hace de forma manual.
+//
+// Pasos manuales:
+// 1. Tras recibir el NUDGE (TC-FOCUS-009), no responder durante 2 min adicionales
+// 2. Verificar mensaje WebSocket: { "type": "AUTO_PAUSE", "sessionId": "..." }
+// 3. Verificar en Redis: status = PAUSED
+//
+// Este request verifica que la sesión quedó en PAUSED:
+
+get {
+  url: {{baseUrl}}/api/v1/focus/active
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{accessToken}}
+}
+
+assert {
+  res.status: in [200, 204]
+}
+
+script:post-response {
+  if (res.status === 200) {
+    test("Sesión debe estar PAUSED tras auto-pausa", () => {
+      expect(res.body.status).to.equal("PAUSED");
+    });
+  }
+}

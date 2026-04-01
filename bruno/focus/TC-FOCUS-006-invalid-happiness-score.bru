@@ -1,0 +1,28 @@
+meta {
+  name: TC-FOCUS-006 happinessScore inválido (400)
+  type: http
+  seq: 6
+}
+
+// Pre-requisito: sesión activa. Iniciar una sesión nueva antes de este TC.
+
+post {
+  url: {{baseUrl}}/api/v1/focus/{{sessionId}}/stop
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{accessToken}}
+}
+
+body:json {
+  {
+    "happinessScore": 6
+  }
+}
+
+assert {
+  res.status: eq 400
+  res.body.status: eq 400
+}

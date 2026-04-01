@@ -1,0 +1,22 @@
+meta {
+  name: TC-FOCUS-008 Sin sesión activa (204)
+  type: http
+  seq: 8
+}
+
+// Pre-condición: no debe haber sesión activa en Redis para el usuario.
+// Detener cualquier sesión activa antes de ejecutar este TC.
+
+get {
+  url: {{baseUrl}}/api/v1/focus/active
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{accessToken}}
+}
+
+assert {
+  res.status: eq 204
+}

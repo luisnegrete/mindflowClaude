@@ -1,0 +1,30 @@
+meta {
+  name: TC-GAMIF-003 XP multiplicador Happiness (x1.2)
+  type: http
+  seq: 4
+}
+
+// Verificar XP tras completar tarea con sesión de enfoque que tuvo happinessScore=5.
+// XP esperado: base(10) × happiness(1.2) = 12 puntos.
+//
+// Pasos:
+// 1. Crear tarea PENDING normal (isNonNegotiable=false)
+// 2. TC-FOCUS-001 con esa tarea
+// 3. TC-FOCUS-005 con happinessScore=5
+// 4. Completar la tarea (IN_PROGRESS -> COMPLETED)
+// 5. Consultar perfil y verificar xp += 12
+
+get {
+  url: {{baseUrl}}/api/v1/gamification/profile
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{accessToken}}
+}
+
+assert {
+  res.status: eq 200
+  res.body.xp: isDefined
+}

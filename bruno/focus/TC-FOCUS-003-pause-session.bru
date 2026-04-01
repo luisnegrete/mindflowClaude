@@ -1,0 +1,22 @@
+meta {
+  name: TC-FOCUS-003 Pausar sesión
+  type: http
+  seq: 3
+}
+
+post {
+  url: {{baseUrl}}/api/v1/focus/{{sessionId}}/pause
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{accessToken}}
+}
+
+assert {
+  res.status: eq 200
+  res.body.sessionId: isDefined
+  res.body.status: eq PAUSED
+  res.body.elapsedSeconds: isDefined
+}

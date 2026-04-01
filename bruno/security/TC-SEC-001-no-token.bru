@@ -1,0 +1,18 @@
+meta {
+  name: TC-SEC-001 Endpoints protegidos sin token (401)
+  type: http
+  seq: 1
+}
+
+// Verificación de 4 endpoints críticos sin Authorization header.
+// Este archivo verifica GET /tasks. Replicar manualmente para los otros 3.
+
+get {
+  url: {{baseUrl}}/api/v1/tasks
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 401
+}

@@ -1,0 +1,29 @@
+meta {
+  name: TC-PLAN-007 Asignar tarea de otro usuario (404)
+  type: http
+  seq: 7
+}
+
+// Pre-condición: taskIdUserB pertenece a User-B.
+// Ejecutar autenticado como User-A (accessToken de User-A).
+
+post {
+  url: {{baseUrl}}/api/v1/planning/assign
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{accessToken}}
+}
+
+body:json {
+  {
+    "taskId": {{taskIdUserB}},
+    "planningWeek": "{{planningWeek}}"
+  }
+}
+
+assert {
+  res.status: eq 404
+}

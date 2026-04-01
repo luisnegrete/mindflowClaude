@@ -1,0 +1,23 @@
+meta {
+  name: TC-TASKS-006 Acceso cruzado entre usuarios (404)
+  type: http
+  seq: 6
+}
+
+// Pre-requisito: taskIdUserB debe ser una tarea creada por User-B.
+// Ejecutar autenticado como User-A (accessToken de User-A).
+
+get {
+  url: {{baseUrl}}/api/v1/tasks/{{taskIdUserB}}
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{accessToken}}
+}
+
+assert {
+  res.status: eq 404
+  res.body.status: eq 404
+}

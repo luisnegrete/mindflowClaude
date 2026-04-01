@@ -1,0 +1,37 @@
+meta {
+  name: TC-FOCUS-005 Detener sesión y registrar log
+  type: http
+  seq: 5
+}
+
+// Pre-requisito: sesión activa (RUNNING o PAUSED) con > 60 segundos acumulados.
+// Verificar en Analytics que el nuevo log contribuye al Flow Index.
+
+post {
+  url: {{baseUrl}}/api/v1/focus/{{sessionId}}/stop
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{accessToken}}
+}
+
+body:json {
+  {
+    "happinessScore": 4
+  }
+}
+
+assert {
+  res.status: eq 200
+  res.body.sessionId: isDefined
+  res.body.status: eq STOPPED
+  res.body.durationSeconds: isDefined
+  res.body.happinessScore: eq 4
+  res.body.taskLogId: isDefined
+}
+
+script:post-response {
+  bru.setEnvVar("taskLogId", String(res.body.taskLogId));
+}

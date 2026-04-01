@@ -1,0 +1,49 @@
+meta {
+  name: TC-E2E-001 Flujo completo de productividad diaria
+  type: http
+  seq: 1
+}
+
+// FLUJO COMPLETO — ejecutar los siguientes requests en orden:
+//
+// Paso 1  → auth/TC-AUTH-001-register.bru              (201, token guardado)
+// Paso 2  → tasks/TC-TASKS-001-quick-create.bru         (201, RAW, taskId guardado)
+// Paso 3  → tasks/TC-TASKS-003-create-full.bru          (201, PENDING, taskIdNN guardado)
+// Paso 4  → planning/TC-PLAN-004-smart-pick.bru         (200, sugiere taskIdNN)
+// Paso 5  → focus/TC-FOCUS-001-start-session.bru        (201, RUNNING, sessionId guardado)
+// Paso 6  → focus/TC-FOCUS-005-stop-session.bru         (200, log creado, taskLogId guardado)
+// Paso 7  → tasks/TC-TASKS-009 con taskIdNN             (200, IN_PROGRESS)
+//           tasks/TC-TASKS-010 con taskIdNN             (200, COMPLETED, TaskCompletedEvent)
+// Paso 8  → gamification/TC-GAMIF-001b-xp-verify.bru   (XP += 20 por NN)
+// Paso 9  → (mismo) verificar streakDays >= 1
+// Paso 10 → analytics/TC-ANALY-001-flow-index.bru      (flowIndex > 0)
+//
+// Este archivo es el REQUEST DE VERIFICACIÓN FINAL del flujo E2E.
+// Confirma que el estado del sistema es consistente tras todos los pasos.
+
+get {
+  url: {{baseUrl}}/api/v1/gamification/profile
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{accessToken}}
+}
+
+assert {
+  res.status: eq 200
+  res.body.xp: isDefined
+  res.body.level: isDefined
+  res.body.streakDays: isDefined
+}
+
+script:post-response {
+  test("E2E-001: XP mayor que 0 tras completar tareas", () => {
+    expect(res.body.xp).to.be.gt(0);
+  });
+
+  test("E2E-001: Racha activa (streakDays >= 1)", () => {
+    expect(res.body.streakDays).to.be.gte(1);
+  });
+}

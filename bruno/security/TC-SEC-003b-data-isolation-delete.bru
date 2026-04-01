@@ -1,0 +1,21 @@
+meta {
+  name: TC-SEC-003b Aislamiento DELETE tarea ajena (404)
+  type: http
+  seq: 6
+}
+
+// Autenticado como User-A, intenta eliminar tarea de User-B.
+
+delete {
+  url: {{baseUrl}}/api/v1/tasks/{{taskIdUserB}}
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{accessToken}}
+}
+
+assert {
+  res.status: eq 404
+}
