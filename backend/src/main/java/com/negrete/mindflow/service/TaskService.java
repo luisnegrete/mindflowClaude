@@ -10,6 +10,8 @@ import com.negrete.mindflow.entity.User;
 import com.negrete.mindflow.repository.TaskRepository;
 import com.negrete.mindflow.repository.UserRepository;
 import lombok.RequiredArgsConstructor;
+
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -31,6 +33,17 @@ import java.util.Set;
  * traduce en un 409 Conflict.
  * Las tareas completadas son inmutables y no pueden ser modificadas ni cambiar
  * de estado.
+ * Cuando una tarea cambia a COMPLETED, se publica un TaskCompletedEvent con los
+ * detalles necesarios para que el GamificationService procese la gamificación
+ * de forma desacoplada.
+ * El método quickCreate permite crear una tarea con solo título y rawData,
+ * ideal para integraciones rápidas o importación de datos, y asigna el estado
+ * RAW por defecto.
+ * En resumen, este servicio centraliza toda la lógica relacionada con la
+ * gestión de tareas, asegurando que las reglas de negocio y las validaciones se
+ * apliquen de manera consistente en toda la aplicación, y facilita la
+ * integración con otros servicios como el de gamificación a través de eventos.
+ * 
  * 
  * @author José Luis Negrete
  * @version 1.0
@@ -42,6 +55,7 @@ import java.util.Set;
 public class TaskService {
 
     private final TaskRepository taskRepository;
+    private final ApplicationEventPublisher eventPublisher;
     private final UserRepository userRepository;
 
     // ── Máquina de estados ────────────────────────────────────
@@ -146,6 +160,13 @@ public class TaskService {
 
         if (target == TaskStatus.COMPLETED) {
             task.setCompletedAt(ZonedDateTime.now());
+
+            eventPublisher.publishEvent(new com.negrete.mindflow.event.TaskCompletedEvent(
+                    this,
+                    task.getUser().getUserId(),
+                    task.getTaskId(),
+                    task.getIsNonNegotiable(),
+                    task.getCategoryId()));
         }
 
         return TaskResponse.from(taskRepository.save(task));
