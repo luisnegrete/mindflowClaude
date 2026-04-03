@@ -168,11 +168,14 @@ Verifican secuencias completas de operaciones que cruzan múltiples módulos.
 | TC-AUTH-001 | Registro exitoso con datos válidos | P1 | Funcional |
 | TC-AUTH-002 | Registro con email duplicado → 409 | P1 | Error |
 | TC-AUTH-003 | Registro con username duplicado → 409 | P1 | Error |
-| TC-AUTH-004 | Registro con password < 8 chars → 400 | P1 | Validación |
-| TC-AUTH-005 | Login con credenciales correctas | P1 | Funcional |
-| TC-AUTH-006 | Login con password incorrecto → 401 | P1 | Seguridad |
-| TC-AUTH-007 | Login con email inexistente → 401 | P1 | Seguridad |
-| TC-AUTH-008 | Refresh con refreshToken válido | P1 | Funcional |
+| TC-AUTH-004 | Registro con email invalido → 400 | P1 | Validación |
+| TC-AUTH-005 | Registro con password < 8 chars → 400 | P1 | Validación |
+| TC-AUTH-006 | Login con credenciales correctas | P1 | Funcional |
+| TC-AUTH-007 | Login con password incorrecto → 401 | P1 | Seguridad |
+| TC-AUTH-008 | Login con email inexistente → 401 | P1 | Seguridad |
+| TC-AUTH-009 | Refresh con refreshToken válido | P1 | Funcional |
+| TC-AUTH-010 | Token JWT expirado → 401 | P1 | Funcional |
+| TC-AUTH-011 | Request sin token → 401 | P1 | Funcional |
 
 ### 5.2 Módulo TASKS — 14 casos de prueba
 

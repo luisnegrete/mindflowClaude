@@ -75,6 +75,15 @@ public class SecurityConfig {
                         .permitAll()
                         // Todo lo demás requiere autenticación
                         .anyRequest().authenticated())
+                // Devolver 401 (no 403) cuando el token falta, es inválido o expiró
+                .exceptionHandling(ex -> ex
+                        .authenticationEntryPoint((request, response, authException) -> {
+                            response.setStatus(401);
+                            response.setContentType("application/json");
+                            response.setCharacterEncoding("UTF-8");
+                            response.getWriter().write(
+                                "{\"status\":401,\"title\":\"Unauthorized\",\"detail\":\"JWT token expirado o inv\u00e1lido\"}");
+                        }))
                 // Registrar el filtro JWT antes del filtro de usuario/contraseña estándar
                 .addFilterBefore(jwtAuthFilter, UsernamePasswordAuthenticationFilter.class);
 

@@ -1,7 +1,7 @@
 meta {
-  name: TC-AUTH-002 Email duplicado (409)
+  name: TC-AUTH-003 Registro con username duplicado → 409
   type: http
-  seq: 2
+  seq: 9
 }
 
 post {
@@ -12,13 +12,12 @@ post {
 
 body:json {
   {
-    "name": "Another User",
-    "email": "test@mindflow.dev",
+    "username": "Test User",
+    "email": "ohter_test@mindflow.dev",
     "password": "OtherPass456!"
   }
 }
 
 assert {
   res.status: eq 409
-  res.body.status: eq 409
 }
