@@ -1,11 +1,11 @@
 meta {
-  name: TC-TASKS-011 Transición inválida PENDING a COMPLETED (409)
+  name: TC-TASK-012 Transición inválida COMPLETED → IN_PROGRESS → 409
   type: http
-  seq: 11
+  seq: 12
 }
 
 patch {
-  url: {{baseUrl}}/api/v1/tasks/{{taskIdNN}}/status
+  url: {{baseUrl}}/api/v1/tasks/{{taskIdCompleted}}/status
   body: json
   auth: bearer
 }
@@ -16,7 +16,7 @@ auth:bearer {
 
 body:json {
   {
-    "status": "COMPLETED"
+    "status": "PENDING"
   }
 }
 

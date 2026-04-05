@@ -15,6 +15,7 @@ import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.LocalDate;
 import java.time.ZonedDateTime;
 import java.util.EnumSet;
 import java.util.List;
@@ -88,6 +89,15 @@ public class TaskService {
     @Transactional
     public TaskResponse create(String email, TaskRequest request) {
         User user = resolveUser(email);
+
+        if (Boolean.TRUE.equals(request.isNonNegotiable())) {
+            LocalDate effectiveDate = request.targetDate() != null ? request.targetDate() : LocalDate.now();
+            long count = taskRepository.countNonNegotiableForDate(user.getUserId(), effectiveDate);
+            if (count >= 3) {
+                throw new IllegalStateException(
+                        "Límite de 3 No Negociables alcanzado para el día " + effectiveDate);
+            }
+        }
 
         Task task = Task.builder()
                 .user(user)

@@ -1,0 +1,30 @@
+meta {
+  name: TC-TASK-013 Cuarto No Negociable en el mismo día → 409
+  type: http
+  seq: 13
+}
+
+post {
+  url: {{baseUrl}}/api/v1/tasks
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{accessToken}}
+}
+
+body:json {
+  {
+    "title": "Cuarto No Negociable del día",
+    "priority": "HIGH",
+    "isNonNegotiable": true,
+    "estimatedMinutes": 30,
+    "targetDate": "2026-04-07"
+  }
+}
+
+assert {
+  res.status: eq 409
+  res.body.status: eq 409
+}

@@ -116,4 +116,16 @@ public interface TaskRepository extends JpaRepository<Task, Integer> {
         long sumPlannedMinutesForWeek(
                         @Param("userId") Integer userId,
                         @Param("planningWeek") LocalDate planningWeek);
+
+        // Conteo de No Negociables activos para un usuario en una fecha dada (excluye COMPLETED)
+        @Query("""
+                        SELECT COUNT(t) FROM Task t
+                        WHERE t.user.userId = :userId
+                          AND t.isNonNegotiable = true
+                          AND t.targetDate = :date
+                          AND t.status <> com.negrete.mindflow.entity.TaskStatus.COMPLETED
+                        """)
+        long countNonNegotiableForDate(
+                        @Param("userId") Integer userId,
+                        @Param("date") LocalDate date);
 }

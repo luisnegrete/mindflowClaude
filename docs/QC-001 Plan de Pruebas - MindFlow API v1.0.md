@@ -177,7 +177,7 @@ Verifican secuencias completas de operaciones que cruzan múltiples módulos.
 | TC-AUTH-010 | Token JWT expirado → 401 | P1 | Funcional |
 | TC-AUTH-011 | Request sin token → 401 | P1 | Funcional |
 
-### 5.2 Módulo TASKS — 14 casos de prueba
+### 5.2 Módulo TASKS — 17 casos de prueba
 
 | TC ID | Caso | Prioridad | Tipo |
 |-------|------|-----------|------|
@@ -195,6 +195,9 @@ Verifican secuencias completas de operaciones que cruzan múltiples módulos.
 | TC-TASK-012 | Transición inválida: COMPLETED → IN_PROGRESS → 409 | P1 | Regla negocio |
 | TC-TASK-013 | Cuarto No Negociable en el mismo día → 409 | P1 | Regla negocio |
 | TC-TASK-014 | Eliminar tarea existente | P2 | Funcional |
+| TC-TASK-015 | Actualizar tarea COMPLETED → 409 | P2 | Regla negocio |
+| TC-TASK-016 | Transición inválida: PENDING → COMPLETED → 409 | P1 | Regla negocio |
+| TC-TASK-017 | Obtener tarea inexistente → 404 | P1 | Funcional |
 
 ### 5.3 Módulo PLANNING — 7 casos de prueba
 

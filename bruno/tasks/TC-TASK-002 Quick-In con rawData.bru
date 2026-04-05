@@ -1,7 +1,7 @@
 meta {
-  name: TC-TASKS-001 Quick-In solo título
+  name: TC-TASK-002 Quick-In con rawData
   type: http
-  seq: 1
+  seq: 2
 }
 
 post {
@@ -16,20 +16,23 @@ auth:bearer {
 
 body:json {
   {
-    "title": "Tarea nomas para rellenar"
+    "title": "Comprar víveres",
+    "rawData": {
+      "nota": "lista: leche, pan, huevos, fruta",
+      "fuente": "voz"
+    }
   }
 }
 
 assert {
   res.status: eq 201
   res.body.taskId: isDefined
-  res.body.title: eq Revisar correos de la mañana
+  res.body.title: eq Comprar víveres
   res.body.status: eq RAW
+  res.body.rawData: isDefined
   res.body.isNonNegotiable: eq false
-  res.body.estimatedMinutes: eq 0
-  res.responseTime: lt 150
 }
 
 script:post-response {
-  bru.setEnvVar("taskId", String(res.body.taskId));
+  bru.setEnvVar("taskIdRaw", String(res.body.taskId));
 }
