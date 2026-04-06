@@ -1,0 +1,28 @@
+meta {
+  name: TC-E2E-002 paso 5 — Verificar XP y evento en gamification
+  type: http
+  seq: 10
+}
+
+get {
+  url: {{baseUrl}}/api/v1/gamification/summary
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{accessToken}}
+}
+
+assert {
+  res.status: eq 200
+  res.body.experiencePoints: isDefined
+  res.body.recentEvents: isDefined
+}
+
+tests {
+  test("E2E-002: recentEvents no está vacío", function() {
+    expect(res.body.recentEvents).to.be.an("array");
+    expect(res.body.recentEvents.length).to.be.gte(1);
+  });
+}

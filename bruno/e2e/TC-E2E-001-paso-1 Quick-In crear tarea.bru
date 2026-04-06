@@ -1,0 +1,31 @@
+meta {
+  name: TC-E2E-001 paso 1 — Quick-In crear tarea
+  type: http
+  seq: 1
+}
+
+post {
+  url: {{baseUrl}}/api/v1/tasks/quick-in
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{accessToken}}
+}
+
+body:json {
+  {
+    "title": "E2E-001 tarea de prueba"
+  }
+}
+
+assert {
+  res.status: eq 201
+  res.body.taskId: isDefined
+  res.body.status: eq RAW
+}
+
+script:post-response {
+  bru.setEnvVar("e2eTaskId", String(res.body.taskId));
+}

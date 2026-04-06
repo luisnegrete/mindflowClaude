@@ -1,0 +1,31 @@
+meta {
+  name: TC-E2E-001 paso 4 — Completar tarea
+  type: http
+  seq: 4
+}
+
+patch {
+  url: {{baseUrl}}/api/v1/tasks/{{e2eTaskId}}/status
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{accessToken}}
+}
+
+body:json {
+  {
+    "status": "COMPLETED"
+  }
+}
+
+assert {
+  res.status: eq 200
+  res.body.status: eq COMPLETED
+  res.body.completedAt: isDefined
+}
+
+script:post-response {
+  bru.setEnvVar("e2eXpBefore", bru.getEnvVar("xpBefore") || "0");
+}

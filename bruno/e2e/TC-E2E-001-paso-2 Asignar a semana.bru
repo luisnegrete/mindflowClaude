@@ -1,0 +1,27 @@
+meta {
+  name: TC-E2E-001 paso 2 — Asignar a semana de planificación
+  type: http
+  seq: 2
+}
+
+put {
+  url: {{baseUrl}}/api/v1/planning/tasks/{{e2eTaskId}}/week
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{accessToken}}
+}
+
+body:json {
+  {
+    "weekDate": "{{planningWeek}}"
+  }
+}
+
+assert {
+  res.status: eq 200
+  res.body.planningWeek: isDefined
+  res.body.status: eq PENDING
+}
