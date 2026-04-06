@@ -30,7 +30,7 @@
 
 | Métrica                  | Valor        |
 |--------------------------|--------------|
-| Total TCs planificados   | [COMPLETAR]  |
+| Total TCs planificados   | 61           |
 | Total TCs ejecutados     | [COMPLETAR]  |
 | PASS                     | [COMPLETAR]  |
 | FAIL                     | [COMPLETAR]  |
@@ -45,29 +45,29 @@
 
 | Módulo        | Plan | Ejec. | PASS | FAIL | SKIP | Éxito% |
 |---------------|------|-------|------|------|------|--------|
-| AUTH          | 8    |       |      |      |      |        |
-| TASKS         | 14   |       |      |      |      |        |
+| AUTH          | 11   |       |      |      |      |        |
+| TASKS         | 17   |       |      |      |      |        |
 | PLANNING      | 7    |       |      |      |      |        |
 | FOCUS         | 10   |       |      |      |      |        |
 | GAMIFICATION  | 6    |       |      |      |      |        |
 | ANALYTICS     | 4    |       |      |      |      |        |
 | SECURITY      | 4    |       |      |      |      |        |
 | E2E           | 2    |       |      |      |      |        |
-| **TOTAL**     | **55** |     |      |      |      |        |
+| **TOTAL**     | **61** |     |      |      |      |        |
 
 ### 2.3 Resultado por prioridad
 
 | Prioridad | Plan | PASS | FAIL | SKIP | Éxito% |
 |-----------|------|------|------|------|--------|
-| P1        | 28   |      |      |      |        |
-| P2        | 18   |      |      |      |        |
-| P3        | 7    |      |      |      |        |
-| P4        | 2    |      |      |      |        |
+| P1        | 30   |      |      |      |        |
+| P2        | 25   |      |      |      |        |
+| P3        | 6    |      |      |      |        |
+| P4        | 0    |      |      |      |        |
 
 ### 2.4 Veredicto del ciclo
 
 ```
-[ ] APROBADO     — Todos los P1 en PASS; FAILs P2–P4 documentados con workaround
+[ ] APROBADO     — Todos los P1 en PASS; FAILs P2–P3 documentados con workaround
 [ ] CONDICIONAL  — ≤ 2 FAILs P1 con plan de corrección comprometido
 [ ] RECHAZADO    — ≥ 3 FAILs P1 o cualquier fallo en TC-E2E-001
 ```
@@ -80,98 +80,104 @@
 
 ### 3.1 Módulo AUTH
 
-| TC ID       | Título resumido                    | Resultado | Tiempo (ms) | Observaciones |
-|-------------|-----------------------------------|-----------|-------------|---------------|
-| TC-AUTH-001 | Registro exitoso                  |           |             |               |
-| TC-AUTH-002 | Email duplicado (409)             |           |             |               |
-| TC-AUTH-003 | Email inválido (400)              |           |             |               |
-| TC-AUTH-004 | Login exitoso                     |           |             |               |
-| TC-AUTH-005 | Login contraseña incorrecta (401) |           |             |               |
-| TC-AUTH-006 | Login usuario inexistente (401)   |           |             |               |
-| TC-AUTH-007 | Token JWT expirado (401)          |           |             |               |
-| TC-AUTH-008 | Request sin token (401)           |           |             |               |
+| TC ID        | Título resumido                       | P  | Resultado | Tiempo (ms) | Observaciones |
+|--------------|---------------------------------------|----|-----------|-------------|---------------|
+| TC-AUTH-001  | Registro exitoso                      | P1 |           |             |               |
+| TC-AUTH-002  | Email duplicado (409)                 | P1 |           |             |               |
+| TC-AUTH-003  | Username duplicado (409)              | P1 |           |             |               |
+| TC-AUTH-004  | Email inválido (400)                  | P1 |           |             |               |
+| TC-AUTH-005  | Password corto < 8 chars (400)        | P1 |           |             |               |
+| TC-AUTH-006  | Login exitoso                         | P1 |           |             |               |
+| TC-AUTH-007  | Login contraseña incorrecta (401)     | P1 |           |             |               |
+| TC-AUTH-008  | Login email inexistente (401)         | P1 |           |             |               |
+| TC-AUTH-009  | Refresh con refreshToken válido       | P1 |           |             |               |
+| TC-AUTH-010  | Token JWT expirado (401)              | P1 |           |             |               |
+| TC-AUTH-011  | Request sin token (401)               | P1 |           |             |               |
 
 ### 3.2 Módulo TASKS
 
-| TC ID         | Título resumido                         | Resultado | Tiempo (ms) | Observaciones |
-|---------------|-----------------------------------------|-----------|-------------|---------------|
-| TC-TASKS-001  | Quick-In solo título                    |           |             |               |
-| TC-TASKS-002  | Quick-In sin título (400)               |           |             |               |
-| TC-TASKS-003  | Crear tarea completa                    |           |             |               |
-| TC-TASKS-004  | Listar tareas usuario                   |           |             |               |
-| TC-TASKS-005  | Obtener tarea por ID                    |           |             |               |
-| TC-TASKS-006  | Acceso cruzado entre usuarios (404)     |           |             |               |
-| TC-TASKS-007  | Actualizar tarea (PUT)                  |           |             |               |
-| TC-TASKS-008  | Actualizar tarea COMPLETED (409)        |           |             |               |
-| TC-TASKS-009  | PENDING → IN_PROGRESS                   |           |             |               |
-| TC-TASKS-010  | IN_PROGRESS → COMPLETED                 |           |             |               |
-| TC-TASKS-011  | Transición inválida PENDING → COMPLETED |           |             |               |
-| TC-TASKS-012  | Transición inválida desde COMPLETED     |           |             |               |
-| TC-TASKS-013  | Eliminar tarea                          |           |             |               |
-| TC-TASKS-014  | Obtener tarea inexistente (404)         |           |             |               |
+| TC ID        | Título resumido                              | P  | Resultado | Tiempo (ms) | Observaciones |
+|--------------|----------------------------------------------|----|-----------|-------------|---------------|
+| TC-TASK-001  | Quick-In solo título                         | P1 |           |             |               |
+| TC-TASK-002  | Quick-In con rawData                         | P1 |           |             |               |
+| TC-TASK-003  | Quick-In sin título (400)                    | P1 |           |             |               |
+| TC-TASK-004  | Crear tarea completa                         | P1 |           |             |               |
+| TC-TASK-005  | Listar tareas usuario                        | P1 |           |             |               |
+| TC-TASK-006  | Obtener tarea por ID                         | P1 |           |             |               |
+| TC-TASK-007  | Acceso cruzado entre usuarios (404)          | P1 |           |             |               |
+| TC-TASK-008  | Actualizar tarea (PUT)                       | P2 |           |             |               |
+| TC-TASK-009  | Transición válida: RAW → PENDING             | P1 |           |             |               |
+| TC-TASK-010  | Transición válida: PENDING → IN_PROGRESS     | P1 |           |             |               |
+| TC-TASK-011  | Transición válida: IN_PROGRESS → COMPLETED   | P1 |           |             |               |
+| TC-TASK-012  | Transición inválida: COMPLETED → IN_PROGRESS (409) | P1 |      |             |               |
+| TC-TASK-013  | Cuarto No Negociable en el día (409)         | P1 |           |             |               |
+| TC-TASK-014  | Eliminar tarea                               | P2 |           |             |               |
+| TC-TASK-015  | Actualizar tarea COMPLETED (409)             | P2 |           |             |               |
+| TC-TASK-016  | Transición inválida: PENDING → COMPLETED (409) | P1 |        |             |               |
+| TC-TASK-017  | Obtener tarea inexistente (404)              | P1 |           |             |               |
 
 ### 3.3 Módulo PLANNING
 
-| TC ID       | Título resumido                          | Resultado | Tiempo (ms) | Observaciones |
-|-------------|------------------------------------------|-----------|-------------|---------------|
-| TC-PLAN-001 | Asignar tarea a semana                   |           |             |               |
-| TC-PLAN-002 | Inmutabilidad planningWeek (409)         |           |             |               |
-| TC-PLAN-003 | Listar tareas de la semana               |           |             |               |
-| TC-PLAN-004 | Smart Pick — tarea NN sugerida           |           |             |               |
-| TC-PLAN-005 | Smart Pick — capacidad excedida          |           |             |               |
-| TC-PLAN-006 | Smart Pick — sin candidatos (204)        |           |             |               |
-| TC-PLAN-007 | Asignar tarea de otro usuario (404)      |           |             |               |
+| TC ID        | Título resumido                              | P  | Resultado | Tiempo (ms) | Observaciones |
+|--------------|----------------------------------------------|----|-----------|-------------|---------------|
+| TC-PLAN-001  | Asignar tarea a semana (primera vez)         | P2 |           |             |               |
+| TC-PLAN-002  | Inmutabilidad planningWeek (409)             | P2 |           |             |               |
+| TC-PLAN-003  | RAW promovida a PENDING al asignar semana    | P2 |           |             |               |
+| TC-PLAN-004  | targetDate fuera de semana (400)             | P2 |           |             |               |
+| TC-PLAN-005  | Contenedor semanal con tareas planificadas   | P2 |           |             |               |
+| TC-PLAN-006  | Contenedor semanal vacío                     | P3 |           |             |               |
+| TC-PLAN-007  | Smart Pick respeta capacidad diaria          | P2 |           |             |               |
 
 ### 3.4 Módulo FOCUS
 
-| TC ID        | Título resumido                     | Resultado | Tiempo (ms) | Observaciones |
-|--------------|-------------------------------------|-----------|-------------|---------------|
-| TC-FOCUS-001 | Iniciar sesión de enfoque            |           |             |               |
-| TC-FOCUS-002 | Sesión duplicada (409)               |           |             |               |
-| TC-FOCUS-003 | Pausar sesión                        |           |             |               |
-| TC-FOCUS-004 | Reanudar sesión                      |           |             |               |
-| TC-FOCUS-005 | Stop + log TaskLog                   |           |             |               |
-| TC-FOCUS-006 | happinessScore inválido (400)        |           |             |               |
-| TC-FOCUS-007 | Estado de sesión activa              |           |             |               |
-| TC-FOCUS-008 | Sin sesión activa (204)              |           |             |               |
-| TC-FOCUS-009 | Smart-Nudge 10 min (WebSocket)       |           |             |               |
-| TC-FOCUS-010 | Auto-pausa 12 min                    |           |             |               |
+| TC ID         | Título resumido                              | P  | Resultado | Tiempo (ms) | Observaciones |
+|---------------|----------------------------------------------|----|-----------|-------------|---------------|
+| TC-FOCUS-001  | Iniciar sesión en tarea PENDING              | P2 |           |             |               |
+| TC-FOCUS-002  | Iniciar en tarea COMPLETED (409)             | P2 |           |             |               |
+| TC-FOCUS-003  | Segunda sesión simultánea (409)              | P2 |           |             |               |
+| TC-FOCUS-004  | Pausar sesión activa                         | P2 |           |             |               |
+| TC-FOCUS-005  | Pausar sesión ya pausada (409)               | P2 |           |             |               |
+| TC-FOCUS-006  | Reanudar sesión pausada                      | P2 |           |             |               |
+| TC-FOCUS-007  | Stop válido — verifica task_log en BD        | P2 |           |             |               |
+| TC-FOCUS-008  | cognitiveLoad fuera de rango (400)           | P2 |           |             |               |
+| TC-FOCUS-009  | Tarea pasa a IN_PROGRESS tras stop           | P2 |           |             |               |
+| TC-FOCUS-010  | Consultar sesión sin sesión activa (404)     | P2 |           |             |               |
 
 ### 3.5 Módulo GAMIFICATION
 
-| TC ID         | Título resumido                  | Resultado | Tiempo (ms) | Observaciones |
-|---------------|----------------------------------|-----------|-------------|---------------|
-| TC-GAMIF-001  | XP tarea normal (+10)            |           |             |               |
-| TC-GAMIF-002  | XP multiplicador NN (x2.0)       |           |             |               |
-| TC-GAMIF-003  | XP multiplicador happiness (x1.2)|           |             |               |
-| TC-GAMIF-004  | Progresión de nivel              |           |             |               |
-| TC-GAMIF-005  | Incremento racha diaria          |           |             |               |
-| TC-GAMIF-006  | Reset racha por inactividad      |           |             |               |
+| TC ID          | Título resumido                              | P  | Resultado | Tiempo (ms) | Observaciones |
+|----------------|----------------------------------------------|----|-----------|-------------|---------------|
+| TC-GAMIF-001   | Summary usuario nuevo (nivel 1, XP 0, streak 0) | P2 |        |             |               |
+| TC-GAMIF-002   | XP tarea normal (+10)                        | P2 |           |             |               |
+| TC-GAMIF-003   | XP multiplicador NN (+20)                    | P2 |           |             |               |
+| TC-GAMIF-004   | Streak incrementa al completar tarea         | P2 |           |             |               |
+| TC-GAMIF-005   | Evento TASK_COMPLETED en gamification_events | P2 |           |             |               |
+| TC-GAMIF-006   | Level Up al superar umbral de XP             | P3 |           |             |               |
 
 ### 3.6 Módulo ANALYTICS
 
-| TC ID         | Título resumido                     | Resultado | Tiempo (ms) | Observaciones |
-|---------------|-------------------------------------|-----------|-------------|---------------|
-| TC-ANALY-001  | Flow Index con datos                |           |             |               |
-| TC-ANALY-002  | Flow Index sin datos (0.0)          |           |             |               |
-| TC-ANALY-003  | Resumen semanal con datos           |           |             |               |
-| TC-ANALY-004  | Resumen semanal sin planificación   |           |             |               |
+| TC ID          | Título resumido                              | P  | Resultado | Tiempo (ms) | Observaciones |
+|----------------|----------------------------------------------|----|-----------|-------------|---------------|
+| TC-ANLT-001    | Summary de productividad con datos           | P3 |           |             |               |
+| TC-ANLT-002    | Summary sin datos (usuario nuevo)            | P3 |           |             |               |
+| TC-ANLT-003    | Weekly Intention con tareas planificadas     | P3 |           |             |               |
+| TC-ANLT-004    | Flow Index con task_logs existentes          | P3 |           |             |               |
 
 ### 3.7 Módulo SECURITY
 
-| TC ID       | Título resumido                        | Resultado | Tiempo (ms) | Observaciones |
-|-------------|----------------------------------------|-----------|-------------|---------------|
-| TC-SEC-001  | Endpoint sin token (401)               |           |             |               |
-| TC-SEC-002  | Token con firma alterada (401)         |           |             |               |
-| TC-SEC-003  | Aislamiento de datos entre usuarios    |           |             |               |
-| TC-SEC-004  | Headers de seguridad HTTP              |           |             |               |
+| TC ID        | Título resumido                          | P  | Resultado | Tiempo (ms) | Observaciones |
+|--------------|------------------------------------------|----|-----------|-------------|---------------|
+| TC-SEC-001   | Endpoint protegido sin token (401)       | P1 |           |             |               |
+| TC-SEC-002   | Token con firma alterada (401)           | P1 |           |             |               |
+| TC-SEC-003   | Aislamiento de datos entre usuarios (404)| P1 |           |             |               |
+| TC-SEC-004   | Health check accesible sin token (200)   | P1 |           |             |               |
 
 ### 3.8 Módulo E2E
 
-| TC ID       | Título resumido                        | Resultado | Tiempo (ms) | Observaciones |
-|-------------|----------------------------------------|-----------|-------------|---------------|
-| TC-E2E-001  | Flujo completo de productividad diaria |           |             |               |
-| TC-E2E-002  | Planificación semanal completa         |           |             |               |
+| TC ID        | Título resumido                          | P  | Resultado | Tiempo (ms) | Observaciones |
+|--------------|------------------------------------------|----|-----------|-------------|---------------|
+| TC-E2E-001   | Flujo completo de productividad diaria   | P1 |           |             |               |
+| TC-E2E-002   | Flujo Focus Timer completo               | P2 |           |             |               |
 
 ---
 
@@ -190,7 +196,7 @@
 ID:            DEF-XXX
 TC origen:     TC-MODULO-NNN
 Módulo:        [Auth / Tasks / Planning / Focus / Gamification / Analytics / Security / E2E]
-Prioridad:     P1 / P2 / P3 / P4
+Prioridad:     P1 / P2 / P3
 Fecha:         YYYY-MM-DD
 Ejecutado por: [nombre]
 
@@ -223,13 +229,15 @@ Commit fix:    [SHA del commit que resuelve el defecto]
 
 > Registrar tiempos de respuesta de los endpoints críticos de rendimiento.
 
-| Endpoint                    | p50 (ms) | p95 (ms) | p99 (ms) | Límite RNF | Cumple |
-|-----------------------------|----------|----------|----------|------------|--------|
-| POST /api/v1/tasks/quick    |          |          |          | < 150 ms   |        |
-| POST /api/v1/auth/login     |          |          |          | < 300 ms   |        |
-| GET  /api/v1/tasks          |          |          |          | < 300 ms   |        |
-| GET  /api/v1/planning/smart-pick |     |          |          | < 300 ms   |        |
-| GET  /api/v1/analytics/flow-index |    |          |          | < 500 ms   |        |
+| Endpoint                         | p50 (ms) | p95 (ms) | p99 (ms) | Límite RNF | Cumple |
+|----------------------------------|----------|----------|----------|------------|--------|
+| POST /api/v1/tasks/quick         |          |          |          | < 150 ms   |        |
+| POST /api/v1/auth/login          |          |          |          | < 300 ms   |        |
+| POST /api/v1/auth/refresh        |          |          |          | < 300 ms   |        |
+| GET  /api/v1/tasks               |          |          |          | < 300 ms   |        |
+| GET  /api/v1/planning/smart-pick |          |          |          | < 300 ms   |        |
+| GET  /api/v1/analytics/summary   |          |          |          | < 500 ms   |        |
+| GET  /api/v1/analytics/flow-index|          |          |          | < 500 ms   |        |
 
 > **Cómo obtener estos valores con Bruno**: En cada request `.bru` agregar en `tests`:
 > ```js
@@ -242,45 +250,46 @@ Commit fix:    [SHA del commit que resuelve el defecto]
 
 ## 6. Cobertura de requisitos en este ciclo
 
-| Req.   | TCs ejecutados | PASS | FAIL | Cubierto |
-|--------|---------------|------|------|----------|
-| RF-001 |               |      |      |          |
-| RF-002 |               |      |      |          |
-| RF-003 |               |      |      |          |
-| RF-004 |               |      |      |          |
-| RF-005 |               |      |      |          |
-| RF-006 |               |      |      |          |
-| RF-007 |               |      |      |          |
-| RF-008 |               |      |      |          |
-| RF-009 |               |      |      |          |
-| RF-010 |               |      |      |          |
-| RF-011 |               |      |      |          |
-| RF-012 |               |      |      |          |
-| RF-013 |               |      |      |          |
-| RF-014 |               |      |      |          |
-| RF-015 |               |      |      |          |
-| RF-016 |               |      |      |          |
-| RF-017 |               |      |      |          |
-| RF-018 |               |      |      |          |
-| RNF-01 |               |      |      |          |
-| RNF-04 |               |      |      |          |
-| RNF-05 |               |      |      |          |
-| RNF-06 |               |      |      |          |
+| Req.   | TCs asociados (QC-003)                                                    | Ejec. | PASS | FAIL | Cubierto |
+|--------|---------------------------------------------------------------------------|-------|------|------|----------|
+| RF-001 | TC-AUTH-001, 002, 003, 004, 005                                           |       |      |      |          |
+| RF-002 | TC-AUTH-006, 007, 008, 009, 010, 011, TC-SEC-001, TC-SEC-002              |       |      |      |          |
+| RF-003 | TC-TASK-001, 002, 003, TC-E2E-001                                         |       |      |      |          |
+| RF-004 | TC-TASK-004, 013, TC-E2E-002                                              |       |      |      |          |
+| RF-005 | TC-TASK-005, 006, 007, 017                                                |       |      |      |          |
+| RF-006 | TC-TASK-008, 015                                                          |       |      |      |          |
+| RF-007 | TC-TASK-009, 010, 011, 012, 016, TC-E2E-001                               |       |      |      |          |
+| RF-008 | TC-TASK-014                                                               |       |      |      |          |
+| RF-009 | TC-PLAN-001, 002, 003, 004, 005, 006, TC-E2E-001                          |       |      |      |          |
+| RF-010 | TC-PLAN-007, TC-E2E-001                                                   |       |      |      |          |
+| RF-011 | TC-FOCUS-001, 002, 003, 004, 005, 006, 007, 009, 010, TC-E2E-002          |       |      |      |          |
+| RF-012 | TC-FOCUS-007, 008, TC-E2E-002                                             |       |      |      |          |
+| RF-013 | _(fuera de alcance Bruno — WebSocket)_                                    | —     | —    | —    | N/A      |
+| RF-014 | TC-GAMIF-001, 002, 003, 005, TC-E2E-001, TC-E2E-002                       |       |      |      |          |
+| RF-015 | TC-GAMIF-006                                                              |       |      |      |          |
+| RF-016 | TC-GAMIF-004, TC-E2E-001                                                  |       |      |      |          |
+| RF-017 | TC-ANLT-001, 002, 004, TC-E2E-002                                         |       |      |      |          |
+| RF-018 | TC-ANLT-003, TC-E2E-001                                                   |       |      |      |          |
+| RNF-01 | TC-TASK-001 _(responseTime < 150 ms)_                                     |       |      |      |          |
+| RNF-04 | TC-AUTH-004, 005, TC-TASK-003, 013, TC-FOCUS-008, TC-PLAN-004             |       |      |      |          |
+| RNF-05 | TC-TASK-007, TC-SEC-001, 002, 003                                         |       |      |      |          |
+| RNF-06 | TC-SEC-004                                                                |       |      |      |          |
 
 ---
 
 ## 7. Criterios de salida — evaluación
 
-> Basado en los criterios definidos en QC-001 §7.2.
+> Basado en los criterios definidos en QC-001 §8.
 
-| Criterio                                               | Cumple |
-|--------------------------------------------------------|--------|
-| 100% de TCs P1 ejecutados                              | ☐ Sí / ☐ No |
-| Tasa de éxito P1 >= 95%                                | ☐ Sí / ☐ No |
-| Tasa de éxito total >= 85%                             | ☐ Sí / ☐ No |
-| TC-E2E-001 en PASS                                     | ☐ Sí / ☐ No |
-| Cero defectos P1 abiertos sin plan de corrección       | ☐ Sí / ☐ No |
-| Todos los endpoints P1 de seguridad en PASS (TC-SEC-*) | ☐ Sí / ☐ No |
+| Criterio                                                   | Cumple        |
+|------------------------------------------------------------|---------------|
+| 100% de TCs P1 ejecutados (30 TCs)                         | ☐ Sí / ☐ No  |
+| Tasa de éxito P1 ≥ 95%                                     | ☐ Sí / ☐ No  |
+| Tasa de éxito total ≥ 85%                                  | ☐ Sí / ☐ No  |
+| TC-E2E-001 en PASS                                         | ☐ Sí / ☐ No  |
+| Cero defectos P1 abiertos sin plan de corrección           | ☐ Sí / ☐ No  |
+| Todos los TCs de seguridad P1 en PASS (TC-SEC-001 a 004)   | ☐ Sí / ☐ No  |
+| RNF-01 cumple: POST /tasks/quick p95 < 150 ms              | ☐ Sí / ☐ No  |
 
 **Decisión de liberación**: `[ ] GO` / `[ ] NO-GO`
 
@@ -310,4 +319,4 @@ Commit fix:    [SHA del commit que resuelve el defecto]
 
 ---
 
-*Plantilla mantenida en `feature/qc-suite`. Referencia: QC-001, QC-002, QC-003.*
+*Plantilla v1.1 — Actualizada para reflejar QC-002 v1.1 (61 TCs; prefijos TC-TASK- y TC-ANLT-). Referencia: QC-001, QC-002, QC-003.*
