@@ -1,0 +1,27 @@
+meta {
+  name: TC-FOCUS-008 Stop con cognitiveLoad inválido → 400
+  type: http
+  seq: 8
+}
+
+post {
+  url: {{baseUrl}}/api/v1/focus/stop
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{accessToken}}
+}
+
+body:json {
+  {
+    "cognitiveLoad": 10,
+    "happinessScore": 3
+  }
+}
+
+assert {
+  res.status: eq 400
+  res.body.status: eq 400
+}

@@ -1,0 +1,28 @@
+meta {
+  name: TC-E2E-002 paso 2 — Iniciar sesión Focus Timer
+  type: http
+  seq: 7
+}
+
+post {
+  url: {{baseUrl}}/api/v1/focus/start
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{accessToken}}
+}
+
+body:json {
+  {
+    "taskId": {{e2eTaskId2}}
+  }
+}
+
+assert {
+  res.status: eq 200
+  res.body.taskId: isDefined
+  res.body.status: eq ACTIVE
+  res.body.startTime: isDefined
+}

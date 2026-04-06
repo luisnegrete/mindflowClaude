@@ -1,5 +1,5 @@
 meta {
-  name: TC-PLAN-005 Smart Pick capacidad excedida
+  name: TC-PLAN-005 Smart Pick capacidad disponible calculada
   type: http
   seq: 5
 }
@@ -15,5 +15,8 @@ auth:bearer {
 }
 
 assert {
-  res.status: in [200, 204]
+  res.status: eq 200
+  res.body.minutesAlreadyPlanned: gte 0
+  res.body.minutesAvailable: gte 0
+  res.body.minutesAvailable: lte 480
 }

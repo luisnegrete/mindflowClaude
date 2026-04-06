@@ -1,8 +1,11 @@
 package com.negrete.mindflow.config;
 
 import jakarta.persistence.EntityNotFoundException;
+import org.springframework.dao.DataAccessException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ProblemDetail;
+import org.springframework.security.authentication.BadCredentialsException;
+import org.springframework.security.core.AuthenticationException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
@@ -41,6 +44,14 @@ import java.util.stream.Collectors;
 @RestControllerAdvice
 public class GlobalExceptionHandler {
 
+    // Credenciales incorrectas en login
+    @ExceptionHandler({BadCredentialsException.class, AuthenticationException.class})
+    public ProblemDetail handleBadCredentials(RuntimeException ex) {
+        ProblemDetail pd = ProblemDetail.forStatusAndDetail(HttpStatus.UNAUTHORIZED, "Credenciales inválidas");
+        pd.setTitle("Unauthorized");
+        return pd;
+    }
+
     // Validaciones de Bean Validation (@NotBlank, @Size, etc.)
     @ExceptionHandler(MethodArgumentNotValidException.class)
     public ProblemDetail handleValidation(MethodArgumentNotValidException ex) {
@@ -66,6 +77,22 @@ public class GlobalExceptionHandler {
     public ProblemDetail handleIllegalState(IllegalStateException ex) {
         ProblemDetail pd = ProblemDetail.forStatusAndDetail(HttpStatus.CONFLICT, ex.getMessage());
         pd.setTitle("Business Rule Violation");
+        return pd;
+    }
+
+    // Violaciones de regla de negocio disparadas por triggers de BD (e.g. MINDFLOW_NN_LIMIT)
+    @ExceptionHandler(DataAccessException.class)
+    public ProblemDetail handleDataAccess(DataAccessException ex) {
+        String cause = ex.getMostSpecificCause().getMessage();
+        if (cause != null && cause.contains("MINDFLOW_NN_LIMIT")) {
+            ProblemDetail pd = ProblemDetail.forStatusAndDetail(HttpStatus.CONFLICT,
+                    "Máximo 3 No Negociables alcanzado para el día.");
+            pd.setTitle("Business Rule Violation");
+            return pd;
+        }
+        ProblemDetail pd = ProblemDetail.forStatusAndDetail(HttpStatus.INTERNAL_SERVER_ERROR,
+                "Error inesperado de base de datos.");
+        pd.setTitle("Database Error");
         return pd;
     }
 }

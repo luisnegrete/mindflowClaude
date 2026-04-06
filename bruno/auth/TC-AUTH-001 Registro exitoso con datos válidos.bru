@@ -1,0 +1,32 @@
+meta {
+  name: TC-AUTH-001 Registro exitoso con datos válidos
+  type: http
+  seq: 1
+}
+
+post {
+  url: {{baseUrl}}/api/v1/auth/register
+  body: json
+  auth: none
+}
+
+body:json {
+  {
+    "username": "Test User",
+    "email": "test@mindflow.dev",
+    "password": "SecurePass123!"
+  }
+}
+
+assert {
+  res.status: eq 201
+  res.body.accessToken: isDefined
+  res.body.tokenType: eq Bearer
+  res.body.email: eq test@mindflow.dev
+  res.body.username: eq Test User
+}
+
+script:post-response {
+  bru.setEnvVar("accessToken", res.body.accessToken);
+  bru.setEnvVar("userId", String(res.body.userId));
+}

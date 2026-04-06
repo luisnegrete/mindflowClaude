@@ -1,0 +1,32 @@
+meta {
+  name: TC-E2E-001 paso 5 — Verificar XP aumentó en gamification
+  type: http
+  seq: 5
+}
+
+get {
+  url: {{baseUrl}}/api/v1/gamification/summary
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{accessToken}}
+}
+
+assert {
+  res.status: eq 200
+  res.body.experiencePoints: isDefined
+  res.body.streakCount: isDefined
+}
+
+tests {
+  test("E2E-001: XP aumentó al menos 10 puntos tras completar tarea", function() {
+    const xpBefore = parseInt(bru.getEnvVar("e2eXpBefore") || "0");
+    expect(res.body.experiencePoints).to.be.gte(xpBefore + 10);
+  });
+
+  test("E2E-001: Racha activa (streakCount >= 1)", function() {
+    expect(res.body.streakCount).to.be.gte(1);
+  });
+}

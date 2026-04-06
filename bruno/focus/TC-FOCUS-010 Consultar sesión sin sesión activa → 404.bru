@@ -1,0 +1,19 @@
+meta {
+  name: TC-FOCUS-010 Consultar sesión sin sesión activa → 404
+  type: http
+  seq: 10
+}
+
+get {
+  url: {{baseUrl}}/api/v1/focus/session
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{accessToken}}
+}
+
+assert {
+  res.status: eq 404
+}

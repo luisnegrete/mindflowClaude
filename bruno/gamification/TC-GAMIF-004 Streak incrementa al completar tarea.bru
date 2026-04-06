@@ -1,0 +1,26 @@
+meta {
+  name: TC-GAMIF-004 Streak incrementa al completar tarea
+  type: http
+  seq: 4
+}
+
+get {
+  url: {{baseUrl}}/api/v1/gamification/summary
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{accessToken}}
+}
+
+assert {
+  res.status: eq 200
+  res.body.streakCount: isDefined
+}
+
+tests {
+  test("streakCount es al menos 1 tras completar tarea", function() {
+    expect(res.body.streakCount).to.be.gte(1);
+  });
+}

@@ -1,0 +1,22 @@
+meta {
+  name: TC-ANLT-002 Summary sin datos (usuario nuevo)
+  type: http
+  seq: 2
+}
+
+get {
+  url: {{baseUrl}}/api/v1/analytics/summary
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{accessToken}}
+}
+
+assert {
+  res.status: eq 200
+  res.body.totalTasksCreated: isDefined
+  res.body.totalTasksCompleted: isDefined
+  res.body.completionRate: isDefined
+}

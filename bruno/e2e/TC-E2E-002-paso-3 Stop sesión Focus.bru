@@ -1,0 +1,29 @@
+meta {
+  name: TC-E2E-002 paso 3 — Stop sesión Focus con cognitiveLoad y happinessScore
+  type: http
+  seq: 8
+}
+
+post {
+  url: {{baseUrl}}/api/v1/focus/stop
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{accessToken}}
+}
+
+body:json {
+  {
+    "cognitiveLoad": 3,
+    "happinessScore": 5
+  }
+}
+
+assert {
+  res.status: eq 200
+  res.body.status: eq COMPLETED
+  res.body.elapsedSeconds: isDefined
+  res.body.totalPausedSeconds: isDefined
+}

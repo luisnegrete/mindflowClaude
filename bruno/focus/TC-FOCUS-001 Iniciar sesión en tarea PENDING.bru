@@ -1,0 +1,29 @@
+meta {
+  name: TC-FOCUS-001 Iniciar sesión en tarea PENDING
+  type: http
+  seq: 1
+}
+
+post {
+  url: {{baseUrl}}/api/v1/focus/start
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{accessToken}}
+}
+
+body:json {
+  {
+    "taskId": {{taskId}}
+  }
+}
+
+assert {
+  res.status: eq 200
+  res.body.taskId: isDefined
+  res.body.status: eq ACTIVE
+  res.body.startTime: isDefined
+  res.body.elapsedSeconds: isDefined
+}

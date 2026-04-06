@@ -1,0 +1,16 @@
+meta {
+  name: TC-SEC-001 Request a endpoint protegido sin token → 401
+  type: http
+  seq: 1
+}
+
+get {
+  url: {{baseUrl}}/api/v1/tasks
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 401
+  res.body.status: eq 401
+}

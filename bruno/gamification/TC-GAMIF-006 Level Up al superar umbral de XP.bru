@@ -1,0 +1,30 @@
+meta {
+  name: TC-GAMIF-006 Level Up al superar umbral de XP
+  type: http
+  seq: 6
+}
+
+get {
+  url: {{baseUrl}}/api/v1/gamification/summary
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{accessToken}}
+}
+
+assert {
+  res.status: eq 200
+  res.body.level: isDefined
+  res.body.levelLabel: isDefined
+  res.body.xpForNextLevel: isDefined
+  res.body.xpProgress: isDefined
+}
+
+tests {
+  test("experiencePoints aumentó respecto al baseline de TC-GAMIF-001", function() {
+    const xpBefore = parseInt(bru.getEnvVar("xpBefore") || "0");
+    expect(res.body.experiencePoints).to.be.gte(xpBefore + 10);
+  });
+}

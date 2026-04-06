@@ -1,0 +1,26 @@
+meta {
+  name: TC-TASK-009 Transición válida RAW → PENDING
+  type: http
+  seq: 9
+}
+
+patch {
+  url: {{baseUrl}}/api/v1/tasks/{{taskIdRaw}}/status
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{accessToken}}
+}
+
+body:json {
+  {
+    "status": "PENDING"
+  }
+}
+
+assert {
+  res.status: eq 200
+  res.body.status: eq PENDING
+}

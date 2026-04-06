@@ -4,8 +4,8 @@ meta {
   seq: 2
 }
 
-post {
-  url: {{baseUrl}}/api/v1/planning/assign
+put {
+  url: {{baseUrl}}/api/v1/planning/tasks/{{taskId}}/week
   body: json
   auth: bearer
 }
@@ -16,8 +16,7 @@ auth:bearer {
 
 body:json {
   {
-    "taskId": {{taskIdNN}},
-    "planningWeek": "2026-04-06"
+    "weekDate": "2026-04-13"
   }
 }
 

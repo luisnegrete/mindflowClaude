@@ -1,5 +1,5 @@
 meta {
-  name: TC-PLAN-004 Smart Pick tarea NN sugerida
+  name: TC-PLAN-004 Smart Pick respuesta válida
   type: http
   seq: 4
 }
@@ -16,11 +16,8 @@ auth:bearer {
 
 assert {
   res.status: eq 200
-  res.body.taskId: isDefined
-}
-
-script:post-response {
-  if (res.body && res.body.taskId) {
-    bru.setEnvVar("smartPickTaskId", String(res.body.taskId));
-  }
+  res.body.date: isDefined
+  res.body.dailyCapacityMinutes: eq 480
+  res.body.minutesAvailable: isDefined
+  res.body.suggestions: isDefined
 }

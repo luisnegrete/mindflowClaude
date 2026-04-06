@@ -1,0 +1,24 @@
+meta {
+  name: TC-AUTH-004 Registro con email invalido → 400
+  type: http
+  seq: 3
+}
+
+post {
+  url: {{baseUrl}}/api/v1/auth/register
+  body: json
+  auth: none
+}
+
+body:json {
+  {
+    "name": "Bad Email",
+    "email": "not-an-email",
+    "password": "SecurePass123!"
+  }
+}
+
+assert {
+  res.status: eq 400
+  res.body.status: eq 400
+}

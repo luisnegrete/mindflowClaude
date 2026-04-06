@@ -1,0 +1,20 @@
+meta {
+  name: TC-SEC-002 Request con token malformado → 401
+  type: http
+  seq: 2
+}
+
+get {
+  url: {{baseUrl}}/api/v1/tasks
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiJoYWNrZXJAbWFsaWNpb3VzLmNvbSIsInVzZXJJZCI6OTk5OTksImlhdCI6MTYwMDAwMDAwMCwiZXhwIjo5OTk5OTk5OTk5fQ.SIGNATURE_TAMPERED
+}
+
+assert {
+  res.status: eq 401
+  res.body.status: eq 401
+}

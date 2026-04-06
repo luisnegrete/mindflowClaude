@@ -1,0 +1,21 @@
+meta {
+  name: TC-FOCUS-006 Reanudar sesión pausada → 200
+  type: http
+  seq: 6
+}
+
+post {
+  url: {{baseUrl}}/api/v1/focus/resume
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{accessToken}}
+}
+
+assert {
+  res.status: eq 200
+  res.body.status: eq ACTIVE
+  res.body.elapsedSeconds: isDefined
+}

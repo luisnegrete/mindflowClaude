@@ -1,0 +1,20 @@
+meta {
+  name: TC-FOCUS-005 Pausar sesión ya pausada → 409
+  type: http
+  seq: 5
+}
+
+post {
+  url: {{baseUrl}}/api/v1/focus/pause
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{accessToken}}
+}
+
+assert {
+  res.status: eq 409
+  res.body.status: eq 409
+}

@@ -1,0 +1,34 @@
+meta {
+  name: TC-E2E-002 paso 1 — Crear tarea con estimatedMinutes
+  type: http
+  seq: 6
+}
+
+post {
+  url: {{baseUrl}}/api/v1/tasks
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{accessToken}}
+}
+
+body:json {
+  {
+    "title": "E2E-002 tarea con focus timer",
+    "priority": "MEDIUM",
+    "estimatedMinutes": 25
+  }
+}
+
+assert {
+  res.status: eq 201
+  res.body.taskId: isDefined
+  res.body.status: eq PENDING
+}
+
+script:post-response {
+  bru.setEnvVar("e2eTaskId2", String(res.body.taskId));
+  bru.setEnvVar("e2eXpBefore2", bru.getEnvVar("xpBefore") || "0");
+}

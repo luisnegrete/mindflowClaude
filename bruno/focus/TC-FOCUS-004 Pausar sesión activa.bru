@@ -1,0 +1,21 @@
+meta {
+  name: TC-FOCUS-004 Pausar sesión activa → 200
+  type: http
+  seq: 4
+}
+
+post {
+  url: {{baseUrl}}/api/v1/focus/pause
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{accessToken}}
+}
+
+assert {
+  res.status: eq 200
+  res.body.status: eq PAUSED
+  res.body.elapsedSeconds: isDefined
+}

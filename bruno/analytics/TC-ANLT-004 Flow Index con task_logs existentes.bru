@@ -1,0 +1,29 @@
+meta {
+  name: TC-ANLT-004 Flow Index con task_logs existentes
+  type: http
+  seq: 4
+}
+
+get {
+  url: {{baseUrl}}/api/v1/analytics/flow-index
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{accessToken}}
+}
+
+assert {
+  res.status: eq 200
+  res.body.flowIndex: isDefined
+  res.body.avgFocusMinutes: isDefined
+  res.body.avgHappinessScore: isDefined
+  res.body.totalSessionsAnalyzed: isDefined
+}
+
+tests {
+  test("flowIndex >= 0", function() {
+    expect(res.body.flowIndex).to.be.gte(0);
+  });
+}

@@ -1,0 +1,26 @@
+meta {
+  name: TC-E2E-002 paso 4 — Verificar tarea pasó a IN_PROGRESS (task_log creado)
+  type: http
+  seq: 9
+}
+
+get {
+  url: {{baseUrl}}/api/v1/tasks/{{e2eTaskId2}}
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{accessToken}}
+}
+
+assert {
+  res.status: eq 200
+  res.body.status: eq IN_PROGRESS
+}
+
+tests {
+  test("E2E-002: Tarea pasó a IN_PROGRESS tras stop del Focus Timer", function() {
+    expect(res.body.status).to.equal("IN_PROGRESS");
+  });
+}

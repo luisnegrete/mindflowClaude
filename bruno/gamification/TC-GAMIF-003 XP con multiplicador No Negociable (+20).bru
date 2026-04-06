@@ -1,0 +1,27 @@
+meta {
+  name: TC-GAMIF-003 XP con multiplicador No Negociable (+20)
+  type: http
+  seq: 3
+}
+
+patch {
+  url: {{baseUrl}}/api/v1/tasks/{{taskIdNN}}/status
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{accessToken}}
+}
+
+body:json {
+  {
+    "status": "COMPLETED"
+  }
+}
+
+assert {
+  res.status: eq 200
+  res.body.status: eq COMPLETED
+  res.body.isNonNegotiable: eq true
+}

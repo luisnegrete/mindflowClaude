@@ -1,0 +1,21 @@
+meta {
+  name: TC-TASK-006 Obtener tarea por ID
+  type: http
+  seq: 6
+}
+
+get {
+  url: {{baseUrl}}/api/v1/tasks/{{taskIdNN}}
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{accessToken}}
+}
+
+assert {
+  res.status: eq 200
+  res.body.taskId: isDefined
+  res.body.title: eq Preparar presentación de Q2
+}
