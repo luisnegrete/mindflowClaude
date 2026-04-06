@@ -4,7 +4,8 @@
 **Versión:** 1.0  
 **Autor:** José Luis Negrete  
 **Fecha:** Abril 2026  
-**Stack:** Java 17 · Spring Boot 3.3.5 · PostgreSQL 15 · Redis 7
+**Stack:** Java 17 · Spring Boot 3.3.5 · PostgreSQL 15 · Redis 7  
+**Migraciones activas:** `V1__initial_schema.sql` (schema completo + triggers) · `V2__seed_categories.sql` (8 categorías sistema)
 
 ---
 
@@ -221,9 +222,14 @@ Manejador centralizado de excepciones. Implementa RFC 9457 (Problem Details).
 
 | Excepción | HTTP | Título |
 |-----------|------|--------|
+| `BadCredentialsException` / `AuthenticationException` | 401 | Unauthorized |
 | `MethodArgumentNotValidException` | 400 | Validation Error |
 | `EntityNotFoundException` | 404 | Not Found |
 | `IllegalStateException` | 409 | Business Rule Violation |
+| `DataAccessException` (causa: `MINDFLOW_NN_LIMIT`) | 409 | Business Rule Violation |
+| `DataAccessException` (otras causas) | 500 | Database Error |
+
+> El handler de `DataAccessException` actúa como segunda línea de defensa: captura la excepción lanzada por el trigger `fn_check_non_negotiable_limit` de PostgreSQL si la validación Java no la interceptó primero.
 
 ---
 
@@ -452,6 +458,7 @@ Extiende `JpaRepository<Task, Integer>`. Contiene las queries más ricas del sis
 | `countByUserUserIdAndPlanningWeek` | Tareas planificadas en semana (Analytics) |
 | `countCompletedByUserIdAndPlanningWeek` | Completadas de una semana (Analytics) |
 | `sumPlannedMinutesForWeek` | Minutos planificados en semana (Analytics) |
+| `countNonNegotiableForDate` | Cuenta NNs activos (no COMPLETED) para un usuario y fecha — validación del límite de 3/día |
 
 ---
 
@@ -542,7 +549,11 @@ PAUSED      → { IN_PROGRESS }
 COMPLETED   → { } // estado terminal
 ```
 
-**Casos de uso:** US-01 (Quick-In RNF <150ms), US-06 (No Negociables via trigger BD), US-09 (transición IN_PROGRESS)
+**Límite de No Negociables (doble capa):**
+1. **Java** (`create()`): `countNonNegotiableForDate()` verifica que haya < 3 NNs activos para la `targetDate` antes de persistir. Lanza `IllegalStateException` → 409.
+2. **BD**: trigger `fn_check_non_negotiable_limit` actúa como segunda línea de defensa ante inserciones directas. `GlobalExceptionHandler` captura la `DataAccessException` resultante → 409.
+
+**Casos de uso:** US-01 (Quick-In RNF <150ms), US-06 (No Negociables — límite 3/día), US-09 (transición IN_PROGRESS)
 
 ---
 
@@ -550,7 +561,7 @@ COMPLETED   → { } // estado terminal
 Servicio de planificación semanal. Implementa el contenedor semanal y Smart Pick.
 
 **Responsabilidades:**
-- `assignToWeek()` — asigna `planning_week` (primera vez, inmutable) y `targetDate`; promueve `RAW → PENDING`
+- `assignToWeek()` — asigna `planning_week` (primera vez, **inmutable**: lanza `IllegalStateException` → 409 si ya estaba asignada) y `targetDate`; promueve `RAW → PENDING`
 - `getWeeklyContainer()` — devuelve todas las tareas de una semana con métricas agregadas (total tareas, minutos estimados, count NN)
 - `smartPick()` — sugiere tareas PENDING candidatas para hoy sin superar `daily_capacity_min` (480 min default); los No Negociables siempre se incluyen
 
@@ -804,7 +815,7 @@ Acceso a Redis usando `StringRedisTemplate` + `ObjectMapper` (Jackson).
 | Caso de Uso (PRD) | Servicio | Controller | Endpoint |
 |-------------------|----------|------------|----------|
 | US-01: Quick-In <150ms | `TaskService.quickCreate()` | `TaskController` | POST `/tasks/quick` |
-| US-06: 3 No Negociables (límite duro BD) | Trigger `fn_check_non_negotiable_limit` + `TaskService` | `TaskController` | PATCH `/tasks/{id}/status` |
+| US-06: 3 No Negociables (límite — doble capa) | `TaskService.create()` (Java) + Trigger `fn_check_non_negotiable_limit` (BD) | `TaskController` | POST `/tasks` |
 | US-06: Contenedor semanal | `PlanningService.assignToWeek()` | `PlanningController` | PUT `/planning/tasks/{id}/week` |
 | US-09: Modo Enfoque — inicio | `FocusTimerService.start()` | `FocusController` | POST `/focus/start` |
 | US-09: Modo Enfoque — pausa | `FocusTimerService.pause()` | `FocusController` | POST `/focus/pause` |

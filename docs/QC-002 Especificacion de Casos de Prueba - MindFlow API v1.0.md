@@ -4,8 +4,8 @@
 | Campo        | Valor                                  |
 |-------------|----------------------------------------|
 | Documento   | QC-002                                 |
-| Versión     | 1.0                                    |
-| Fecha       | 2026-04-01                             |
+| Versión     | 1.1                                    |
+| Fecha       | 2026-04-06                             |
 | Autor       | José Luis Negrete                      |
 | Proyecto    | MindFlow API — Backend Sprint S1–S8    |
 | Referencia  | QC-001 Plan de Pruebas v1.0            |
@@ -44,13 +44,14 @@ Bruno     Nombre del archivo .bru correspondiente
 
 ### 1.2 Variables de entorno Bruno (local)
 
-| Variable      | Valor                        |
-|---------------|------------------------------|
-| `baseUrl`     | `http://localhost:8080`      |
-| `accessToken` | _(se auto-rellena en login)_ |
-| `userId`      | _(se auto-rellena en login)_ |
-| `taskId`      | _(se propaga entre pasos)_   |
-| `sessionId`   | _(se propaga entre pasos)_   |
+| Variable       | Valor                        |
+|----------------|------------------------------|
+| `baseUrl`      | `http://localhost:8080`      |
+| `accessToken`  | _(se auto-rellena en login)_ |
+| `refreshToken` | _(se auto-rellena en login)_ |
+| `taskId`       | _(se propaga entre pasos)_   |
+
+**Nota:** Las sesiones de Focus son user-scoped (una por usuario). No existe `sessionId` — el token JWT identifica la sesión activa en Redis.
 
 ### 1.3 Clasificación de resultados
 
@@ -69,17 +70,16 @@ Bruno     Nombre del archivo .bru correspondiente
 |------------|---------|
 | **Prioridad** | P1 Crítico |
 | **Req.**      | RF-001 |
-| **Pre-cond.** | Base de datos limpia / email no existe |
+| **Pre-cond.** | Base de datos limpia / email y username no existen |
 
 **Pasos**
-1. Abrir colección Bruno → `auth/register.bru`
-2. Enviar `POST /api/v1/auth/register` con los datos de abajo
-3. Verificar respuesta
+1. Enviar `POST /api/v1/auth/register` con los datos de abajo
+2. Verificar respuesta
 
 **Datos de entrada**
 ```json
 {
-  "name": "Test User",
+  "username": "testuser",
   "email": "test@mindflow.dev",
   "password": "SecurePass123!"
 }
@@ -90,17 +90,19 @@ Bruno     Nombre del archivo .bru correspondiente
 HTTP 201 Created
 {
   "accessToken": "<JWT>",
+  "refreshToken": "<JWT>",
   "tokenType": "Bearer",
-  "userId": <number>,
+  "username": "testuser",
   "email": "test@mindflow.dev",
-  "name": "Test User"
+  "level": 1,
+  "experiencePoints": 0
 }
 ```
 
 **Post-condición Bruno**
 ```js
 bru.setEnvVar("accessToken", res.body.accessToken);
-bru.setEnvVar("userId", String(res.body.userId));
+bru.setEnvVar("refreshToken", res.body.refreshToken);
 ```
 
 ---
@@ -113,13 +115,10 @@ bru.setEnvVar("userId", String(res.body.userId));
 | **Req.**      | RF-001 |
 | **Pre-cond.** | TC-AUTH-001 ejecutado; `test@mindflow.dev` ya existe |
 
-**Pasos**
-1. Enviar `POST /api/v1/auth/register` con el mismo email
-
 **Datos de entrada**
 ```json
 {
-  "name": "Another User",
+  "username": "anotheruser",
   "email": "test@mindflow.dev",
   "password": "OtherPass456!"
 }
@@ -138,18 +137,46 @@ HTTP 409 Conflict
 
 ---
 
-### TC-AUTH-003 — Registro con email inválido
+### TC-AUTH-003 — Registro con username duplicado
 
 | Campo      | Detalle |
 |------------|---------|
-| **Prioridad** | P2 Alto |
+| **Prioridad** | P1 Crítico |
+| **Req.**      | RF-001 |
+| **Pre-cond.** | TC-AUTH-001 ejecutado; username `testuser` ya existe |
+
+**Datos de entrada**
+```json
+{
+  "username": "testuser",
+  "email": "other@mindflow.dev",
+  "password": "OtherPass456!"
+}
+```
+
+**Resultado esperado**
+```
+HTTP 409 Conflict
+{
+  "status": 409,
+  "detail": "El username ya está registrado"
+}
+```
+
+---
+
+### TC-AUTH-004 — Registro con email inválido
+
+| Campo      | Detalle |
+|------------|---------|
+| **Prioridad** | P1 Crítico |
 | **Req.**      | RF-001, RNF-04 |
 | **Pre-cond.** | Ninguna |
 
 **Datos de entrada**
 ```json
 {
-  "name": "Bad Email",
+  "username": "baduser",
   "email": "not-an-email",
   "password": "SecurePass123!"
 }
@@ -160,13 +187,41 @@ HTTP 409 Conflict
 HTTP 400 Bad Request
 {
   "status": 400,
-  "detail": "email: must be a well-formed email address"
+  "detail": "email: El formato del email no es válido"
 }
 ```
 
 ---
 
-### TC-AUTH-004 — Login exitoso
+### TC-AUTH-005 — Registro con password corto (< 8 caracteres)
+
+| Campo      | Detalle |
+|------------|---------|
+| **Prioridad** | P1 Crítico |
+| **Req.**      | RF-001, RNF-04 |
+| **Pre-cond.** | Ninguna |
+
+**Datos de entrada**
+```json
+{
+  "username": "shortpass",
+  "email": "short@mindflow.dev",
+  "password": "abc"
+}
+```
+
+**Resultado esperado**
+```
+HTTP 400 Bad Request
+{
+  "status": 400,
+  "detail": "password: La contraseña debe tener al menos 8 caracteres"
+}
+```
+
+---
+
+### TC-AUTH-006 — Login exitoso
 
 | Campo      | Detalle |
 |------------|---------|
@@ -187,20 +242,24 @@ HTTP 400 Bad Request
 HTTP 200 OK
 {
   "accessToken": "<JWT válido>",
+  "refreshToken": "<JWT>",
   "tokenType": "Bearer",
-  "userId": <number>,
-  "email": "test@mindflow.dev"
+  "username": "testuser",
+  "email": "test@mindflow.dev",
+  "level": <number>,
+  "experiencePoints": <number>
 }
 ```
 
 **Post-condición Bruno**
 ```js
 bru.setEnvVar("accessToken", res.body.accessToken);
+bru.setEnvVar("refreshToken", res.body.refreshToken);
 ```
 
 ---
 
-### TC-AUTH-005 — Login con contraseña incorrecta
+### TC-AUTH-007 — Login con contraseña incorrecta
 
 | Campo      | Detalle |
 |------------|---------|
@@ -227,11 +286,11 @@ HTTP 401 Unauthorized
 
 ---
 
-### TC-AUTH-006 — Login con usuario inexistente
+### TC-AUTH-008 — Login con email inexistente
 
 | Campo      | Detalle |
 |------------|---------|
-| **Prioridad** | P2 Alto |
+| **Prioridad** | P1 Crítico |
 | **Req.**      | RF-002 |
 | **Pre-cond.** | Ninguna |
 
@@ -246,20 +305,52 @@ HTTP 401 Unauthorized
 **Resultado esperado**
 ```
 HTTP 401 Unauthorized
+{
+  "status": 401,
+  "detail": "Credenciales inválidas"
+}
 ```
 
 ---
 
-### TC-AUTH-007 — Token JWT expirado
+### TC-AUTH-009 — Refresh con refreshToken válido
+
+| Campo      | Detalle |
+|------------|---------|
+| **Prioridad** | P1 Crítico |
+| **Req.**      | RF-002 |
+| **Pre-cond.** | TC-AUTH-006 ejecutado; `refreshToken` disponible en entorno |
+
+**Endpoint** — `POST /api/v1/auth/refresh`
+
+**Datos de entrada**
+```json
+{
+  "refreshToken": "{{refreshToken}}"
+}
+```
+
+**Resultado esperado**
+```
+HTTP 200 OK
+{
+  "accessToken": "<nuevo JWT>",
+  "tokenType": "Bearer"
+}
+```
+
+---
+
+### TC-AUTH-010 — Token JWT expirado
 
 | Campo      | Detalle |
 |------------|---------|
 | **Prioridad** | P1 Crítico |
 | **Req.**      | RF-002, RNF-05 |
-| **Pre-cond.** | Token generado con expiración manipulada (o esperar 24h) |
+| **Pre-cond.** | Token generado con expiración manipulada o expirado naturalmente |
 
 **Pasos**
-1. Usar un token caducado en el header `Authorization: Bearer <token_expirado>`
+1. Usar token caducado en `Authorization: Bearer <token_expirado>`
 2. Llamar a `GET /api/v1/tasks`
 
 **Resultado esperado**
@@ -273,7 +364,7 @@ HTTP 401 Unauthorized
 
 ---
 
-### TC-AUTH-008 — Request sin token JWT
+### TC-AUTH-011 — Request sin token JWT
 
 | Campo      | Detalle |
 |------------|---------|
@@ -293,13 +384,15 @@ HTTP 401 Unauthorized
 
 ## 3. Módulo TASKS
 
-### TC-TASKS-001 — Quick-In: captura rápida solo con título
+### TC-TASK-001 — Quick-In: captura rápida solo con título
 
 | Campo      | Detalle |
 |------------|---------|
 | **Prioridad** | P1 Crítico |
 | **Req.**      | RF-003, RNF-01 |
 | **Pre-cond.** | Usuario autenticado (`accessToken` válido) |
+
+**Endpoint** — `POST /api/v1/tasks/quick`
 
 **Datos de entrada**
 ```json
@@ -330,11 +423,45 @@ bru.setEnvVar("taskId", String(res.body.taskId));
 
 ---
 
-### TC-TASKS-002 — Quick-In sin título (campo requerido)
+### TC-TASK-002 — Quick-In con rawData adicional
 
 | Campo      | Detalle |
 |------------|---------|
-| **Prioridad** | P2 Alto |
+| **Prioridad** | P1 Crítico |
+| **Req.**      | RF-003 |
+| **Pre-cond.** | Usuario autenticado |
+
+**Endpoint** — `POST /api/v1/tasks/quick`
+
+**Datos de entrada**
+```json
+{
+  "title": "Llamar al cliente sobre propuesta",
+  "rawData": {
+    "source": "voice",
+    "note": "urgente antes de las 10am"
+  }
+}
+```
+
+**Resultado esperado**
+```
+HTTP 201 Created
+{
+  "taskId": <number>,
+  "title": "Llamar al cliente sobre propuesta",
+  "status": "RAW",
+  "createdAt": "<ISO-8601>"
+}
+```
+
+---
+
+### TC-TASK-003 — Quick-In sin título (campo requerido)
+
+| Campo      | Detalle |
+|------------|---------|
+| **Prioridad** | P1 Crítico |
 | **Req.**      | RF-003 |
 | **Pre-cond.** | Usuario autenticado |
 
@@ -348,19 +475,21 @@ bru.setEnvVar("taskId", String(res.body.taskId));
 HTTP 400 Bad Request
 {
   "status": 400,
-  "detail": "title: must not be blank"
+  "detail": "title: El título no puede estar vacío"
 }
 ```
 
 ---
 
-### TC-TASKS-003 — Crear tarea completa con todos los campos
+### TC-TASK-004 — Crear tarea completa con todos los campos
 
 | Campo      | Detalle |
 |------------|---------|
 | **Prioridad** | P1 Crítico |
 | **Req.**      | RF-004 |
 | **Pre-cond.** | Usuario autenticado |
+
+**Endpoint** — `POST /api/v1/tasks`
 
 **Datos de entrada**
 ```json
@@ -389,9 +518,14 @@ HTTP 201 Created
 }
 ```
 
+**Post-condición Bruno**
+```js
+bru.setEnvVar("taskId", String(res.body.taskId));
+```
+
 ---
 
-### TC-TASKS-004 — Listar tareas del usuario autenticado
+### TC-TASK-005 — Listar tareas del usuario autenticado
 
 | Campo      | Detalle |
 |------------|---------|
@@ -399,8 +533,7 @@ HTTP 201 Created
 | **Req.**      | RF-005 |
 | **Pre-cond.** | Al menos una tarea creada |
 
-**Pasos**
-1. `GET /api/v1/tasks`
+**Endpoint** — `GET /api/v1/tasks`
 
 **Resultado esperado**
 ```
@@ -412,16 +545,15 @@ Orden: `createdAt DESC` (la tarea más reciente primero).
 
 ---
 
-### TC-TASKS-005 — Obtener tarea por ID (propia)
+### TC-TASK-006 — Obtener tarea por ID (propia)
 
 | Campo      | Detalle |
 |------------|---------|
 | **Prioridad** | P1 Crítico |
 | **Req.**      | RF-005 |
-| **Pre-cond.** | `taskId` de TC-TASKS-003 disponible |
+| **Pre-cond.** | `taskId` de TC-TASK-004 disponible |
 
-**Pasos**
-1. `GET /api/v1/tasks/{taskId}`
+**Endpoint** — `GET /api/v1/tasks/{taskId}`
 
 **Resultado esperado**
 ```
@@ -431,7 +563,7 @@ HTTP 200 OK
 
 ---
 
-### TC-TASKS-006 — Obtener tarea de otro usuario (acceso cruzado)
+### TC-TASK-007 — Obtener tarea de otro usuario (acceso cruzado)
 
 | Campo      | Detalle |
 |------------|---------|
@@ -450,13 +582,15 @@ HTTP 404 Not Found
 
 ---
 
-### TC-TASKS-007 — Actualizar tarea completa (PUT)
+### TC-TASK-008 — Actualizar tarea existente (PUT)
 
 | Campo      | Detalle |
 |------------|---------|
 | **Prioridad** | P2 Alto |
 | **Req.**      | RF-006 |
 | **Pre-cond.** | Tarea en estado PENDING |
+
+**Endpoint** — `PUT /api/v1/tasks/{taskId}`
 
 **Datos de entrada**
 ```json
@@ -482,26 +616,30 @@ HTTP 200 OK
 
 ---
 
-### TC-TASKS-008 — Actualizar tarea COMPLETADA (inmutabilidad)
+### TC-TASK-009 — Transición de estado válida: RAW → PENDING
 
 | Campo      | Detalle |
 |------------|---------|
 | **Prioridad** | P1 Crítico |
-| **Req.**      | RF-006 |
-| **Pre-cond.** | Tarea en estado COMPLETED |
+| **Req.**      | RF-007 |
+| **Pre-cond.** | Tarea en estado RAW (creada con Quick-In) |
+
+**Endpoint** — `PATCH /api/v1/tasks/{taskId}/status`
+
+**Datos de entrada**
+```json
+{ "status": "PENDING" }
+```
 
 **Resultado esperado**
 ```
-HTTP 409 Conflict
-{
-  "status": 409,
-  "detail": "No se puede modificar una tarea completada."
-}
+HTTP 200 OK
+{ "taskId": <taskId>, "status": "PENDING" }
 ```
 
 ---
 
-### TC-TASKS-009 — Transición de estado válida: PENDING → IN_PROGRESS
+### TC-TASK-010 — Transición de estado válida: PENDING → IN_PROGRESS
 
 | Campo      | Detalle |
 |------------|---------|
@@ -517,12 +655,12 @@ HTTP 409 Conflict
 **Resultado esperado**
 ```
 HTTP 200 OK
-{ "status": "IN_PROGRESS" }
+{ "taskId": <taskId>, "status": "IN_PROGRESS" }
 ```
 
 ---
 
-### TC-TASKS-010 — Transición de estado válida: IN_PROGRESS → COMPLETED
+### TC-TASK-011 — Transición de estado válida: IN_PROGRESS → COMPLETED
 
 | Campo      | Detalle |
 |------------|---------|
@@ -539,6 +677,7 @@ HTTP 200 OK
 ```
 HTTP 200 OK
 {
+  "taskId": <taskId>,
   "status": "COMPLETED",
   "completedAt": "<ISO-8601>"
 }
@@ -548,7 +687,100 @@ HTTP 200 OK
 
 ---
 
-### TC-TASKS-011 — Transición de estado inválida: PENDING → COMPLETED
+### TC-TASK-012 — Transición de estado inválida: COMPLETED → IN_PROGRESS
+
+| Campo      | Detalle |
+|------------|---------|
+| **Prioridad** | P1 Crítico |
+| **Req.**      | RF-007 |
+| **Pre-cond.** | Tarea en estado COMPLETED |
+
+**Datos de entrada**
+```json
+{ "status": "IN_PROGRESS" }
+```
+
+**Resultado esperado**
+```
+HTTP 409 Conflict
+{
+  "status": 409,
+  "detail": "Transición inválida: COMPLETED → IN_PROGRESS"
+}
+```
+
+---
+
+### TC-TASK-013 — Cuarto No Negociable en el mismo día
+
+| Campo      | Detalle |
+|------------|---------|
+| **Prioridad** | P1 Crítico |
+| **Req.**      | RF-004 |
+| **Pre-cond.** | Ya existen 3 tareas `isNonNegotiable=true` con `targetDate=hoy` |
+
+**Endpoint** — `POST /api/v1/tasks`
+
+**Datos de entrada**
+```json
+{
+  "title": "Cuarta tarea NN",
+  "isNonNegotiable": true,
+  "targetDate": "<hoy>"
+}
+```
+
+**Resultado esperado**
+```
+HTTP 409 Conflict
+{
+  "status": 409,
+  "detail": "No se pueden tener más de 3 tareas No Negociables por día."
+}
+```
+
+---
+
+### TC-TASK-014 — Eliminar tarea existente
+
+| Campo      | Detalle |
+|------------|---------|
+| **Prioridad** | P2 Alto |
+| **Req.**      | RF-008 |
+| **Pre-cond.** | Tarea existente, cualquier estado |
+
+**Pasos**
+1. `DELETE /api/v1/tasks/{taskId}`
+2. Verificar `GET /api/v1/tasks/{taskId}` → 404
+
+**Resultado esperado**
+```
+HTTP 204 No Content  (DELETE)
+HTTP 404 Not Found   (GET de verificación)
+```
+
+---
+
+### TC-TASK-015 — Actualizar tarea COMPLETADA (inmutabilidad)
+
+| Campo      | Detalle |
+|------------|---------|
+| **Prioridad** | P2 Alto |
+| **Req.**      | RF-006 |
+| **Pre-cond.** | Tarea en estado COMPLETED |
+
+**Resultado esperado**
+```
+HTTP 409 Conflict
+{
+  "status": 409,
+  "detail": "No se puede modificar una tarea completada."
+}
+```
+
+---
+
+### TC-TASK-016 — Transición de estado inválida: PENDING → COMPLETED
 
 | Campo      | Detalle |
 |------------|---------|
@@ -572,51 +804,11 @@ HTTP 409 Conflict
 
 ---
 
-### TC-TASKS-012 — Transición de estado inválida: COMPLETED → cualquiera
+### TC-TASK-017 — Obtener tarea inexistente
 
 | Campo      | Detalle |
 |------------|---------|
-| **Prioridad** | P2 Alto |
-| **Req.**      | RF-007 |
-| **Pre-cond.** | Tarea en estado COMPLETED |
-
-**Datos de entrada**
-```json
-{ "status": "PENDING" }
-```
-
-**Resultado esperado**
-```
-HTTP 409 Conflict
-```
-
----
-
-### TC-TASKS-013 — Eliminar tarea
-
-| Campo      | Detalle |
-|------------|---------|
-| **Prioridad** | P2 Alto |
-| **Req.**      | RF-008 |
-| **Pre-cond.** | Tarea existente, cualquier estado |
-
-**Pasos**
-1. `DELETE /api/v1/tasks/{taskId}`
-2. Verificar `GET /api/v1/tasks/{taskId}` → 404
-
-**Resultado esperado**
-```
-HTTP 204 No Content  (DELETE)
-HTTP 404 Not Found   (GET de verificación)
-```
-
----
-
-### TC-TASKS-014 — Obtener tarea inexistente
-
-| Campo      | Detalle |
-|------------|---------|
-| **Prioridad** | P3 Medio |
+| **Prioridad** | P1 Crítico |
 | **Req.**      | RF-005 |
 | **Pre-cond.** | ID no existe en la base de datos |
 
@@ -633,19 +825,20 @@ HTTP 404 Not Found
 
 ## 4. Módulo PLANNING
 
-### TC-PLAN-001 — Asignar tarea a semana de planificación
+### TC-PLAN-001 — Asignar tarea a semana de planificación (primera vez)
 
 | Campo      | Detalle |
 |------------|---------|
-| **Prioridad** | P1 Crítico |
+| **Prioridad** | P2 Alto |
 | **Req.**      | RF-009 |
-| **Pre-cond.** | Tarea en estado RAW o PENDING sin `planningWeek` |
+| **Pre-cond.** | Tarea en estado PENDING sin `planningWeek` asignada |
+
+**Endpoint** — `PUT /api/v1/planning/tasks/{taskId}/week`
 
 **Datos de entrada**
 ```json
 {
-  "taskId": <taskId>,
-  "planningWeek": "2026-03-30"
+  "weekDate": "2026-03-30"
 }
 ```
 
@@ -659,7 +852,12 @@ HTTP 200 OK
 }
 ```
 
-**Nota** — Si la tarea estaba en RAW, el servicio la promueve automáticamente a PENDING.
+**Nota** — `weekDate` puede ser cualquier día de la semana destino; el servicio normaliza al lunes correspondiente.
+
+**Post-condición Bruno**
+```js
+bru.setEnvVar("taskId", String(res.body.taskId));
+```
 
 ---
 
@@ -667,15 +865,16 @@ HTTP 200 OK
 
 | Campo      | Detalle |
 |------------|---------|
-| **Prioridad** | P1 Crítico |
+| **Prioridad** | P2 Alto |
 | **Req.**      | RF-009 |
-| **Pre-cond.** | TC-PLAN-001 ejecutado; `planningWeek` ya asignado |
+| **Pre-cond.** | TC-PLAN-001 ejecutado; `planningWeek` ya asignada |
+
+**Endpoint** — `PUT /api/v1/planning/tasks/{taskId}/week`
 
 **Datos de entrada**
 ```json
 {
-  "taskId": <taskId>,
-  "planningWeek": "2026-04-06"
+  "weekDate": "2026-04-06"
 }
 ```
 
@@ -684,128 +883,179 @@ HTTP 200 OK
 HTTP 409 Conflict
 {
   "status": 409,
-  "detail": "La semana de planificación ya fue asignada y no puede modificarse."
+  "detail": "La tarea ya fue asignada a la semana del 2026-03-30 y no puede reasignarse."
 }
 ```
 
 ---
 
-### TC-PLAN-003 — Obtener tareas de la semana actual
+### TC-PLAN-003 — Tarea RAW promovida a PENDING al asignar semana
 
 | Campo      | Detalle |
 |------------|---------|
 | **Prioridad** | P2 Alto |
 | **Req.**      | RF-009 |
-| **Pre-cond.** | Al menos una tarea asignada a la semana |
+| **Pre-cond.** | Tarea en estado RAW (creada con Quick-In) sin `planningWeek` |
 
-**Pasos**
-1. `GET /api/v1/planning/week?date=2026-03-30`
+**Endpoint** — `PUT /api/v1/planning/tasks/{taskId}/week`
 
-**Resultado esperado**
+**Datos de entrada**
+```json
+{
+  "weekDate": "2026-03-30"
+}
 ```
-HTTP 200 OK
-[
-  {
-    "taskId": <number>,
-    "title": "...",
-    "isNonNegotiable": true,
-    "priority": "HIGH",
-    "planningWeek": "2026-03-30"
-  },
-  ...
-]
-```
-
-Orden: `isNonNegotiable DESC, priority ASC`.
-
----
-
-### TC-PLAN-004 — Smart Pick: sugerencia de próxima tarea
-
-| Campo      | Detalle |
-|------------|---------|
-| **Prioridad** | P1 Crítico |
-| **Req.**      | RF-010 |
-| **Pre-cond.** | Al menos 3 tareas PENDING; capacidad diaria disponible (< 480 min usados) |
-
-**Pasos**
-1. `GET /api/v1/planning/smart-pick`
 
 **Resultado esperado**
 ```
 HTTP 200 OK
 {
-  "taskId": <number>,
-  "title": "...",
-  "isNonNegotiable": true,
-  "estimatedMinutes": <number>,
-  "reason": "Non-negotiable task selected"
+  "taskId": <taskId>,
+  "planningWeek": "2026-03-30",
+  "status": "PENDING"
 }
 ```
 
-**Regla** — Si existe al menos una tarea `isNonNegotiable=true` y PENDING, debe ser la sugerida.
+La tarea que estaba en RAW debe aparecer con `"status": "PENDING"` tras la asignación.
 
 ---
 
-### TC-PLAN-005 — Smart Pick con capacidad diaria excedida
+### TC-PLAN-004 — targetDate fuera de la semana asignada → 400
+
+| Campo      | Detalle |
+|------------|---------|
+| **Prioridad** | P2 Alto |
+| **Req.**      | RF-009 |
+| **Pre-cond.** | Tarea sin `planningWeek`; `targetDate` cae fuera de la semana indicada |
+
+**Endpoint** — `PUT /api/v1/planning/tasks/{taskId}/week`
+
+**Datos de entrada**
+```json
+{
+  "weekDate": "2026-03-30",
+  "targetDate": "2026-04-10"
+}
+```
+
+**Resultado esperado**
+```
+HTTP 400 Bad Request
+{
+  "status": 400,
+  "detail": "El targetDate 2026-04-10 cae fuera de la semana 2026-03-30 – 2026-04-05."
+}
+```
+
+---
+
+### TC-PLAN-005 — Contenedor semanal con tareas planificadas
+
+| Campo      | Detalle |
+|------------|---------|
+| **Prioridad** | P2 Alto |
+| **Req.**      | RF-009 |
+| **Pre-cond.** | Al menos una tarea asignada a la semana `2026-03-30` |
+
+**Endpoint** — `GET /api/v1/planning/week?date=2026-03-30`
+
+**Resultado esperado**
+```
+HTTP 200 OK
+{
+  "weekStart": "2026-03-30",
+  "weekEnd": "2026-04-05",
+  "totalTasks": <number>,
+  "totalEstimatedMinutes": <number>,
+  "nonNegotiableCount": <number>,
+  "tasks": [
+    {
+      "taskId": <number>,
+      "title": "...",
+      "isNonNegotiable": true,
+      "priority": "HIGH",
+      "planningWeek": "2026-03-30"
+    },
+    ...
+  ]
+}
+```
+
+Orden del arreglo `tasks`: `isNonNegotiable DESC, priority ASC`.
+
+---
+
+### TC-PLAN-006 — Contenedor semanal vacío (semana sin tareas)
+
+| Campo      | Detalle |
+|------------|---------|
+| **Prioridad** | P3 Medio |
+| **Req.**      | RF-009 |
+| **Pre-cond.** | No hay tareas asignadas a la semana consultada |
+
+**Endpoint** — `GET /api/v1/planning/week?date=2026-01-06`
+
+**Resultado esperado**
+```
+HTTP 200 OK
+{
+  "weekStart": "2026-01-05",
+  "weekEnd": "2026-01-11",
+  "totalTasks": 0,
+  "totalEstimatedMinutes": 0,
+  "nonNegotiableCount": 0,
+  "tasks": []
+}
+```
+
+---
+
+### TC-PLAN-007 — Smart Pick respeta capacidad diaria
 
 | Campo      | Detalle |
 |------------|---------|
 | **Prioridad** | P2 Alto |
 | **Req.**      | RF-010 |
-| **Pre-cond.** | Tareas PENDING + `targetDate=hoy` suman > 480 min; no hay tareas NN |
+| **Pre-cond.** | Al menos una tarea PENDING disponible |
+
+**Endpoint** — `GET /api/v1/planning/smart-pick`
 
 **Resultado esperado**
 ```
 HTTP 200 OK
 {
-  "taskId": null,
-  "reason": "Daily capacity exceeded (480 min)"
+  "date": "<hoy>",
+  "dailyCapacityMinutes": 480,
+  "minutesAlreadyPlanned": <number>,
+  "minutesAvailable": <number>,
+  "suggestions": [
+    {
+      "taskId": <number>,
+      "title": "...",
+      "isNonNegotiable": true,
+      "estimatedMinutes": <number>,
+      "priority": "HIGH"
+    },
+    ...
+  ]
 }
 ```
-O bien `HTTP 204 No Content` según implementación.
 
----
-
-### TC-PLAN-006 — Smart Pick sin tareas candidatas
-
-| Campo      | Detalle |
-|------------|---------|
-| **Prioridad** | P3 Medio |
-| **Req.**      | RF-010 |
-| **Pre-cond.** | No hay tareas PENDING para el usuario |
-
-**Resultado esperado**
-```
-HTTP 204 No Content
-```
-
----
-
-### TC-PLAN-007 — Asignar tarea de otro usuario a mi semana
-
-| Campo      | Detalle |
-|------------|---------|
-| **Prioridad** | P1 Crítico |
-| **Req.**      | RNF-05 |
-| **Pre-cond.** | `taskId` pertenece al usuario B; autenticado como usuario A |
-
-**Resultado esperado**
-```
-HTTP 404 Not Found
-```
+**Regla** — Si existe al menos una tarea `isNonNegotiable=true` y PENDING, debe aparecer primera en `suggestions`. Si `minutesAvailable <= 0`, el arreglo `suggestions` estará vacío.
 
 ---
 
 ## 5. Módulo FOCUS
 
-### TC-FOCUS-001 — Iniciar sesión de enfoque
+### TC-FOCUS-001 — Iniciar sesión de enfoque en tarea PENDING
 
 | Campo      | Detalle |
 |------------|---------|
-| **Prioridad** | P1 Crítico |
+| **Prioridad** | P2 Alto |
 | **Req.**      | RF-011 |
-| **Pre-cond.** | Tarea en estado PENDING o IN_PROGRESS |
+| **Pre-cond.** | Tarea en estado PENDING; ninguna sesión activa para el usuario |
+
+**Endpoint** — `POST /api/v1/focus/start`
 
 **Datos de entrada**
 ```json
@@ -814,33 +1064,62 @@ HTTP 404 Not Found
 }
 ```
 
-**Endpoint** — `POST /api/v1/focus/start`
-
 **Resultado esperado**
 ```
-HTTP 201 Created
+HTTP 200 OK
 {
-  "sessionId": "<uuid>",
   "taskId": <taskId>,
-  "startedAt": "<ISO-8601>",
-  "status": "RUNNING"
+  "status": "ACTIVE",
+  "startTime": "<ISO-8601>",
+  "elapsedSeconds": 0,
+  "totalPausedSeconds": 0
 }
 ```
 
-**Post-condición Bruno**
-```js
-bru.setEnvVar("sessionId", res.body.sessionId);
+**Nota** — La sesión es user-scoped; no existe `sessionId` en la respuesta. Se identifica por el JWT.
+
+---
+
+### TC-FOCUS-002 — Iniciar sesión en tarea COMPLETED → 409
+
+| Campo      | Detalle |
+|------------|---------|
+| **Prioridad** | P2 Alto |
+| **Req.**      | RF-011 |
+| **Pre-cond.** | Tarea en estado COMPLETED; ninguna sesión activa |
+
+**Datos de entrada**
+```json
+{
+  "taskId": <taskId_completada>
+}
+```
+
+**Resultado esperado**
+```
+HTTP 409 Conflict
+{
+  "status": 409,
+  "detail": "No se puede iniciar una sesión de enfoque en una tarea completada."
+}
 ```
 
 ---
 
-### TC-FOCUS-002 — Iniciar sesión duplicada (sesión activa ya existe)
+### TC-FOCUS-003 — Segunda sesión simultánea → 409
 
 | Campo      | Detalle |
 |------------|---------|
-| **Prioridad** | P1 Crítico |
+| **Prioridad** | P2 Alto |
 | **Req.**      | RF-011 |
-| **Pre-cond.** | TC-FOCUS-001 ejecutado; sesión activa en Redis |
+| **Pre-cond.** | TC-FOCUS-001 ejecutado; sesión ACTIVE en Redis |
+
+**Datos de entrada**
+```json
+{
+  "taskId": <otro_taskId>
+}
+```
 
 **Resultado esperado**
 ```
@@ -853,29 +1132,31 @@ HTTP 409 Conflict
 
 ---
 
-### TC-FOCUS-003 — Pausar sesión de enfoque
+### TC-FOCUS-004 — Pausar sesión activa
 
 | Campo      | Detalle |
 |------------|---------|
 | **Prioridad** | P2 Alto |
 | **Req.**      | RF-011 |
-| **Pre-cond.** | Sesión en estado RUNNING |
+| **Pre-cond.** | Sesión en estado ACTIVE |
 
-**Endpoint** — `POST /api/v1/focus/{sessionId}/pause`
+**Endpoint** — `POST /api/v1/focus/pause`
 
 **Resultado esperado**
 ```
 HTTP 200 OK
 {
-  "sessionId": "<uuid>",
+  "taskId": <taskId>,
   "status": "PAUSED",
-  "elapsedSeconds": <number>
+  "startTime": "<ISO-8601>",
+  "elapsedSeconds": <number>,
+  "totalPausedSeconds": <number>
 }
 ```
 
 ---
 
-### TC-FOCUS-004 — Reanudar sesión pausada
+### TC-FOCUS-005 — Pausar sesión ya pausada → 409
 
 | Campo      | Detalle |
 |------------|---------|
@@ -883,64 +1164,91 @@ HTTP 200 OK
 | **Req.**      | RF-011 |
 | **Pre-cond.** | Sesión en estado PAUSED |
 
-**Endpoint** — `POST /api/v1/focus/{sessionId}/resume`
+**Endpoint** — `POST /api/v1/focus/pause`
 
 **Resultado esperado**
 ```
-HTTP 200 OK
+HTTP 409 Conflict
 {
-  "sessionId": "<uuid>",
-  "status": "RUNNING"
+  "status": 409,
+  "detail": "La sesión ya está pausada."
 }
 ```
 
 ---
 
-### TC-FOCUS-005 — Detener sesión y registrar log
+### TC-FOCUS-006 — Reanudar sesión pausada
 
 | Campo      | Detalle |
 |------------|---------|
-| **Prioridad** | P1 Crítico |
+| **Prioridad** | P2 Alto |
+| **Req.**      | RF-011 |
+| **Pre-cond.** | Sesión en estado PAUSED |
+
+**Endpoint** — `POST /api/v1/focus/resume`
+
+**Resultado esperado**
+```
+HTTP 200 OK
+{
+  "taskId": <taskId>,
+  "status": "ACTIVE",
+  "startTime": "<ISO-8601>",
+  "elapsedSeconds": <number>,
+  "totalPausedSeconds": <number>
+}
+```
+
+---
+
+### TC-FOCUS-007 — Stop con esfuerzo válido — verifica task_log en BD
+
+| Campo      | Detalle |
+|------------|---------|
+| **Prioridad** | P2 Alto |
 | **Req.**      | RF-011, RF-012 |
-| **Pre-cond.** | Sesión activa (RUNNING o PAUSED) con > 60 segundos acumulados |
+| **Pre-cond.** | Sesión ACTIVE o PAUSED |
+
+**Endpoint** — `POST /api/v1/focus/stop`
 
 **Datos de entrada**
 ```json
 {
-  "happinessScore": 4
+  "cognitiveLoad": 3,
+  "happinessScore": 4,
+  "interruptionNote": "Llamada inesperada a los 20 minutos"
 }
 ```
-
-**Endpoint** — `POST /api/v1/focus/{sessionId}/stop`
 
 **Resultado esperado**
 ```
 HTTP 200 OK
 {
-  "sessionId": "<uuid>",
-  "status": "STOPPED",
-  "durationSeconds": <number>,
-  "happinessScore": 4,
-  "taskLogId": <number>
+  "taskId": <taskId>,
+  "status": "COMPLETED",
+  "startTime": "<ISO-8601>",
+  "elapsedSeconds": <number>,
+  "totalPausedSeconds": <number>
 }
 ```
 
-**Verificación adicional** — Consultar `GET /api/v1/analytics/flow-index` y confirmar que el nuevo log contribuye al cálculo.
+**Verificación adicional** — Consultar `GET /api/v1/analytics/flow-index` y confirmar que el nuevo `task_log` contribuye al cálculo.
 
 ---
 
-### TC-FOCUS-006 — Detener sesión con happinessScore inválido
+### TC-FOCUS-008 — Stop con cognitiveLoad fuera de rango → 400
 
 | Campo      | Detalle |
 |------------|---------|
-| **Prioridad** | P3 Medio |
+| **Prioridad** | P2 Alto |
 | **Req.**      | RF-012 |
-| **Pre-cond.** | Sesión activa |
+| **Pre-cond.** | Sesión ACTIVE |
 
 **Datos de entrada**
 ```json
 {
-  "happinessScore": 6
+  "cognitiveLoad": 10,
+  "happinessScore": 3
 }
 ```
 
@@ -949,217 +1257,211 @@ HTTP 200 OK
 HTTP 400 Bad Request
 {
   "status": 400,
-  "detail": "happinessScore: must be between 1 and 5"
+  "detail": "cognitiveLoad: must be less than or equal to 5"
 }
 ```
 
 ---
 
-### TC-FOCUS-007 — Obtener estado de sesión activa
+### TC-FOCUS-009 — Tarea pasa a IN_PROGRESS tras stop
 
 | Campo      | Detalle |
 |------------|---------|
 | **Prioridad** | P2 Alto |
 | **Req.**      | RF-011 |
-| **Pre-cond.** | Sesión activa en Redis |
+| **Pre-cond.** | TC-FOCUS-007 ejecutado |
 
-**Endpoint** — `GET /api/v1/focus/active`
+**Pasos**
+1. `GET /api/v1/tasks/{taskId}` con el `taskId` de la sesión detenida
 
 **Resultado esperado**
 ```
 HTTP 200 OK
 {
-  "sessionId": "<uuid>",
-  "taskId": <number>,
-  "status": "RUNNING",
-  "elapsedSeconds": <number>
+  "taskId": <taskId>,
+  "status": "IN_PROGRESS"
 }
 ```
 
+La sesión de focus transiciona automáticamente la tarea de PENDING → IN_PROGRESS al iniciar. Tras el stop, la tarea permanece en IN_PROGRESS hasta que se complete explícitamente con `PATCH /tasks/{id}/status`.
+
 ---
 
-### TC-FOCUS-008 — Obtener estado sin sesión activa
+### TC-FOCUS-010 — Consultar sesión sin sesión activa → 404
 
 | Campo      | Detalle |
 |------------|---------|
-| **Prioridad** | P3 Medio |
+| **Prioridad** | P2 Alto |
 | **Req.**      | RF-011 |
-| **Pre-cond.** | No existe sesión activa en Redis para el usuario |
+| **Pre-cond.** | No existe sesión activa en Redis para el usuario autenticado |
+
+**Endpoint** — `GET /api/v1/focus/session`
 
 **Resultado esperado**
 ```
-HTTP 204 No Content
-```
-
----
-
-### TC-FOCUS-009 — Smart-Nudge: notificación a los 10 minutos
-
-| Campo      | Detalle |
-|------------|---------|
-| **Prioridad** | P2 Alto |
-| **Req.**      | RF-013 |
-| **Pre-cond.** | Sesión activa; transcurridos ≥ 10 minutos (600 segundos) |
-| **Nota**      | Este caso se verifica mediante WebSocket (STOMP) o revisando logs del servidor |
-
-**Pasos**
-1. Conectar cliente WebSocket a `ws://localhost:8080/ws` con `Authorization: Bearer <token>`
-2. Suscribirse a `/user/queue/focus-nudge`
-3. Iniciar sesión (TC-FOCUS-001)
-4. Esperar 10 minutos o manipular `startedAt` en Redis para simular el tiempo
-5. Esperar mensaje entrante en WebSocket
-
-**Resultado esperado**
-```json
+HTTP 404 Not Found
 {
-  "type": "NUDGE",
-  "message": "¿Sigues enfocado? Han pasado 10 minutos.",
-  "sessionId": "<uuid>"
+  "status": 404,
+  "detail": "No hay sesión de enfoque activa."
 }
 ```
-
----
-
-### TC-FOCUS-010 — Auto-pausa a los 12 minutos sin respuesta
-
-| Campo      | Detalle |
-|------------|---------|
-| **Prioridad** | P2 Alto |
-| **Req.**      | RF-013 |
-| **Pre-cond.** | NUDGE enviado (TC-FOCUS-009); sin respuesta durante 2 minutos adicionales |
-
-**Resultado esperado**
-```json
-{
-  "type": "AUTO_PAUSE",
-  "message": "Sesión pausada automáticamente por inactividad.",
-  "sessionId": "<uuid>"
-}
-```
-
-Y en Redis: `status = PAUSED`.
 
 ---
 
 ## 6. Módulo GAMIFICATION
 
-### TC-GAMIF-001 — XP otorgado al completar tarea normal
-
-| Campo      | Detalle |
-|------------|---------|
-| **Prioridad** | P1 Crítico |
-| **Req.**      | RF-014 |
-| **Pre-cond.** | Tarea NORMAL completada (no NN, sin happiness boost); usuario con XP conocido |
-
-**Pasos**
-1. Anotar XP actual: `GET /api/v1/gamification/profile`
-2. Completar tarea: `PATCH /api/v1/tasks/{taskId}/status` con `{"status": "COMPLETED"}`
-3. Consultar perfil: `GET /api/v1/gamification/profile`
-
-**Resultado esperado**
-```
-XP final = XP inicial + 10 (base)
-```
-
----
-
-### TC-GAMIF-002 — XP con multiplicador Non-Negotiable (×2.0)
-
-| Campo      | Detalle |
-|------------|---------|
-| **Prioridad** | P1 Crítico |
-| **Req.**      | RF-014 |
-| **Pre-cond.** | Tarea con `isNonNegotiable=true` en IN_PROGRESS |
-
-**Resultado esperado**
-```
-XP final = XP inicial + 20 (10 × 2.0)
-```
-
----
-
-### TC-GAMIF-003 — XP con multiplicador Happiness Score 5 (×1.2)
+### TC-GAMIF-001 — Summary con usuario nuevo (nivel 1, XP 0, streak 0)
 
 | Campo      | Detalle |
 |------------|---------|
 | **Prioridad** | P2 Alto |
 | **Req.**      | RF-014 |
-| **Pre-cond.** | Tarea completada con sesión de enfoque que registró `happinessScore=5` |
+| **Pre-cond.** | Usuario recién registrado sin tareas completadas |
 
-**Nota de implementación** — El multiplicador happiness se aplica en `GamificationService` basándose en el `categoryId` de la tarea o en el último `happinessScore` del `TaskLog` asociado. Verificar la lógica actual en `GamificationService.onTaskCompleted()`.
-
-**Resultado esperado**
-```
-XP final = XP inicial + 12 (10 × 1.2)
-```
-
----
-
-### TC-GAMIF-004 — Progresión de nivel (level-up)
-
-| Campo      | Detalle |
-|------------|---------|
-| **Prioridad** | P2 Alto |
-| **Req.**      | RF-015 |
-| **Pre-cond.** | Usuario con XP = `(threshold_nivel_siguiente - base_points)` |
-
-**Pasos**
-1. Llevar XP al umbral de nivel (completando tareas hasta alcanzar el límite)
-2. Completar una tarea más
-3. `GET /api/v1/gamification/profile`
+**Endpoint** — `GET /api/v1/gamification/summary`
 
 **Resultado esperado**
 ```
 HTTP 200 OK
 {
-  "level": <nivel + 1>,
-  "xp": <nuevo XP>,
-  "xpForNextLevel": <nuevo umbral>
+  "level": 1,
+  "levelLabel": "Novato",
+  "experiencePoints": 0,
+  "xpForNextLevel": <threshold_nivel_2>,
+  "xpProgress": 0,
+  "streakCount": 0,
+  "recentEvents": []
 }
 ```
 
 ---
 
-### TC-GAMIF-005 — Incremento de racha diaria
+### TC-GAMIF-002 — XP correcto tras completar tarea normal (+10)
+
+| Campo      | Detalle |
+|------------|---------|
+| **Prioridad** | P2 Alto |
+| **Req.**      | RF-014 |
+| **Pre-cond.** | Tarea NORMAL completada (no NN); XP inicial conocido |
+
+**Pasos**
+1. Anotar `experiencePoints` actual: `GET /api/v1/gamification/summary`
+2. Completar tarea: `PATCH /api/v1/tasks/{taskId}/status` con `{"status": "COMPLETED"}`
+3. Consultar: `GET /api/v1/gamification/summary`
+
+**Resultado esperado**
+```
+HTTP 200 OK
+{
+  "experiencePoints": <XP_inicial + 10>,
+  "recentEvents": [
+    { "eventType": "TASK_COMPLETED", "pointsEarned": 10, "createdAt": "<ISO-8601>" }
+  ]
+}
+```
+
+---
+
+### TC-GAMIF-003 — XP con multiplicador No Negociable (+20)
+
+| Campo      | Detalle |
+|------------|---------|
+| **Prioridad** | P2 Alto |
+| **Req.**      | RF-014 |
+| **Pre-cond.** | Tarea con `isNonNegotiable=true` en IN_PROGRESS |
+
+**Pasos**
+1. Anotar `experiencePoints` actual
+2. Completar tarea NN: `PATCH /api/v1/tasks/{taskId}/status` con `{"status": "COMPLETED"}`
+3. `GET /api/v1/gamification/summary`
+
+**Resultado esperado**
+```
+HTTP 200 OK
+{
+  "experiencePoints": <XP_inicial + 20>,
+  "recentEvents": [
+    { "eventType": "TASK_COMPLETED", "pointsEarned": 20, "createdAt": "<ISO-8601>" }
+  ]
+}
+```
+
+**Fórmula** — `10 puntos base × 2.0 multiplicador NN`.
+
+---
+
+### TC-GAMIF-004 — Streak incrementa al completar tarea
 
 | Campo      | Detalle |
 |------------|---------|
 | **Prioridad** | P2 Alto |
 | **Req.**      | RF-016 |
-| **Pre-cond.** | Al menos una tarea completada ayer; `lastActivityDate = fecha de ayer` |
+| **Pre-cond.** | `lastActivityDate = fecha de ayer`; al menos una tarea completada ayer |
 
 **Pasos**
 1. Completar al menos una tarea hoy
-2. `GET /api/v1/gamification/profile`
+2. `GET /api/v1/gamification/summary`
 
 **Resultado esperado**
 ```
+HTTP 200 OK
 {
-  "streakDays": <racha_ayer + 1>,
-  "lastActivityDate": "<hoy>"
+  "streakCount": <streak_ayer + 1>
 }
 ```
 
 ---
 
-### TC-GAMIF-006 — Reset de racha por inactividad
+### TC-GAMIF-005 — Evento TASK_COMPLETED registrado en gamification_events
 
 | Campo      | Detalle |
 |------------|---------|
 | **Prioridad** | P2 Alto |
-| **Req.**      | RF-016 |
-| **Pre-cond.** | `lastActivityDate` = hace 2+ días (simular con DB update directo) |
+| **Req.**      | RF-014 |
+| **Pre-cond.** | Al menos una tarea completada |
 
 **Pasos**
-1. Actualizar `last_activity_date` en la BD a `hoy - 2 días`
-2. Completar una tarea
-3. `GET /api/v1/gamification/profile`
+1. Completar tarea: `PATCH /api/v1/tasks/{taskId}/status` con `{"status": "COMPLETED"}`
+2. `GET /api/v1/gamification/summary`
 
 **Resultado esperado**
 ```
+HTTP 200 OK
 {
-  "streakDays": 1,
-  "lastActivityDate": "<hoy>"
+  "recentEvents": [
+    {
+      "eventType": "TASK_COMPLETED",
+      "pointsEarned": <number>,
+      "createdAt": "<ISO-8601>"
+    }
+  ]
+}
+```
+
+**Verificación adicional** — Consultar directamente la tabla `gamification_events` en BD y confirmar que existe la fila correspondiente.
+
+---
+
+### TC-GAMIF-006 — Level Up al superar umbral de XP
+
+| Campo      | Detalle |
+|------------|---------|
+| **Prioridad** | P3 Medio |
+| **Req.**      | RF-015 |
+| **Pre-cond.** | `experiencePoints` está justo por debajo del umbral del siguiente nivel |
+
+**Pasos**
+1. Llevar XP al umbral del siguiente nivel completando tareas
+2. Completar una tarea más
+3. `GET /api/v1/gamification/summary`
+
+**Resultado esperado**
+```
+HTTP 200 OK
+{
+  "level": <nivel_anterior + 1>,
+  "levelLabel": "<nuevo label>",
+  "xpProgress": <XP_restante_en_nuevo_nivel>
 }
 ```
 
@@ -1167,13 +1469,91 @@ HTTP 200 OK
 
 ## 7. Módulo ANALYTICS
 
-### TC-ANALY-001 — Obtener Flow Index
+### TC-ANLT-001 — Summary de productividad con datos
 
 | Campo      | Detalle |
 |------------|---------|
-| **Prioridad** | P1 Crítico |
+| **Prioridad** | P3 Medio |
 | **Req.**      | RF-017 |
-| **Pre-cond.** | Al menos un `TaskLog` con `happinessScore` y `durationSeconds > 0` en los últimos 30 días |
+| **Pre-cond.** | Al menos una tarea creada y una completada; al menos un `task_log` |
+
+**Endpoint** — `GET /api/v1/analytics/summary`
+
+**Resultado esperado**
+```
+HTTP 200 OK
+{
+  "totalTasksCreated": <number>,
+  "totalTasksCompleted": <number>,
+  "completionRate": <0.0 - 100.0>,
+  "totalFocusMinutes": <number>,
+  "currentStreak": <number>,
+  "currentLevel": <number>,
+  "experiencePoints": <number>
+}
+```
+
+---
+
+### TC-ANLT-002 — Summary sin datos (usuario nuevo)
+
+| Campo      | Detalle |
+|------------|---------|
+| **Prioridad** | P3 Medio |
+| **Req.**      | RF-017 |
+| **Pre-cond.** | Usuario recién registrado sin tareas ni sesiones |
+
+**Endpoint** — `GET /api/v1/analytics/summary`
+
+**Resultado esperado**
+```
+HTTP 200 OK
+{
+  "totalTasksCreated": 0,
+  "totalTasksCompleted": 0,
+  "completionRate": 0.0,
+  "totalFocusMinutes": 0,
+  "currentStreak": 0,
+  "currentLevel": 1,
+  "experiencePoints": 0
+}
+```
+
+---
+
+### TC-ANLT-003 — Weekly Intention con tareas planificadas
+
+| Campo      | Detalle |
+|------------|---------|
+| **Prioridad** | P3 Medio |
+| **Req.**      | RF-018 |
+| **Pre-cond.** | Semana `2026-03-30` con tareas planificadas y al menos algunas completadas |
+
+**Endpoint** — `GET /api/v1/analytics/weekly?date=2026-03-30`
+
+**Resultado esperado**
+```
+HTTP 200 OK
+{
+  "weekStart": "2026-03-30",
+  "weekEnd": "2026-04-05",
+  "planned": <count_planificadas>,
+  "completed": <count_completadas>,
+  "fulfillmentRate": <0.0 - 100.0>,
+  "totalPlannedMinutes": <suma_estimatedMinutes>,
+  "totalFocusMinutes": <suma_real_task_logs>
+}
+```
+
+---
+
+### TC-ANLT-004 — Flow Index con task_logs existentes
+
+| Campo      | Detalle |
+|------------|---------|
+| **Prioridad** | P3 Medio |
+| **Req.**      | RF-017 |
+| **Pre-cond.** | Al menos un `task_log` con `happiness_score` y `duration_seconds > 0` en los últimos 30 días |
 
 **Endpoint** — `GET /api/v1/analytics/flow-index`
 
@@ -1182,83 +1562,19 @@ HTTP 200 OK
 HTTP 200 OK
 {
   "flowIndex": <decimal entre 0 y 5>,
-  "basedOnLogs": <count>,
-  "periodDays": 30
+  "avgFocusMinutes": <number>,
+  "avgHappinessScore": <decimal entre 1 y 5>,
+  "totalSessionsAnalyzed": <number>
 }
 ```
 
-**Fórmula** — `AVG(durationMinutes × happinessScore)` normalizado.
-
----
-
-### TC-ANALY-002 — Flow Index sin datos históricos
-
-| Campo      | Detalle |
-|------------|---------|
-| **Prioridad** | P3 Medio |
-| **Req.**      | RF-017 |
-| **Pre-cond.** | Usuario sin TaskLogs en los últimos 30 días |
-
-**Resultado esperado**
-```
-HTTP 200 OK
-{
-  "flowIndex": 0.0,
-  "basedOnLogs": 0
-}
-```
-
----
-
-### TC-ANALY-003 — Resumen semanal (Intention vs Reality)
-
-| Campo      | Detalle |
-|------------|---------|
-| **Prioridad** | P1 Crítico |
-| **Req.**      | RF-018 |
-| **Pre-cond.** | Semana con tareas planificadas y al menos algunas completadas |
-
-**Endpoint** — `GET /api/v1/analytics/weekly-summary?week=2026-03-30`
-
-**Resultado esperado**
-```
-HTTP 200 OK
-{
-  "week": "2026-03-30",
-  "planned": <count_planificadas>,
-  "completed": <count_completadas>,
-  "completionRate": <0.0 - 1.0>,
-  "plannedMinutes": <total_min_estimados>,
-  "completedMinutes": <total_min_reales>
-}
-```
-
----
-
-### TC-ANALY-004 — Resumen semanal sin planificación
-
-| Campo      | Detalle |
-|------------|---------|
-| **Prioridad** | P3 Medio |
-| **Req.**      | RF-018 |
-| **Pre-cond.** | Semana sin tareas asignadas con `planningWeek` |
-
-**Resultado esperado**
-```
-HTTP 200 OK
-{
-  "week": "2026-04-06",
-  "planned": 0,
-  "completed": 0,
-  "completionRate": 0.0
-}
-```
+**Fórmula** — `AVG(duration_minutes × happiness_score)` normalizado a escala 0–5.
 
 ---
 
 ## 8. Módulo SECURITY
 
-### TC-SEC-001 — Acceso a endpoint protegido sin token
+### TC-SEC-001 — Acceso a endpoint protegido sin token → 401
 
 | Campo      | Detalle |
 |------------|---------|
@@ -1270,11 +1586,11 @@ HTTP 200 OK
 
 **Resultado esperado** — `HTTP 401 Unauthorized` en todos los casos.
 
-**Cobertura** — Verificar mínimo: `GET /tasks`, `POST /focus/start`, `GET /gamification/profile`, `GET /analytics/flow-index`.
+**Cobertura** — Verificar mínimo: `GET /tasks`, `POST /focus/start`, `GET /gamification/summary`, `GET /analytics/flow-index`.
 
 ---
 
-### TC-SEC-002 — Token JWT con firma alterada
+### TC-SEC-002 — Token JWT con firma alterada → 401
 
 | Campo      | Detalle |
 |------------|---------|
@@ -1284,8 +1600,8 @@ HTTP 200 OK
 
 **Pasos**
 1. Tomar un token válido
-2. Modificar el payload (parte central del JWT) con un `userId` diferente
-3. Enviar request con el token alterado
+2. Modificar el payload (parte central del JWT)
+3. Enviar request con el token alterado a `GET /api/v1/tasks`
 
 **Resultado esperado**
 ```
@@ -1294,7 +1610,7 @@ HTTP 401 Unauthorized
 
 ---
 
-### TC-SEC-003 — Aislamiento de datos entre usuarios
+### TC-SEC-003 — Aislamiento de datos entre usuarios → 404
 
 | Campo      | Detalle |
 |------------|---------|
@@ -1306,7 +1622,7 @@ HTTP 401 Unauthorized
 1. Autenticarse como User-A
 2. Intentar `GET /api/v1/tasks/{taskId_UserB}`
 3. Intentar `DELETE /api/v1/tasks/{taskId_UserB}`
-4. Intentar `GET /api/v1/gamification/profile` (debe devolver datos de User-A, no User-B)
+4. Intentar `GET /api/v1/gamification/summary` (debe devolver datos de User-A)
 
 **Resultado esperado**
 - Pasos 2 y 3: `HTTP 404 Not Found`
@@ -1314,22 +1630,26 @@ HTTP 401 Unauthorized
 
 ---
 
-### TC-SEC-004 — Rate limiting / headers de seguridad (smoke test)
+### TC-SEC-004 — Health check accesible sin token → 200
 
 | Campo      | Detalle |
 |------------|---------|
-| **Prioridad** | P4 Bajo |
+| **Prioridad** | P1 Crítico |
 | **Req.**      | RNF-06 |
 | **Pre-cond.** | Ninguna |
 
 **Pasos**
-1. Enviar 20 requests consecutivos a `POST /api/v1/auth/login` con credenciales incorrectas
-2. Verificar headers de respuesta
+1. `GET /api/v1/health` **sin** header `Authorization`
 
 **Resultado esperado**
-- Respuestas incluyen `X-Content-Type-Options: nosniff`
-- `X-Frame-Options: DENY`
-- No hay `Server: Apache` ni `X-Powered-By`
+```
+HTTP 200 OK
+{
+  "status": "UP"
+}
+```
+
+**Propósito** — Verificar que el endpoint de salud es público y no requiere autenticación (usado por infraestructura de monitoreo).
 
 ---
 
@@ -1340,44 +1660,38 @@ HTTP 401 Unauthorized
 | Campo      | Detalle |
 |------------|---------|
 | **Prioridad** | P1 Crítico |
-| **Req.**      | RF-003, RF-007, RF-011, RF-014, RF-016 |
-| **Pre-cond.** | Usuario registrado y autenticado |
+| **Req.**      | RF-003, RF-009, RF-011, RF-014, RF-016 |
+| **Pre-cond.** | Usuario registrado y autenticado (`accessToken` válido) |
 
 **Pasos**
 
 | # | Acción | Endpoint | Esperado |
 |---|--------|----------|----------|
-| 1 | Registrar usuario | `POST /auth/register` | 201, token |
-| 2 | Captura rápida de tarea | `POST /tasks/quick` | 201, RAW |
-| 3 | Crear tarea completa NN | `POST /tasks` | 201, PENDING |
-| 4 | Smart Pick | `GET /planning/smart-pick` | 200, sugiere tarea NN |
-| 5 | Iniciar sesión de enfoque | `POST /focus/start` | 201, RUNNING |
-| 6 | Detener sesión (happiness=5) | `POST /focus/{id}/stop` | 200, log creado |
-| 7 | Completar tarea NN | `PATCH /tasks/{id}/status` | 200, COMPLETED |
-| 8 | Verificar XP ganado | `GET /gamification/profile` | XP += 20 (NN×2) |
-| 9 | Verificar racha | `GET /gamification/profile` | streakDays >= 1 |
-| 10 | Consultar Flow Index | `GET /analytics/flow-index` | flowIndex > 0 |
+| 1 | Captura rápida de tarea NN | `POST /tasks/quick` | 201, status RAW |
+| 2 | Asignar tarea a semana | `PUT /planning/tasks/{id}/week` `{"weekDate":"2026-03-30"}` | 200, status PENDING, planningWeek asignado |
+| 3 | Transición a IN_PROGRESS | `PATCH /tasks/{id}/status` `{"status":"IN_PROGRESS"}` | 200, IN_PROGRESS |
+| 4 | Completar tarea | `PATCH /tasks/{id}/status` `{"status":"COMPLETED"}` | 200, COMPLETED |
+| 5 | Verificar XP y streak | `GET /gamification/summary` | 200, experiencePoints > 0, streakCount >= 1 |
 
 ---
 
-### TC-E2E-002 — Planificación semanal completa
+### TC-E2E-002 — Flujo Focus Timer completo
 
 | Campo      | Detalle |
 |------------|---------|
 | **Prioridad** | P2 Alto |
-| **Req.**      | RF-009, RF-010, RF-018 |
-| **Pre-cond.** | Usuario autenticado; al menos 5 tareas PENDING |
+| **Req.**      | RF-004, RF-011, RF-012, RF-014 |
+| **Pre-cond.** | Usuario autenticado; ninguna sesión de focus activa |
 
 **Pasos**
 
 | # | Acción | Endpoint | Esperado |
 |---|--------|----------|----------|
-| 1 | Asignar 5 tareas a semana `2026-03-30` | `POST /planning/assign` ×5 | 200 cada una |
-| 2 | Listar tareas de la semana | `GET /planning/week?date=2026-03-30` | 5 tareas, orden NN+priority |
-| 3 | Smart Pick en esa semana | `GET /planning/smart-pick` | Tarea NN sugerida |
-| 4 | Completar 3 de las 5 tareas | `PATCH /tasks/{id}/status` ×3 | 200, COMPLETED |
-| 5 | Resumen semanal | `GET /analytics/weekly-summary?week=2026-03-30` | planned=5, completed=3, rate=0.6 |
-| 6 | Intentar reasignar semana | `POST /planning/assign` (mismo taskId, nueva semana) | 409 Conflict |
+| 1 | Crear tarea completa | `POST /tasks` | 201, status PENDING |
+| 2 | Iniciar sesión de enfoque | `POST /focus/start` `{"taskId": <id>}` | 200, status ACTIVE |
+| 3 | Detener sesión con métricas | `POST /focus/stop` `{"cognitiveLoad":3,"happinessScore":4}` | 200, status COMPLETED |
+| 4 | Verificar tarea en IN_PROGRESS | `GET /tasks/{id}` | 200, status IN_PROGRESS |
+| 5 | Verificar XP ganado | `GET /gamification/summary` | 200, recentEvents incluye TASK_COMPLETED |
 
 ---
 
@@ -1385,15 +1699,15 @@ HTTP 401 Unauthorized
 
 | Módulo         | Total TC | P1 | P2 | P3 | P4 |
 |----------------|----------|----|----|----|----|
-| AUTH           | 8        | 5  | 2  | 0  | 1  |
-| TASKS          | 14       | 8  | 4  | 2  | 0  |
-| PLANNING       | 7        | 4  | 2  | 1  | 0  |
-| FOCUS          | 10       | 3  | 5  | 2  | 0  |
-| GAMIFICATION   | 6        | 2  | 4  | 0  | 0  |
-| ANALYTICS      | 4        | 2  | 0  | 2  | 0  |
-| SECURITY       | 4        | 3  | 0  | 0  | 1  |
+| AUTH           | 11       | 11 | 0  | 0  | 0  |
+| TASKS          | 17       | 14 | 3  | 0  | 0  |
+| PLANNING       | 7        | 0  | 6  | 1  | 0  |
+| FOCUS          | 10       | 0  | 10 | 0  | 0  |
+| GAMIFICATION   | 6        | 0  | 5  | 1  | 0  |
+| ANALYTICS      | 4        | 0  | 0  | 4  | 0  |
+| SECURITY       | 4        | 4  | 0  | 0  | 0  |
 | E2E            | 2        | 1  | 1  | 0  | 0  |
-| **TOTAL**      | **55**   | **28** | **18** | **7** | **2** |
+| **TOTAL**      | **61**   | **30** | **25** | **6** | **0** |
 
 ---
 
@@ -1402,22 +1716,36 @@ HTTP 401 Unauthorized
 ```
 TC-AUTH-001
     └── TC-AUTH-002 (email duplicado)
-    └── TC-AUTH-004 (login exitoso)
-            └── TC-TASKS-001 (Quick-In)
-                    └── TC-TASKS-009 (PENDING → IN_PROGRESS)
-                            └── TC-TASKS-010 (IN_PROGRESS → COMPLETED)
-                                    └── TC-GAMIF-001 (XP otorgado)
-                                    └── TC-GAMIF-005 (racha)
+    └── TC-AUTH-003 (username duplicado)
+    └── TC-AUTH-006 (login exitoso)
+            └── TC-AUTH-009 (refresh token)
+            └── TC-TASK-001 (Quick-In)
+                    └── TC-TASK-009 (RAW → PENDING)
+                    └── TC-PLAN-001 (asignar semana)
+                            └── TC-PLAN-002 (inmutabilidad)
+                            └── TC-PLAN-003 (RAW→PENDING automático)
+                            └── TC-PLAN-005 (contenedor semanal)
+                    └── TC-E2E-001 (flujo productividad)
+            └── TC-TASK-004 (crear tarea completa)
+                    └── TC-TASK-010 (PENDING → IN_PROGRESS)
+                            └── TC-TASK-011 (IN_PROGRESS → COMPLETED)
+                                    └── TC-GAMIF-002 (XP otorgado)
+                                    └── TC-GAMIF-004 (streak)
+                                    └── TC-GAMIF-005 (evento BD)
             └── TC-FOCUS-001 (iniciar sesión)
-                    └── TC-FOCUS-002 (sesión duplicada)
-                    └── TC-FOCUS-005 (stop + log)
-                            └── TC-ANALY-001 (flow index)
-TC-PLAN-001
-    └── TC-PLAN-002 (inmutabilidad)
-    └── TC-PLAN-003 (listar semana)
-    └── TC-E2E-002 (planificación completa)
+                    └── TC-FOCUS-003 (sesión duplicada)
+                    └── TC-FOCUS-004 (pausar)
+                            └── TC-FOCUS-005 (pausar ya pausada)
+                            └── TC-FOCUS-006 (reanudar)
+                    └── TC-FOCUS-007 (stop válido)
+                            └── TC-FOCUS-009 (tarea → IN_PROGRESS)
+                            └── TC-ANLT-004 (flow index)
+                    └── TC-E2E-002 (flujo focus)
+TC-AUTH-010 (token expirado) — independiente
+TC-AUTH-011 (sin token)      — independiente
+TC-SEC-004  (health check)   — independiente
 ```
 
 ---
 
-*Documento generado en el contexto del proyecto MindFlow v1.2. Para trazabilidad de requisitos ver QC-003.*
+*Documento v1.1 — Actualizado para alinear con QC-001 Plan de Pruebas v1.0 y la implementación real de MindFlow API v1.0. Para trazabilidad de requisitos ver QC-003.*
