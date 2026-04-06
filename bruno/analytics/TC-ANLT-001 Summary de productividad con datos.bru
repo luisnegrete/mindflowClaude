@@ -1,0 +1,35 @@
+meta {
+  name: TC-ANLT-001 Summary de productividad con datos
+  type: http
+  seq: 1
+}
+
+get {
+  url: {{baseUrl}}/api/v1/analytics/summary
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{accessToken}}
+}
+
+assert {
+  res.status: eq 200
+  res.body.totalTasksCreated: isDefined
+  res.body.totalTasksCompleted: isDefined
+  res.body.completionRate: isDefined
+  res.body.totalFocusMinutes: isDefined
+  res.body.currentStreak: isDefined
+  res.body.currentLevel: isDefined
+  res.body.experiencePoints: isDefined
+}
+
+tests {
+  test("totalTasksCreated >= totalTasksCompleted", function() {
+    expect(res.body.totalTasksCreated).to.be.gte(res.body.totalTasksCompleted);
+  });
+  test("completionRate entre 0 y 100", function() {
+    expect(res.body.completionRate).to.be.gte(0).and.lte(100);
+  });
+}

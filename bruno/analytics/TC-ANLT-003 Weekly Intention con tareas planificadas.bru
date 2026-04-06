@@ -1,0 +1,35 @@
+meta {
+  name: TC-ANLT-003 Weekly Intention con tareas planificadas
+  type: http
+  seq: 3
+}
+
+get {
+  url: {{baseUrl}}/api/v1/analytics/weekly?date={{planningWeek}}
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{accessToken}}
+}
+
+assert {
+  res.status: eq 200
+  res.body.weekStart: isDefined
+  res.body.weekEnd: isDefined
+  res.body.planned: isDefined
+  res.body.completed: isDefined
+  res.body.fulfillmentRate: isDefined
+  res.body.totalPlannedMinutes: isDefined
+  res.body.totalFocusMinutes: isDefined
+}
+
+tests {
+  test("planned >= completed", function() {
+    expect(res.body.planned).to.be.gte(res.body.completed);
+  });
+  test("fulfillmentRate >= 0", function() {
+    expect(res.body.fulfillmentRate).to.be.gte(0);
+  });
+}
