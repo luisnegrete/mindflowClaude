@@ -1,5 +1,5 @@
 meta {
-  name: TC-SEC-001 Endpoints protegidos sin token (401)
+  name: TC-SEC-001 Request a endpoint protegido sin token → 401
   type: http
   seq: 1
 }
@@ -12,4 +12,5 @@ get {
 
 assert {
   res.status: eq 401
+  res.body.status: eq 401
 }

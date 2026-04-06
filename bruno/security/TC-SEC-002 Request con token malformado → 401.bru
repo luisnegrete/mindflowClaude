@@ -1,7 +1,7 @@
 meta {
-  name: TC-SEC-002 Token JWT con firma alterada (401)
+  name: TC-SEC-002 Request con token malformado → 401
   type: http
-  seq: 4
+  seq: 2
 }
 
 get {
@@ -16,4 +16,5 @@ auth:bearer {
 
 assert {
   res.status: eq 401
+  res.body.status: eq 401
 }
