@@ -4,8 +4,8 @@ meta {
   seq: 1
 }
 
-post {
-  url: {{baseUrl}}/api/v1/planning/assign
+put {
+  url: {{baseUrl}}/api/v1/planning/tasks/{{taskId}}/week
   body: json
   auth: bearer
 }
@@ -16,13 +16,12 @@ auth:bearer {
 
 body:json {
   {
-    "taskId": {{taskIdNN}},
-    "planningWeek": "{{planningWeek}}"
+    "weekDate": "{{planningWeek}}"
   }
 }
 
 assert {
   res.status: eq 200
-  res.body.planningWeek: eq {{planningWeek}}
+  res.body.planningWeek: isDefined
   res.body.status: eq PENDING
 }

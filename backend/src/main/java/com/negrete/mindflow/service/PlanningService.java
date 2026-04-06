@@ -57,10 +57,12 @@ public class PlanningService {
 
         LocalDate monday = toMonday(request.weekDate());
 
-        // planning_week solo se asigna la primera vez
-        if (task.getPlanningWeek() == null) {
-            task.setPlanningWeek(monday);
+        // planning_week es inmutable: solo se asigna la primera vez
+        if (task.getPlanningWeek() != null) {
+            throw new IllegalStateException(
+                    "La tarea ya fue asignada a la semana del " + task.getPlanningWeek() + " y no puede reasignarse.");
         }
+        task.setPlanningWeek(monday);
 
         // targetDate sí puede actualizarse
         if (request.targetDate() != null) {

@@ -97,3 +97,8 @@ logging:
     org.springframework.security: INFO
     # Flyway en INFO para confirmar qué migraciones corren
     org.flywaydb: INFO
+
+info:
+  app:
+    title: MindFlow API
+    version: 1.2.0
