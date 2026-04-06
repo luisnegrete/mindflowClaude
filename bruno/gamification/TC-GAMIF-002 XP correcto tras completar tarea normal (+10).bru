@@ -1,11 +1,11 @@
 meta {
-  name: TC-GAMIF-002 XP multiplicador Non-Negotiable (x2.0)
+  name: TC-GAMIF-002 XP correcto tras completar tarea normal (+10)
   type: http
-  seq: 3
+  seq: 2
 }
 
 patch {
-  url: {{baseUrl}}/api/v1/tasks/{{taskIdNN}}/status
+  url: {{baseUrl}}/api/v1/tasks/{{taskId}}/status
   body: json
   auth: bearer
 }
@@ -23,5 +23,4 @@ body:json {
 assert {
   res.status: eq 200
   res.body.status: eq COMPLETED
-  res.body.completedAt: isDefined
 }

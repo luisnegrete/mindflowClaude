@@ -1,0 +1,30 @@
+meta {
+  name: TC-GAMIF-001 Summary con usuario nuevo (nivel 1, XP 0, streak 0)
+  type: http
+  seq: 1
+}
+
+get {
+  url: {{baseUrl}}/api/v1/gamification/summary
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{accessToken}}
+}
+
+assert {
+  res.status: eq 200
+  res.body.level: isDefined
+  res.body.levelLabel: isDefined
+  res.body.experiencePoints: isDefined
+  res.body.xpForNextLevel: isDefined
+  res.body.streakCount: isDefined
+  res.body.recentEvents: isDefined
+}
+
+script:post-response {
+  bru.setEnvVar("xpBefore", String(res.body.experiencePoints));
+  bru.setEnvVar("streakBefore", String(res.body.streakCount));
+}

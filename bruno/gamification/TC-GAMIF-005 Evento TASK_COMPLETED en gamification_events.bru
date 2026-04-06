@@ -1,0 +1,30 @@
+meta {
+  name: TC-GAMIF-005 Evento TASK_COMPLETED en gamification_events
+  type: http
+  seq: 5
+}
+
+get {
+  url: {{baseUrl}}/api/v1/gamification/summary
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{accessToken}}
+}
+
+assert {
+  res.status: eq 200
+  res.body.recentEvents: isDefined
+}
+
+tests {
+  test("recentEvents contiene evento TASK_COMPLETED", function() {
+    const events = res.body.recentEvents;
+    expect(events).to.be.an("array");
+    expect(events.length).to.be.gte(1);
+    const hasCompleted = events.some(e => e.eventType === "TASK_COMPLETED");
+    expect(hasCompleted).to.be.true;
+  });
+}
