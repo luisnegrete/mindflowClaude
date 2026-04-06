@@ -1,11 +1,11 @@
 meta {
-  name: TC-FOCUS-006 happinessScore inválido (400)
+  name: TC-FOCUS-008 Stop con cognitiveLoad inválido → 400
   type: http
-  seq: 6
+  seq: 8
 }
 
 post {
-  url: {{baseUrl}}/api/v1/focus/{{sessionId}}/stop
+  url: {{baseUrl}}/api/v1/focus/stop
   body: json
   auth: bearer
 }
@@ -16,7 +16,8 @@ auth:bearer {
 
 body:json {
   {
-    "happinessScore": 6
+    "cognitiveLoad": 10,
+    "happinessScore": 3
   }
 }
 

@@ -1,11 +1,11 @@
 meta {
-  name: TC-FOCUS-003 Pausar sesión
+  name: TC-FOCUS-004 Pausar sesión activa → 200
   type: http
-  seq: 3
+  seq: 4
 }
 
 post {
-  url: {{baseUrl}}/api/v1/focus/{{sessionId}}/pause
+  url: {{baseUrl}}/api/v1/focus/pause
   body: none
   auth: bearer
 }
@@ -16,7 +16,6 @@ auth:bearer {
 
 assert {
   res.status: eq 200
-  res.body.sessionId: isDefined
   res.body.status: eq PAUSED
   res.body.elapsedSeconds: isDefined
 }

@@ -1,0 +1,20 @@
+meta {
+  name: TC-FOCUS-009 Tarea pasa a IN_PROGRESS tras stop
+  type: http
+  seq: 9
+}
+
+get {
+  url: {{baseUrl}}/api/v1/tasks/{{taskId}}
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{accessToken}}
+}
+
+assert {
+  res.status: eq 200
+  res.body.status: eq IN_PROGRESS
+}

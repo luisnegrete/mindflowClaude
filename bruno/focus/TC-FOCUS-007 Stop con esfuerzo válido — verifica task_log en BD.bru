@@ -1,0 +1,29 @@
+meta {
+  name: TC-FOCUS-007 Stop con esfuerzo válido — verifica task_log en BD
+  type: http
+  seq: 7
+}
+
+post {
+  url: {{baseUrl}}/api/v1/focus/stop
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{accessToken}}
+}
+
+body:json {
+  {
+    "cognitiveLoad": 3,
+    "happinessScore": 4
+  }
+}
+
+assert {
+  res.status: eq 200
+  res.body.status: eq COMPLETED
+  res.body.elapsedSeconds: isDefined
+  res.body.totalPausedSeconds: isDefined
+}

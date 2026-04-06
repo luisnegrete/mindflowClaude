@@ -1,5 +1,5 @@
 meta {
-  name: TC-FOCUS-002 Sesión duplicada (409)
+  name: TC-FOCUS-002 Iniciar en tarea COMPLETED → 409
   type: http
   seq: 2
 }
@@ -16,7 +16,7 @@ auth:bearer {
 
 body:json {
   {
-    "taskId": {{taskIdNN}}
+    "taskId": {{taskIdCompleted}}
   }
 }
 
