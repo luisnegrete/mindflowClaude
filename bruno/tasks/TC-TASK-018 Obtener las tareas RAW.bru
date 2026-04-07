@@ -1,0 +1,28 @@
+meta {
+  name: TC-TASK-018 Obtener las tareas RAW
+  type: http
+  seq: 18
+}
+
+get {
+  url: {{baseUrl}}/api/v1/tasks?status=RAW
+  body: none
+  auth: bearer
+}
+
+params:query {
+  status: RAW
+}
+
+auth:bearer {
+  token: {{accessToken}}
+}
+
+vars:pre-request {
+  status: RAW
+}
+
+settings {
+  encodeUrl: true
+  timeout: 0
+}

@@ -116,13 +116,12 @@ public class TaskService {
     }
 
     @Transactional(readOnly = true)
-    public List<TaskResponse> listByUser(String email) {
+    public List<TaskResponse> listByUser(String email, TaskStatus status) {
         User user = resolveUser(email);
-        return taskRepository
-                .findByUserUserIdOrderByCreatedAtDesc(user.getUserId())
-                .stream()
-                .map(TaskResponse::from)
-                .toList();
+        List<Task> tasks = status != null
+                ? taskRepository.findByUserUserIdAndStatusOrderByCreatedAtDesc(user.getUserId(), status)
+                : taskRepository.findByUserUserIdOrderByCreatedAtDesc(user.getUserId());
+        return tasks.stream().map(TaskResponse::from).toList();
     }
 
     @Transactional(readOnly = true)

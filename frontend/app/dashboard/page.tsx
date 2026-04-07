@@ -1,6 +1,8 @@
 'use client';
 
 import Header from '@/components/ui/Header';
+import QuickInBar from '@/components/inbox/QuickInBar';
+import InboxList from '@/components/inbox/InboxList';
 import { useAuthStore } from '@/store/authStore';
 
 export default function DashboardPage() {
@@ -10,7 +12,9 @@ export default function DashboardPage() {
   return (
     <div className="min-h-screen flex flex-col">
       <Header />
-      <main className="flex-1 max-w-5xl mx-auto w-full px-4 py-10">
+      <main className="flex-1 max-w-2xl mx-auto w-full px-4 py-10">
+
+        {/* Saludo */}
         <h1 className="text-2xl font-bold mb-1">
           {hasHydrated ? `Hola, ${user?.username} 👋` : 'Cargando…'}
         </h1>
@@ -18,20 +22,22 @@ export default function DashboardPage() {
           {hasHydrated && `Nivel ${user?.level} · ${user?.experiencePoints} XP`}
         </p>
 
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-          <div className="rounded-xl border border-gray-200 dark:border-gray-800 p-5">
-            <p className="text-xs text-gray-400 uppercase tracking-wide mb-1">Quick-In</p>
-            <p className="text-sm text-gray-500">Próximamente — S10</p>
-          </div>
-          <div className="rounded-xl border border-gray-200 dark:border-gray-800 p-5">
-            <p className="text-xs text-gray-400 uppercase tracking-wide mb-1">Semana</p>
-            <p className="text-sm text-gray-500">Próximamente — S11</p>
-          </div>
-          <div className="rounded-xl border border-gray-200 dark:border-gray-800 p-5">
-            <p className="text-xs text-gray-400 uppercase tracking-wide mb-1">Modo Enfoque</p>
-            <p className="text-sm text-gray-500">Próximamente — S12</p>
-          </div>
-        </div>
+        {/* Quick-In */}
+        <section>
+          <h2 className="text-xs font-semibold uppercase tracking-widest text-gray-400 mb-3">
+            Captura rápida
+          </h2>
+          <QuickInBar />
+        </section>
+
+        {/* Inbox */}
+        <section>
+          <h2 className="text-xs font-semibold uppercase tracking-widest text-gray-400 mb-3">
+            Inbox
+          </h2>
+          <InboxList />
+        </section>
+
       </main>
     </div>
   );

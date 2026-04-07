@@ -86,7 +86,7 @@ Este documento establece la trazabilidad bidireccional entre los requisitos del 
 |--------|-------------------------------------------------|------------------------------------------------------------------------------------------------------|----|-----------|
 | RF-001 | Registro de usuario                             | TC-AUTH-001, TC-AUTH-002, TC-AUTH-003, TC-AUTH-004, TC-AUTH-005                                      | 5  | 5         |
 | RF-002 | Login + refresh + JWT                           | TC-AUTH-006, TC-AUTH-007, TC-AUTH-008, TC-AUTH-009, TC-AUTH-010, TC-AUTH-011, TC-SEC-001, TC-SEC-002 | 8  | 8         |
-| RF-003 | Quick-In < 150 ms                               | TC-TASK-001, TC-TASK-002, TC-TASK-003, TC-E2E-001                                                    | 3  | 4         |
+| RF-003 | Quick-In < 150 ms                               | TC-TASK-001, TC-TASK-002, TC-TASK-003, TC-TASK-018, TC-E2E-001                                       | 4  | 5         |
 | RF-004 | Crear tarea completa; límite 3 NN/día           | TC-TASK-004, TC-TASK-013, TC-E2E-002                                                                 | 2  | 3         |
 | RF-005 | Listar y obtener tareas propias                 | TC-TASK-005, TC-TASK-006, TC-TASK-007, TC-TASK-017                                                   | 4  | 4         |
 | RF-006 | Actualizar tarea; inmutabilidad COMPLETED       | TC-TASK-008, TC-TASK-015                                                                             | 0  | 2         |
@@ -160,6 +160,7 @@ Este documento establece la trazabilidad bidireccional entre los requisitos del 
 | TC-TASK-015  | Actualizar tarea COMPLETED → 409          | RF-006                  |
 | TC-TASK-016  | Transición inválida: PENDING → COMPLETED → 409 | RF-007              |
 | TC-TASK-017  | Obtener tarea inexistente → 404           | RF-005                  |
+| TC-TASK-018  | Listar tareas filtradas por estado RAW    | RF-003, RNF-01          |
 
 ### Módulo PLANNING
 
@@ -234,7 +235,7 @@ Este documento establece la trazabilidad bidireccional entre los requisitos del 
 |--------|-------------|--------|------------------------------|
 | RF-001 | 5           | 5      | ✅ Cubierto                  |
 | RF-002 | 8           | 8      | ✅ Cubierto                  |
-| RF-003 | 4           | 3      | ✅ Cubierto                  |
+| RF-003 | 5           | 4      | ✅ Cubierto                  |
 | RF-004 | 3           | 2      | ✅ Cubierto                  |
 | RF-005 | 4           | 4      | ✅ Cubierto                  |
 | RF-006 | 2           | 0      | ⚠️ Solo P2 — ver GAP-001     |
@@ -364,7 +365,7 @@ Esta vista permite verificar qué TCs deben ejecutarse al entregar cada sprint.
 
 | Requisito | TCs de regresión                                                                  |
 |-----------|-----------------------------------------------------------------------------------|
-| RF-003    | TC-TASK-001, TC-TASK-002, TC-TASK-003                                             |
+| RF-003    | TC-TASK-001, TC-TASK-002, TC-TASK-003, TC-TASK-018                                |
 | RF-004    | TC-TASK-004, TC-TASK-013                                                          |
 | RF-005    | TC-TASK-005, TC-TASK-006, TC-TASK-007, TC-TASK-017                                |
 | RF-006    | TC-TASK-008, TC-TASK-015                                                          |

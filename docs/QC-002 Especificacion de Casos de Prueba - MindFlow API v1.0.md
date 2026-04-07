@@ -823,6 +823,36 @@ HTTP 404 Not Found
 
 ---
 
+### TC-TASK-018 — Listar tareas filtradas por estado RAW
+
+| Campo      | Detalle |
+|------------|---------|
+| **Prioridad** | P1 Crítico |
+| **Req.**      | RF-003, RNF-01 |
+| **Pre-cond.** | Usuario autenticado con al menos una tarea en estado RAW |
+
+**Endpoint**
+```
+GET /api/v1/tasks?status=RAW
+Authorization: Bearer <accessToken>
+```
+
+**Resultado esperado**
+```
+HTTP 200 OK
+[
+  {
+    "taskId": <number>,
+    "title": "<string>",
+    "status": "RAW",
+    ...
+  }
+]
+```
+Todos los elementos del array tienen `status = "RAW"`. Si no hay tareas RAW, devuelve `[]`.
+
+---
+
 ## 4. Módulo PLANNING
 
 ### TC-PLAN-001 — Asignar tarea a semana de planificación (primera vez)
@@ -1700,14 +1730,14 @@ HTTP 200 OK
 | Módulo         | Total TC | P1 | P2 | P3 | P4 |
 |----------------|----------|----|----|----|----|
 | AUTH           | 11       | 11 | 0  | 0  | 0  |
-| TASKS          | 17       | 14 | 3  | 0  | 0  |
+| TASKS          | 18       | 15 | 3  | 0  | 0  |
 | PLANNING       | 7        | 0  | 6  | 1  | 0  |
 | FOCUS          | 10       | 0  | 10 | 0  | 0  |
 | GAMIFICATION   | 6        | 0  | 5  | 1  | 0  |
 | ANALYTICS      | 4        | 0  | 0  | 4  | 0  |
 | SECURITY       | 4        | 4  | 0  | 0  | 0  |
 | E2E            | 2        | 1  | 1  | 0  | 0  |
-| **TOTAL**      | **61**   | **30** | **25** | **6** | **0** |
+| **TOTAL**      | **62**   | **31** | **25** | **6** | **0** |
 
 ---
 
