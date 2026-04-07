@@ -18,13 +18,18 @@ apiClient.interceptors.request.use((config) => {
   return config;
 });
 
-// On 401: try refresh, then retry once; on failure clear session
+// Auth endpoints that must never trigger the refresh interceptor
+const AUTH_URLS = ['/auth/login', '/auth/register', '/auth/refresh'];
+
+// On 401: try refresh, then retry once; on failure clear session.
+// Auth endpoints are excluded — their 401s are legitimate credential errors.
 apiClient.interceptors.response.use(
   (response) => response,
   async (error) => {
     const original = error.config;
+    const isAuthEndpoint = AUTH_URLS.some((url) => original.url?.includes(url));
 
-    if (error.response?.status === 401 && !original._retry) {
+    if (error.response?.status === 401 && !original._retry && !isAuthEndpoint) {
       original._retry = true;
       const refreshToken = Cookies.get(REFRESH_TOKEN_KEY);
 
