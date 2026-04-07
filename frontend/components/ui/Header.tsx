@@ -6,7 +6,7 @@ import { useAuthStore } from '@/store/authStore';
 import { useRouter } from 'next/navigation';
 
 export default function Header() {
-  const { user, isAuthenticated, logout } = useAuthStore();
+  const { user, isAuthenticated, _hasHydrated, logout } = useAuthStore();
   const router = useRouter();
 
   function handleLogout() {
@@ -22,7 +22,7 @@ export default function Header() {
         </Link>
 
         <div className="flex items-center gap-3">
-          {isAuthenticated && user && (
+          {_hasHydrated && isAuthenticated && user && (
             <>
               <span className="text-sm text-gray-500 dark:text-gray-400">{user.username}</span>
               <button

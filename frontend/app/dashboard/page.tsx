@@ -5,16 +5,17 @@ import { useAuthStore } from '@/store/authStore';
 
 export default function DashboardPage() {
   const user = useAuthStore((s) => s.user);
+  const hasHydrated = useAuthStore((s) => s._hasHydrated);
 
   return (
     <div className="min-h-screen flex flex-col">
       <Header />
       <main className="flex-1 max-w-5xl mx-auto w-full px-4 py-10">
         <h1 className="text-2xl font-bold mb-1">
-          Hola, {user?.username} 👋
+          {hasHydrated ? `Hola, ${user?.username} 👋` : 'Cargando…'}
         </h1>
         <p className="text-gray-500 dark:text-gray-400 mb-8">
-          Nivel {user?.level} · {user?.experiencePoints} XP
+          {hasHydrated && `Nivel ${user?.level} · ${user?.experiencePoints} XP`}
         </p>
 
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
