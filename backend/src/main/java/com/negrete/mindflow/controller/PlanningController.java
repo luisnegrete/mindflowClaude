@@ -17,6 +17,7 @@ import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.web.bind.annotation.*;
 
 import java.time.LocalDate;
+import java.util.List;
 
 /**
  * Controlador para la planificación de tareas.
@@ -61,6 +62,27 @@ public class PlanningController {
 
         return ResponseEntity.ok(
                 planningService.getWeeklyContainer(principal.getUsername(), date));
+    }
+
+    // Diferir tarea rezagada — crea clon en RAW y marca original como DEFERRED
+    @PostMapping("/tasks/{id}/defer")
+    @Operation(summary = "Diferir tarea rezagada", description = "Marca la tarea original como DEFERRED y crea un clon en estado RAW para retomar en otra semana.")
+    public ResponseEntity<TaskResponse> deferTask(
+            @AuthenticationPrincipal UserDetails principal,
+            @PathVariable Integer id) {
+
+        return ResponseEntity.ok(
+                planningService.deferTask(principal.getUsername(), id));
+    }
+
+    // Tareas rezagadas — PENDING/IN_PROGRESS/PAUSED de semanas anteriores
+    @GetMapping("/overdue")
+    @Operation(summary = "Tareas rezagadas", description = "Devuelve tareas PENDING, IN_PROGRESS o PAUSED cuya semana de planificación ya pasó.")
+    public ResponseEntity<List<TaskResponse>> getOverdueTasks(
+            @AuthenticationPrincipal UserDetails principal) {
+
+        return ResponseEntity.ok(
+                planningService.getOverdueTasks(principal.getUsername()));
     }
 
     // Smart Pick para hoy

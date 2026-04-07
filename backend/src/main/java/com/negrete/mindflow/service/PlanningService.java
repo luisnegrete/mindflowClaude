@@ -111,6 +111,57 @@ public class PlanningService {
                 responses);
     }
 
+    // ── Diferir tarea rezagada ────────────────────────────────
+
+    @Transactional
+    public TaskResponse deferTask(String email, Integer taskId) {
+        User user = resolveUser(email);
+        Task original = resolveTask(taskId, user.getUserId());
+
+        LocalDate currentMonday = LocalDate.now().with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY));
+
+        if (original.getPlanningWeek() == null || !original.getPlanningWeek().isBefore(currentMonday)) {
+            throw new IllegalStateException(
+                    "Solo se pueden diferir tareas de semanas anteriores.");
+        }
+
+        if (original.getStatus() == TaskStatus.COMPLETED || original.getStatus() == TaskStatus.DEFERRED) {
+            throw new IllegalStateException(
+                    "La tarea ya está en estado " + original.getStatus() + " y no puede diferirse.");
+        }
+
+        // Marcar original como DEFERRED
+        original.setStatus(TaskStatus.DEFERRED);
+        taskRepository.save(original);
+
+        // Crear clon con los mismos metadatos, sin semana asignada (vuelve al Inbox)
+        Task clone = Task.builder()
+                .user(user)
+                .title(original.getTitle())
+                .description(original.getDescription())
+                .priority(original.getPriority())
+                .isNonNegotiable(original.getIsNonNegotiable())
+                .estimatedMinutes(original.getEstimatedMinutes())
+                .categoryId(original.getCategoryId())
+                .rawData(original.getRawData())
+                .status(TaskStatus.RAW)
+                .parentTaskId(original.getTaskId())
+                .build();
+
+        if (clone == null) throw new IllegalStateException("Error al construir el clon de la tarea.");
+        return TaskResponse.from(taskRepository.save(clone));
+    }
+
+    // ── Tareas rezagadas ──────────────────────────────────────
+
+    @Transactional(readOnly = true)
+    public List<TaskResponse> getOverdueTasks(String email) {
+        User user = resolveUser(email);
+        LocalDate currentMonday = LocalDate.now().with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY));
+        return taskRepository.findOverdueTasks(user.getUserId(), currentMonday)
+                .stream().map(TaskResponse::from).toList();
+    }
+
     // ── Smart Pick ────────────────────────────────────────────
     // Sugerencias de tareas para el día actual basadas en capacidad disponible.
 

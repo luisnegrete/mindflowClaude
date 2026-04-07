@@ -25,7 +25,7 @@ export interface RefreshRequest {
 }
 
 // Tasks
-export type TaskStatus = 'RAW' | 'PENDING' | 'IN_PROGRESS' | 'PAUSED' | 'COMPLETED';
+export type TaskStatus = 'RAW' | 'PENDING' | 'IN_PROGRESS' | 'PAUSED' | 'COMPLETED' | 'DEFERRED';
 export type Priority = 'LOW' | 'MEDIUM' | 'HIGH';
 
 export interface TaskResponse {
@@ -41,6 +41,7 @@ export interface TaskResponse {
   rawData: Record<string, unknown> | null;
   createdAt: string;
   completedAt: string | null;
+  parentTaskId: number | null;
 }
 
 export interface QuickTaskRequest {
