@@ -34,7 +34,7 @@ apiClient.interceptors.response.use(
             `${process.env.NEXT_PUBLIC_API_URL}/auth/refresh`,
             { refreshToken },
           );
-          Cookies.set(ACCESS_TOKEN_KEY, data.accessToken, { secure: true, sameSite: 'strict' });
+          Cookies.set(ACCESS_TOKEN_KEY, data.accessToken, COOKIE_OPTS);
           original.headers.Authorization = `Bearer ${data.accessToken}`;
           return apiClient(original);
         } catch {
@@ -51,14 +51,19 @@ apiClient.interceptors.response.use(
   },
 );
 
+const COOKIE_OPTS: Cookies.CookieAttributes = {
+  sameSite: 'strict',
+  path: '/',
+};
+
 export function saveSession(accessToken: string, refreshToken: string) {
-  Cookies.set(ACCESS_TOKEN_KEY, accessToken, { secure: true, sameSite: 'strict' });
-  Cookies.set(REFRESH_TOKEN_KEY, refreshToken, { secure: true, sameSite: 'strict' });
+  Cookies.set(ACCESS_TOKEN_KEY, accessToken, COOKIE_OPTS);
+  Cookies.set(REFRESH_TOKEN_KEY, refreshToken, COOKIE_OPTS);
 }
 
 export function clearSession() {
-  Cookies.remove(ACCESS_TOKEN_KEY);
-  Cookies.remove(REFRESH_TOKEN_KEY);
+  Cookies.remove(ACCESS_TOKEN_KEY, COOKIE_OPTS);
+  Cookies.remove(REFRESH_TOKEN_KEY, COOKIE_OPTS);
 }
 
 export function getAccessToken() {
