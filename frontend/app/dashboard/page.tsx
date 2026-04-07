@@ -1,44 +1,87 @@
 'use client';
 
+import { useState } from 'react';
+import {
+  DndContext,
+  DragEndEvent,
+  PointerSensor,
+  TouchSensor,
+  useSensor,
+  useSensors,
+} from '@dnd-kit/core';
 import Header from '@/components/ui/Header';
 import QuickInBar from '@/components/inbox/QuickInBar';
 import InboxList from '@/components/inbox/InboxList';
+import WeeklyContainer from '@/components/weekly/WeeklyContainer';
 import { useAuthStore } from '@/store/authStore';
+import { useAssignToWeek } from '@/hooks/useAssignToWeek';
+import { getMondayOf, toISODate } from '@/lib/dates';
+import { TaskResponse } from '@/lib/types';
 
 export default function DashboardPage() {
   const user = useAuthStore((s) => s.user);
   const hasHydrated = useAuthStore((s) => s._hasHydrated);
+  const { mutate: assignToWeek } = useAssignToWeek();
+
+  const [weekDate, setWeekDate] = useState(() => toISODate(getMondayOf(new Date())));
+
+  const sensors = useSensors(
+    useSensor(PointerSensor, { activationConstraint: { distance: 8 } }),
+    useSensor(TouchSensor, { activationConstraint: { delay: 200, tolerance: 8 } }),
+  );
+
+  function handleDragEnd(event: DragEndEvent) {
+    const { active, over } = event;
+    if (!over) return;
+
+    const fromInbox = active.data.current?.fromInbox as boolean;
+    const task = active.data.current?.task as TaskResponse;
+    const targetDate = over.data.current?.targetDate as string;
+    const targetWeek = over.data.current?.weekDate as string ?? weekDate;
+
+    if (!task?.taskId || !targetDate || !fromInbox) return;
+
+    assignToWeek({ taskId: task.taskId, weekDate: targetWeek, targetDate });
+  }
 
   return (
     <div className="min-h-screen flex flex-col">
       <Header />
-      <main className="flex-1 max-w-2xl mx-auto w-full px-4 py-10">
+      <DndContext sensors={sensors} onDragEnd={handleDragEnd}>
+        <main className="flex-1 max-w-6xl mx-auto w-full px-4 py-8 space-y-8">
 
-        {/* Saludo */}
-        <h1 className="text-2xl font-bold mb-1">
-          {hasHydrated ? `Hola, ${user?.username} 👋` : 'Cargando…'}
-        </h1>
-        <p className="text-gray-500 dark:text-gray-400 mb-8">
-          {hasHydrated && `Nivel ${user?.level} · ${user?.experiencePoints} XP`}
-        </p>
+          {/* Saludo */}
+          <div>
+            <h1 className="text-2xl font-bold mb-1">
+              {hasHydrated ? `Hola, ${user?.username} 👋` : 'Cargando…'}
+            </h1>
+            <p className="text-gray-500 dark:text-gray-400">
+              {hasHydrated && `Nivel ${user?.level} · ${user?.experiencePoints} XP`}
+            </p>
+          </div>
 
-        {/* Quick-In */}
-        <section>
-          <h2 className="text-xs font-semibold uppercase tracking-widest text-gray-400 mb-3">
-            Captura rápida
-          </h2>
-          <QuickInBar />
-        </section>
+          {/* Inbox */}
+          <div>
+            <h2 className="text-xs font-semibold uppercase tracking-widest text-gray-400 mb-3">
+              Captura rápida
+            </h2>
+            <QuickInBar />
 
-        {/* Inbox */}
-        <section>
-          <h2 className="text-xs font-semibold uppercase tracking-widest text-gray-400 mb-3">
-            Inbox
-          </h2>
-          <InboxList />
-        </section>
+            <h2 className="text-xs font-semibold uppercase tracking-widest text-gray-400 mb-3">
+              Inbox
+            </h2>
+            <InboxList />
+          </div>
 
-      </main>
+          {/* Contenedor semanal — ancho completo */}
+          <div>
+            <h2 className="text-xs font-semibold uppercase tracking-widest text-gray-400 mb-3">
+              Semana
+            </h2>
+            <WeeklyContainer weekDate={weekDate} onWeekChange={setWeekDate} />
+          </div>
+        </main>
+      </DndContext>
     </div>
   );
 }

@@ -48,6 +48,21 @@ export interface QuickTaskRequest {
   rawData?: Record<string, unknown>;
 }
 
+// Planning
+export interface WeekAssignRequest {
+  weekDate: string;       // ISO date — lunes de la semana (YYYY-MM-DD)
+  targetDate?: string;    // día específico dentro de la semana (opcional)
+}
+
+export interface WeeklyContainerResponse {
+  weekStart: string;
+  weekEnd: string;
+  totalTasks: number;
+  totalEstimatedMinutes: number;
+  nonNegotiableCount: number;
+  tasks: TaskResponse[];
+}
+
 // API error shape from Spring Boot
 export interface ApiError {
   timestamp: string;
