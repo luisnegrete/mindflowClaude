@@ -84,11 +84,12 @@ public class TaskController {
     }
 
     @GetMapping
-    @Operation(summary = "Listar tareas del usuario")
+    @Operation(summary = "Listar tareas del usuario, opcionalmente filtradas por status")
     public ResponseEntity<List<TaskResponse>> list(
-            @AuthenticationPrincipal UserDetails principal) {
+            @AuthenticationPrincipal UserDetails principal,
+            @RequestParam(required = false) com.negrete.mindflow.entity.TaskStatus status) {
 
-        return ResponseEntity.ok(taskService.listByUser(principal.getUsername()));
+        return ResponseEntity.ok(taskService.listByUser(principal.getUsername(), status));
     }
 
     @GetMapping("/{id}")
