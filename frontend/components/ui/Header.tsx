@@ -1,0 +1,41 @@
+'use client';
+
+import Link from 'next/link';
+import DarkModeToggle from './DarkModeToggle';
+import { useAuthStore } from '@/store/authStore';
+import { useRouter } from 'next/navigation';
+
+export default function Header() {
+  const { user, isAuthenticated, _hasHydrated, logout } = useAuthStore();
+  const router = useRouter();
+
+  function handleLogout() {
+    logout();
+    router.push('/login');
+  }
+
+  return (
+    <header className="border-b border-gray-200 dark:border-gray-800 bg-white dark:bg-gray-950">
+      <div className="max-w-5xl mx-auto px-4 h-14 flex items-center justify-between">
+        <Link href={isAuthenticated ? '/dashboard' : '/login'} className="font-bold text-lg tracking-tight">
+          MindFlow
+        </Link>
+
+        <div className="flex items-center gap-3">
+          {_hasHydrated && isAuthenticated && user && (
+            <>
+              <span className="text-sm text-gray-500 dark:text-gray-400">{user.username}</span>
+              <button
+                onClick={handleLogout}
+                className="text-sm text-red-500 hover:text-red-600 transition-colors"
+              >
+                Salir
+              </button>
+            </>
+          )}
+          <DarkModeToggle />
+        </div>
+      </div>
+    </header>
+  );
+}
