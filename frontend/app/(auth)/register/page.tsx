@@ -7,6 +7,7 @@ import { apiClient } from '@/lib/axios';
 import { useAuthStore } from '@/store/authStore';
 import { AuthResponse, RegisterRequest } from '@/lib/types';
 import { AxiosError } from 'axios';
+import PasswordInput from '@/components/ui/PasswordInput';
 
 export default function RegisterPage() {
   const router = useRouter();
@@ -81,16 +82,14 @@ export default function RegisterPage() {
             <label className="block text-sm font-medium mb-1" htmlFor="password">
               Contraseña
             </label>
-            <input
+            <PasswordInput
               id="password"
               name="password"
-              type="password"
               autoComplete="new-password"
               required
               minLength={8}
               value={form.password}
               onChange={handleChange}
-              className="w-full rounded-lg border border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-900 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
             />
             <p className="mt-1 text-xs text-gray-400">Mínimo 8 caracteres</p>
           </div>
