@@ -30,8 +30,8 @@ export default function RegisterPage() {
       login(data);
       router.push('/dashboard');
     } catch (err) {
-      const axiosErr = err as AxiosError<{ message: string }>;
-      setError(axiosErr.response?.data?.message ?? 'Error al registrarse');
+      const axiosErr = err as AxiosError<{ error?: string; message?: string }>;
+      setError(axiosErr.response?.data?.error ?? axiosErr.response?.data?.message ?? 'Error al registrarse');
     } finally {
       setLoading(false);
     }
@@ -57,7 +57,10 @@ export default function RegisterPage() {
               autoComplete="username"
               required
               value={form.username}
-              onChange={handleChange}
+              onChange={(e) => { e.currentTarget.setCustomValidity(''); handleChange(e); }}
+              onInvalid={(e) => {
+                e.currentTarget.setCustomValidity('El nombre de usuario es requerido');
+              }}
               className="w-full rounded-lg border border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-900 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
             />
           </div>
@@ -73,7 +76,12 @@ export default function RegisterPage() {
               autoComplete="email"
               required
               value={form.email}
-              onChange={handleChange}
+              onChange={(e) => { e.currentTarget.setCustomValidity(''); handleChange(e); }}
+              onInvalid={(e) => {
+                const input = e.currentTarget;
+                if (input.validity.valueMissing) input.setCustomValidity('El correo es requerido');
+                else if (input.validity.typeMismatch) input.setCustomValidity('Ingresa un correo electrónico válido');
+              }}
               className="w-full rounded-lg border border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-900 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
             />
           </div>
@@ -100,8 +108,8 @@ export default function RegisterPage() {
 
           <button
             type="submit"
-            disabled={loading}
-            className="w-full rounded-lg bg-blue-600 hover:bg-blue-700 disabled:opacity-50 text-white font-medium py-2 text-sm transition-colors"
+            disabled={loading || !form.username || !form.email || !form.password}
+            className="w-full rounded-lg bg-blue-600 hover:bg-blue-700 disabled:opacity-50 disabled:cursor-not-allowed text-white font-medium py-2 text-sm transition-colors"
           >
             {loading ? 'Creando cuenta…' : 'Crear cuenta'}
           </button>
