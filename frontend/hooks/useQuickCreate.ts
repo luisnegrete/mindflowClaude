@@ -31,6 +31,7 @@ export function useQuickCreate() {
         rawData: newTask.rawData ?? null,
         createdAt: new Date().toISOString(),
         completedAt: null,
+        parentTaskId: null,
       };
 
       queryClient.setQueryData<TaskResponse[]>(INBOX_QUERY_KEY, (old = []) => [

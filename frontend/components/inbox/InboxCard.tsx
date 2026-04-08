@@ -7,6 +7,7 @@ import { TaskResponse } from '@/lib/types';
 import { useDeleteTask } from '@/hooks/useDeleteTask';
 import { useAssignToWeek } from '@/hooks/useAssignToWeek';
 import { getMondayOf, toISODate, getWeekDays, formatDayLabel, isPast } from '@/lib/dates';
+import TaskEditPanel from './TaskEditPanel';
 
 interface Props {
   task: TaskResponse;
@@ -20,6 +21,7 @@ export default function InboxCard({ task }: Props) {
 
   const [confirming, setConfirming] = useState(false);
   const [planning, setPlanning] = useState(false);
+  const [editing, setEditing] = useState(false);
 
   // Swipe state
   const startX = useRef<number | null>(null);
@@ -120,8 +122,21 @@ export default function InboxCard({ task }: Props) {
 
           {/* Botones de acción — visibles en hover (desktop) */}
           <div className="flex items-center gap-1 ml-3 shrink-0 opacity-0 group-hover:opacity-100 transition-opacity">
+            {/* Editar */}
             <button
-              onClick={(e) => { e.stopPropagation(); setConfirming(false); setPlanning((v) => !v); }}
+              onClick={(e) => { e.stopPropagation(); setConfirming(false); setPlanning(false); setEditing((v) => !v); }}
+              aria-label="Editar tarea"
+              title="Editar"
+              className="text-gray-400 hover:text-blue-500 transition-colors p-1"
+            >
+              <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
+              </svg>
+            </button>
+
+            {/* Planificar */}
+            <button
+              onClick={(e) => { e.stopPropagation(); setConfirming(false); setEditing(false); setPlanning((v) => !v); }}
               disabled={assigning}
               aria-label="Planificar tarea"
               title="Planificar"
@@ -132,6 +147,7 @@ export default function InboxCard({ task }: Props) {
               </svg>
             </button>
 
+            {/* Eliminar */}
             <button
               onClick={(e) => { e.stopPropagation(); requestDelete(); }}
               disabled={deleting}
@@ -145,6 +161,14 @@ export default function InboxCard({ task }: Props) {
           </div>
         </div>
       </div>
+
+      {/* Panel de edición */}
+      {editing && (
+        <TaskEditPanel
+          task={task}
+          onClose={() => setEditing(false)}
+        />
+      )}
 
       {/* Selector de día para planificar */}
       {planning && (
