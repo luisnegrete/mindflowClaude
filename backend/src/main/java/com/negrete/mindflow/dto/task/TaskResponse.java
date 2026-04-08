@@ -34,7 +34,8 @@ public record TaskResponse(
         Integer categoryId,
         Map<String, Object> rawData,
         ZonedDateTime completedAt,
-        ZonedDateTime createdAt) {
+        ZonedDateTime createdAt,
+        Integer parentTaskId) {
     public static TaskResponse from(Task task) {
         return new TaskResponse(
                 task.getTaskId(),
@@ -49,6 +50,7 @@ public record TaskResponse(
                 task.getCategoryId(),
                 task.getRawData(),
                 task.getCompletedAt(),
-                task.getCreatedAt());
+                task.getCreatedAt(),
+                task.getParentTaskId());
     }
 }

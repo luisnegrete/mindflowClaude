@@ -13,6 +13,7 @@ import Header from '@/components/ui/Header';
 import QuickInBar from '@/components/inbox/QuickInBar';
 import InboxList from '@/components/inbox/InboxList';
 import WeeklyContainer from '@/components/weekly/WeeklyContainer';
+import OverdueTasks from '@/components/weekly/OverdueTasks';
 import { useAuthStore } from '@/store/authStore';
 import { useAssignToWeek } from '@/hooks/useAssignToWeek';
 import { getMondayOf, toISODate } from '@/lib/dates';
@@ -59,6 +60,9 @@ export default function DashboardPage() {
               {hasHydrated && `Nivel ${user?.level} · ${user?.experiencePoints} XP`}
             </p>
           </div>
+
+          {/* Tareas rezagadas de semanas anteriores */}
+          <OverdueTasks />
 
           {/* Inbox */}
           <div>

@@ -28,5 +28,6 @@ public enum TaskStatus {
     PENDING,
     IN_PROGRESS,
     PAUSED,
-    COMPLETED
+    COMPLETED,
+    DEFERRED
 }

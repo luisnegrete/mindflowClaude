@@ -87,6 +87,10 @@ public class Task {
     @Column(name = "planning_week")
     private LocalDate planningWeek;
 
+    // FK nullable a sí misma — trazabilidad de clones por diferimiento
+    @Column(name = "parent_task_id")
+    private Integer parentTaskId;
+
     @Column(name = "completed_at")
     private ZonedDateTime completedAt;
 
