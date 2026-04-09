@@ -34,6 +34,7 @@ export function useUpdateTask() {
                 estimatedMinutes: data.estimatedMinutes !== undefined
                   ? (data.estimatedMinutes ?? 0)
                   : t.estimatedMinutes,
+                categoryId: data.categoryId !== undefined ? data.categoryId : t.categoryId,
               }
             : t,
         ),
@@ -51,6 +52,7 @@ export function useUpdateTask() {
 
     onSettled: () => {
       queryClient.invalidateQueries({ queryKey: INBOX_QUERY_KEY });
+      queryClient.invalidateQueries({ queryKey: ['planning', 'week'] });
     },
   });
 }

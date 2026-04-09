@@ -38,6 +38,12 @@ frontend/.env.local
 .DS_Store
 Thumbs.db
 
+# ── DOCS: binarios generados (no fuentes de verdad) ──────────
+# Los PDFs e imágenes se generan/exportan desde los .md fuera del repo
+docs/*.pdf
+docs/*.jpg
+docs/*.png
+
 # ── DOCKER ───────────────────────────────────────────────────
 # Override local de docker-compose (puertos alternativos, etc.)
 docker-compose.override.yml

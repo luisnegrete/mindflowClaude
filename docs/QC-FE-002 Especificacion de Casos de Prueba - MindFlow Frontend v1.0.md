@@ -1,14 +1,14 @@
 # QC-003 — Especificación de Casos de Prueba
-## MindFlow Frontend v1.0
+## MindFlow Frontend v1.1
 
 | Campo        | Valor                                          |
 |-------------|------------------------------------------------|
 | Documento   | QC-003                                         |
-| Versión     | 1.0                                            |
-| Fecha       | 2026-04-08                                     |
+| Versión     | 1.1                                            |
+| Fecha       | 2026-04-09                                     |
 | Autor       | José Luis Negrete                              |
-| Proyecto    | MindFlow Frontend — S9–S11                     |
-| Referencia  | QC-002 Plan de Pruebas Frontend v1.0           |
+| Proyecto    | MindFlow Frontend — S9–S12                     |
+| Referencia  | QC-002 Plan de Pruebas Frontend v1.1           |
 
 ---
 
@@ -23,8 +23,10 @@
 7. [Módulo DARK MODE — Tema Visual](#7-módulo-dark-mode)
 8. [Módulo RESPONSIVE — Adaptación de Pantalla](#8-módulo-responsive)
 9. [Módulo E2E — Flujos Extremo a Extremo](#9-módulo-e2e)
-10. [Apéndice A — Mapa de casos por módulo](#apéndice-a--mapa-de-casos-por-módulo)
-11. [Apéndice B — Preparación de datos de prueba](#apéndice-b--preparación-de-datos-de-prueba)
+10. [Módulo ENRIQUECIMIENTO — Edición de Tarea (S12)](#10-módulo-enriquecimiento--edición-de-tarea-s12)
+11. [Módulo NN-LIMIT — Límite No Negociables (S12)](#11-módulo-nn-limit--límite-no-negociables-s12)
+12. [Apéndice A — Mapa de casos por módulo](#apéndice-a--mapa-de-casos-por-módulo)
+13. [Apéndice B — Preparación de datos de prueba](#apéndice-b--preparación-de-datos-de-prueba)
 
 ---
 
@@ -1469,19 +1471,331 @@ WHERE parent_task_id = <id_original>;
 
 ---
 
+## 10. Módulo ENRIQUECIMIENTO — Edición de Tarea (S12)
+
+### TC-FE-ENRICH-001 — Abrir panel de edición desde Inbox haciendo clic en el título
+
+| Campo      | Detalle |
+|------------|---------|
+| **Prioridad** | P2 Alto |
+| **Req.**      | US-03 |
+| **Pre-cond.** | Sesión activa; al menos una tarea en Inbox |
+
+| # | Acción | Verificación |
+|---|--------|-------------|
+| 1 | Cargar `/dashboard` | Sección Inbox visible con al menos una tarjeta |
+| 2 | Hover sobre una tarjeta de Inbox | Ícono de lapiz NO aparece |
+| 3 | `[CLIC]` en el título de la tarjeta | Se despliega overlay oscuro + panel de edición centrado |
+| 4 | Observar el panel | Muestra: título, descripción, prioridad, estimación, NN toggle, categoría |
+| 5 | `[CLIC]` fuera del panel (en el overlay) | Panel se cierra; tarjeta permanece en Inbox sin cambios |
+
+**Notas:** Técnica Visual. El panel debe aparecer como modal flotante con fondo `bg-black/30`.
+
+---
+
+### TC-FE-ENRICH-002 — Abrir panel de edición desde card de día haciendo clic en el título
+
+| Campo      | Detalle |
+|------------|---------|
+| **Prioridad** | P2 Alto |
+| **Req.**      | US-03 |
+| **Pre-cond.** | Sesión activa; al menos una tarea planificada en la semana actual |
+
+| # | Acción | Verificación |
+|---|--------|-------------|
+| 1 | Cargar `/dashboard` | Contenedor semanal con al menos una columna con tarea |
+| 2 | `[CLIC]` en el título de una tarea dentro de una columna de día | Se despliega overlay oscuro + panel de edición centrado |
+| 3 | Observar el panel | Muestra: título, descripción, prioridad horizontal, estimación, NN toggle, categoría |
+| 4 | `[CLIC]` fuera del panel | Panel se cierra; tarea permanece visible en la columna |
+
+**Notas:** Técnica Visual. El panel debe ser el mismo `TaskEditPanel` usado desde Inbox.
+
+---
+
+### TC-FE-ENRICH-003 — Guardar tarea con todos los campos completos
+
+| Campo      | Detalle |
+|------------|---------|
+| **Prioridad** | P1 Crítico |
+| **Req.**      | US-03 |
+| **Pre-cond.** | Sesión activa; tarea en Inbox sin descripción ni categoría |
+
+| # | Acción | Verificación |
+|---|--------|-------------|
+| 1 | Abrir panel de edición de la tarea | Panel visible |
+| 2 | Modificar el título | Campo título actualizado |
+| 3 | `[ESCRIBE]` una descripción | Campo descripción con texto |
+| 4 | `[CLIC]` en prioridad "Alta" | Botón "Alta" se muestra con fondo rojo sólido + texto blanco |
+| 5 | `[ESCRIBE]` "30" en estimación de minutos | Campo muestra 30 |
+| 6 | Seleccionar una categoría del dropdown | Chip de categoría con color visible en el trigger |
+| 7 | `[CLIC]` en "Guardar" | Panel se cierra; sin modal de advertencia |
+| 8 | Reabrir el panel de la misma tarea | Todos los valores guardados se muestran correctamente |
+| 9 | Verificar DevTools Network | `PUT /api/v1/tasks/{id}` → 200 OK; payload incluye todos los campos |
+
+**Notas:** Técnica DevTools Network + Visual.
+
+---
+
+### TC-FE-ENRICH-004 — Modal de validación al guardar con campos vacíos
+
+| Campo      | Detalle |
+|------------|---------|
+| **Prioridad** | P2 Alto |
+| **Req.**      | US-03 |
+| **Pre-cond.** | Sesión activa; tarea en Inbox solo con título |
+
+| # | Acción | Verificación |
+|---|--------|-------------|
+| 1 | Abrir panel de edición de una tarea sin descripción, prioridad, estimación ni categoría | Panel visible con esos campos vacíos |
+| 2 | `[CLIC]` en "Guardar" | Modal de advertencia aparece sobre el panel con lista de campos faltantes |
+| 3 | Verificar contenido del modal | Menciona los campos: descripción, prioridad, estimación, categoría |
+| 4 | `[CLIC]` en "Regresar" | Modal se cierra; panel permanece abierto para editar |
+| 5 | `[CLIC]` en "Guardar" nuevamente → `[CLIC]` en "Guardar de todas formas" | Panel se cierra; `PUT` enviado sin esos campos |
+
+**Notas:** Técnica Visual + DevTools Network. Verificar que "Guardar de todas formas" envíe el request con los campos nulos.
+
+---
+
+### TC-FE-ENRICH-005 — Selección y cambio de categoría con dropdown coloreado
+
+| Campo      | Detalle |
+|------------|---------|
+| **Prioridad** | P2 Alto |
+| **Req.**      | US-03 |
+| **Pre-cond.** | Sesión activa; `GET /api/v1/categories` devuelve 8 categorías |
+
+| # | Acción | Verificación |
+|---|--------|-------------|
+| 1 | Abrir panel de edición de cualquier tarea | Panel visible |
+| 2 | `[CLIC]` en el trigger del dropdown de categorías | Se despliega lista con 8 opciones; cada una tiene un punto de color y nombre |
+| 3 | `[CLIC]` en una categoría (ej. "Trabajo") | Dropdown se cierra; trigger muestra punto de color + nombre seleccionado |
+| 4 | `[CLIC]` en el trigger nuevamente | Opción previamente seleccionada visible; resto disponibles |
+| 5 | `[CLIC]` en la misma categoría (deseleccionar) | Trigger vuelve a mostrar "Sin categoría" (null) |
+| 6 | `[CLIC]` en "Guardar" → reabrir panel | categoryId refleja el valor null |
+
+**Notas:** Técnica Visual + BD. `SELECT category_id FROM tasks WHERE task_id = X`.
+
+---
+
+### TC-FE-ENRICH-006 — Estado visual claro en selección de prioridad
+
+| Campo      | Detalle |
+|------------|---------|
+| **Prioridad** | P2 Alto |
+| **Req.**      | US-03 |
+| **Pre-cond.** | Panel de edición abierto con prioridad sin seleccionar |
+
+| # | Acción | Verificación |
+|---|--------|-------------|
+| 1 | Observar los 3 botones de prioridad sin selección activa | Todos muestran fondo blanco/gris (sin color sólido) |
+| 2 | `[CLIC]` en "Baja" | Botón "Baja" → fondo azul sólido + texto blanco; otros sin cambio |
+| 3 | `[CLIC]` en "Media" | Botón "Media" → fondo amarillo sólido + texto blanco; "Baja" vuelve a estado neutro |
+| 4 | `[CLIC]` en "Alta" | Botón "Alta" → fondo rojo sólido + texto blanco |
+
+**Notas:** Técnica Visual. Solo un botón debe estar activo a la vez.
+
+---
+
+### TC-FE-ENRICH-007 — Toggle No Negociable activar y desactivar
+
+| Campo      | Detalle |
+|------------|---------|
+| **Prioridad** | P2 Alto |
+| **Req.**      | US-03 |
+| **Pre-cond.** | Panel de edición abierto; tarea con `isNonNegotiable = false`; día con < 3 NN |
+
+| # | Acción | Verificación |
+|---|--------|-------------|
+| 1 | Observar el toggle NN | Apagado (gris); sin mensaje de límite |
+| 2 | `[CLIC]` en el toggle | Toggle se activa (naranja); texto confirma NN activado |
+| 3 | `[CLIC]` en "Guardar" | Panel se cierra |
+| 4 | Reabrir el panel de la misma tarea | Toggle aparece encendido |
+| 5 | `[CLIC]` en el toggle nuevamente | Toggle vuelve a estado apagado |
+| 6 | `[CLIC]` en "Guardar" | Panel se cierra |
+| 7 | Verificar BD | `is_non_negotiable = false` |
+
+**Notas:** Técnica Visual + BD.
+
+---
+
+### TC-FE-ENRICH-008 — Persistencia de valores tras guardar (Inbox)
+
+| Campo      | Detalle |
+|------------|---------|
+| **Prioridad** | P1 Crítico |
+| **Req.**      | US-03 |
+| **Pre-cond.** | Tarea en Inbox; sesión activa |
+
+| # | Acción | Verificación |
+|---|--------|-------------|
+| 1 | Abrir panel → llenar todos los campos → `[CLIC]` "Guardar" | Panel se cierra |
+| 2 | Reabrir el panel de la misma tarea | Todos los valores ingresados persisten |
+| 3 | Recargar la página (`F5`) | Los valores siguen presentes (confirmado por BD o DevTools Network) |
+| 4 | Verificar DevTools Network | Al reabrir: `GET /tasks` devuelve la tarea con los campos actualizados |
+
+**Notas:** Técnica DevTools Network + BD.
+
+---
+
+### TC-FE-ENRICH-009 — Editar tarea planificada sin que desaparezca de la columna
+
+| Campo      | Detalle |
+|------------|---------|
+| **Prioridad** | P1 Crítico |
+| **Req.**      | US-03 |
+| **Pre-cond.** | Al menos una tarea planificada en la semana actual con `targetDate` asignado |
+
+| # | Acción | Verificación |
+|---|--------|-------------|
+| 1 | Abrir panel de edición desde la columna de un día | Panel abierto |
+| 2 | Modificar descripción y estimación | Campos actualizados |
+| 3 | `[CLIC]` en "Guardar" | Panel se cierra |
+| 4 | Observar la columna del día | La tarea **permanece en la misma columna** (no desaparece) |
+| 5 | Verificar DevTools Network | `PUT /api/v1/tasks/{id}` incluye `targetDate` en el payload; 200 OK |
+
+**Notas:** Técnica DevTools Network. Este caso verifica el fix del bug donde `targetDate` se nullificaba al guardar. Verificar que `target_date` en BD no sea null después del PUT.
+
+---
+
+### TC-FE-ENRICH-010 — Cerrar panel con clic en overlay no altera datos
+
+| Campo      | Detalle |
+|------------|---------|
+| **Prioridad** | P3 Medio |
+| **Req.**      | US-03 |
+| **Pre-cond.** | Panel de edición abierto con cambios no guardados |
+
+| # | Acción | Verificación |
+|---|--------|-------------|
+| 1 | Abrir panel y modificar el título | Campo con nuevo texto |
+| 2 | `[CLIC]` en el overlay oscuro (fuera del panel) | Panel se cierra inmediatamente |
+| 3 | Reabrir el panel de la misma tarea | El título sigue siendo el **original** (cambios descartados) |
+
+**Notas:** Técnica Visual. El cierre por overlay descarta cambios sin confirmación.
+
+---
+
+### TC-FE-ENRICH-011 — Categorías cargadas desde el backend (GET /categories)
+
+| Campo      | Detalle |
+|------------|---------|
+| **Prioridad** | P2 Alto |
+| **Req.**      | US-03 |
+| **Pre-cond.** | Sesión activa; backend corriendo |
+
+| # | Acción | Verificación |
+|---|--------|-------------|
+| 1 | Abrir DevTools Network antes de cargar el dashboard | Limpiar log de requests |
+| 2 | Cargar `/dashboard` | — |
+| 3 | Abrir panel de edición de cualquier tarea | — |
+| 4 | `[CLIC]` en el dropdown de categorías | Se muestran exactamente 8 categorías |
+| 5 | Verificar DevTools Network | `GET /api/v1/categories` → 200 OK; se ejecutó una sola vez (staleTime: Infinity) |
+| 6 | Abrir panel de edición de otra tarea → abrir dropdown | No aparece segunda llamada `GET /categories` en Network |
+
+**Notas:** Técnica DevTools Network. Las categorías están en caché permanente.
+
+---
+
+### TC-FE-ENRICH-012 — Estimación de tiempo: solo acepta números positivos
+
+| Campo      | Detalle |
+|------------|---------|
+| **Prioridad** | P2 Alto |
+| **Req.**      | US-03 |
+| **Pre-cond.** | Panel de edición abierto |
+
+| # | Acción | Verificación |
+|---|--------|-------------|
+| 1 | `[ESCRIBE]` "-10" en campo de minutos | Campo acepta/no acepta valor negativo (según implementación) |
+| 2 | `[ESCRIBE]` "0" en campo de minutos | Campo muestra 0; al guardar se envía `estimatedMinutes: 0` |
+| 3 | `[ESCRIBE]` "90" en campo de minutos | Campo muestra 90 |
+| 4 | `[CLIC]` en "Guardar" → reabrir panel | Campo muestra 90 |
+| 5 | Borrar el campo (dejar vacío) → "Guardar" | Modal de campos faltantes menciona estimación |
+
+**Notas:** Técnica Visual + DevTools Network.
+
+---
+
+## 11. Módulo NN-LIMIT — Límite No Negociables (S12)
+
+### TC-FE-NN-001 — Bloqueo al arrastrar tarea NN a día con 3 NN
+
+| Campo      | Detalle |
+|------------|---------|
+| **Prioridad** | P1 Crítico |
+| **Req.**      | US-03 |
+| **Pre-cond.** | Sesión activa; día con exactamente 3 tareas NN planificadas; tarea NN en Inbox |
+
+| # | Acción | Verificación |
+|---|--------|-------------|
+| 1 | Verificar que el día objetivo tiene 3 puntos naranjas en sus cards | 3 tarjetas con indicador NN visible |
+| 2 | Identificar una tarea NN en Inbox (punto naranja en la tarjeta) | Tarea visible con indicador naranja |
+| 3 | `[DRAG]` desde el handle de la tarea NN hacia la columna con 3 NN | Tarjeta semitransparente durante drag |
+| 4 | `[DROP]` sobre la columna | Tarea **no se mueve**; aparece notificación en la parte superior de la pantalla |
+| 5 | Leer el mensaje de la notificación | Indica que el día ya tiene 3 tareas No Negociables y sugiere elegir otro día |
+| 6 | Esperar 4 segundos | La notificación desaparece automáticamente |
+| 7 | Verificar BD | La tarea sigue en Inbox (`planning_week = null`); no se realizó ningún PUT |
+
+**Notas:** Técnica Visual + BD. La notificación es un banner fijo centrado en la parte superior (`fixed top-4 left-1/2`).
+
+---
+
+### TC-FE-NN-002 — Bloqueo al planificar tarea NN desde botón de calendario
+
+| Campo      | Detalle |
+|------------|---------|
+| **Prioridad** | P2 Alto |
+| **Req.**      | US-03 |
+| **Pre-cond.** | Sesión activa; día con 3 tareas NN; tarea NN en Inbox |
+
+| # | Acción | Verificación |
+|---|--------|-------------|
+| 1 | Hacer hover sobre la tarjeta NN en Inbox | Aparecen íconos de acción |
+| 2 | `[CLIC]` en el ícono de calendario (planificar) | Se abre panel flotante con selector de días de la semana |
+| 3 | `[CLIC]` en el día que ya tiene 3 NN | El panel **no se cierra**; aparece banner naranja dentro del panel de días |
+| 4 | Leer el mensaje de error en el panel | Indica el día concreto que ya tiene 3 NN y sugiere elegir otro |
+| 5 | `[CLIC]` en un día diferente (sin 3 NN) | Panel se cierra; tarea se mueve a ese día |
+| 6 | Verificar BD | Tarea tiene `target_date` del día elegido, no del bloqueado |
+
+**Notas:** Técnica Visual. El mensaje de error aparece inline dentro del panel de planificación flotante.
+
+---
+
+### TC-FE-NN-003 — Toggle NN deshabilitado en panel de edición cuando día tiene 3 NN
+
+| Campo      | Detalle |
+|------------|---------|
+| **Prioridad** | P2 Alto |
+| **Req.**      | US-03 |
+| **Pre-cond.** | Tarea planificada en un día con exactamente 3 tareas NN; la tarea a editar NO es NN |
+
+| # | Acción | Verificación |
+|---|--------|-------------|
+| 1 | `[CLIC]` en el título de una tarea NO-NN en un día con 3 NN | Panel de edición se abre |
+| 2 | Observar el toggle de No Negociable | Toggle aparece **deshabilitado** (opacidad reducida, no interactuable) |
+| 3 | Leer el mensaje junto al toggle | Indica "Límite 3 NN alcanzado" o similar |
+| 4 | Intentar `[CLIC]` en el toggle | No ocurre ningún cambio de estado |
+| 5 | Modificar otro campo (ej. descripción) → `[CLIC]` "Guardar" | Tarea se guarda con `isNonNegotiable = false` |
+
+**Notas:** Técnica Visual. `nnLimitReached` prop se calcula en `DayColumn` y se pasa al panel.
+
+---
+
 ## Apéndice A — Mapa de casos por módulo
 
-| Módulo        | Total TC | P1 | P2 | P3 | P4 |
-|---------------|----------|----|----|----|-----|
-| AUTH          | 12       | 7  | 5  | 0  | 0   |
-| QUICK-IN      | 7        | 4  | 3  | 0  | 0   |
-| INBOX         | 18       | 7  | 10 | 1  | 0   |
-| SEMANAL       | 17       | 2  | 10 | 5  | 0   |
-| REZAGADAS     | 10       | 1  | 8  | 1  | 0   |
-| DARK MODE     | 5        | 0  | 0  | 5  | 0   |
-| RESPONSIVE    | 4        | 0  | 0  | 4  | 0   |
-| E2E           | 3        | 1  | 2  | 0  | 0   |
-| **TOTAL**     | **76**   | **22** | **38** | **16** | **0** |
+| Módulo           | Total TC | P1 | P2 | P3 | P4 |
+|------------------|----------|----|----|----|-----|
+| AUTH             | 12       | 7  | 5  | 0  | 0   |
+| QUICK-IN         | 7        | 4  | 3  | 0  | 0   |
+| INBOX            | 18       | 7  | 10 | 1  | 0   |
+| SEMANAL          | 17       | 2  | 10 | 5  | 0   |
+| REZAGADAS        | 10       | 1  | 8  | 1  | 0   |
+| DARK MODE        | 5        | 0  | 0  | 5  | 0   |
+| RESPONSIVE       | 4        | 0  | 0  | 4  | 0   |
+| E2E              | 3        | 1  | 2  | 0  | 0   |
+| ENRIQUECIMIENTO  | 12       | 2  | 9  | 1  | 0   |
+| NN-LIMIT         | 3        | 1  | 2  | 0  | 0   |
+| **TOTAL**        | **91**   | **25** | **49** | **17** | **0** |
 
 ---
 
@@ -1538,6 +1852,6 @@ WHERE user_id = (SELECT user_id FROM users WHERE email = 'qc@mindflow.dev')
 
 ---
 
-*QC-003 Especificación de Casos de Prueba Frontend — MindFlow v1.0*  
-*76 casos cubriendo S9–S11: Auth, Quick-In, Inbox, Semanal, Rezagadas, Dark Mode, Responsive, E2E*  
+*QC-003 Especificación de Casos de Prueba Frontend — MindFlow v1.1*  
+*91 casos cubriendo S9–S12: Auth, Quick-In, Inbox, Semanal, Rezagadas, Dark Mode, Responsive, E2E, Enriquecimiento, NN-Limit*  
 *Documento relacionado: QC-002 Especificación de Casos de Prueba API v1.1*

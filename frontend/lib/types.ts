@@ -55,6 +55,16 @@ export interface TaskUpdateRequest {
   priority?: Priority | null;
   isNonNegotiable?: boolean;
   estimatedMinutes?: number | null;
+  categoryId?: number | null;
+  targetDate?: string | null;
+  rawData?: Record<string, unknown> | null;
+}
+
+// Categories
+export interface CategoryResponse {
+  categoryId: number;
+  name: string;
+  colorCode: string;
 }
 
 // Planning

@@ -1,13 +1,13 @@
 # QC-002 — Plan de Pruebas  
-## MindFlow Frontend v1.0
+## MindFlow Frontend v1.1
 
 **Proyecto:** MindFlow — Sistema de Soporte Cognitivo  
 **Documento:** QC-002 Plan de Pruebas Frontend  
-**Versión:** 1.0  
+**Versión:** 1.1  
 **Autor:** José Luis Negrete  
 **Fecha:** Abril 2026  
 **Estado:** Activo  
-**Sprints cubiertos:** S9 (setup), S10 (Quick-In + Inbox), S11 (Contenedor Semanal + Tareas Rezagadas)
+**Sprints cubiertos:** S9 (setup), S10 (Quick-In + Inbox), S11 (Contenedor Semanal + Tareas Rezagadas), S12 (Enriquecimiento de Tarea)
 
 ---
 
@@ -86,10 +86,11 @@ El backend debe estar en estado PASS según QC-001 v1.3 antes de ejecutar este p
 
 - Flujos de autenticación (login, registro, logout, protección de rutas)
 - Módulo Quick-In (captura rápida con Optimistic UI)
-- Módulo Inbox (listado, drag & drop, swipe, planificación por selector de día, eliminación con confirmación)
-- Módulo Contenedor Semanal (navegación, botón Hoy, 7 columnas, drag desde Inbox)
+- Módulo Inbox (listado, drag & drop, swipe, planificación por selector de día flotante, edición flotante, eliminación con confirmación)
+- Módulo Contenedor Semanal (navegación, botón Hoy, 7 columnas, drag desde Inbox, edición desde card)
 - Módulo Tareas Rezagadas (visualización, acción Retomar, Optimistic UI)
-- Reglas de negocio visuales (bloqueo de días pasados, límite NN visual)
+- Módulo Enriquecimiento de Tarea — S12 (panel flotante: título, descripción, prioridad, categoría, estimados, NN)
+- Reglas de negocio visuales (bloqueo de días pasados, límite NN en drag/selector/edición, punto naranja NN)
 - Dark mode y persistencia de preferencias
 - Comportamiento responsive (mobile y desktop)
 - Manejo de estados de carga, vacío y error
@@ -99,7 +100,7 @@ El backend debe estar en estado PASS según QC-001 v1.3 antes de ejecutar este p
 
 - Pruebas automatizadas E2E con Playwright/Cypress (sprints futuros)
 - Pruebas de rendimiento del frontend (Lighthouse, Core Web Vitals)
-- Módulos futuros: Focus Timer UI (S12), Analytics Dashboard (S13), Gamificación UI (S14)
+- Módulos futuros: Focus Timer UI (S13), Analytics Dashboard (S14), Gamificación UI (S15)
 - Pruebas de compatibilidad cross-browser exhaustiva (se prueba en Chrome/Safari como representativos)
 
 ---
@@ -148,6 +149,8 @@ Verifican el layout y usabilidad en viewport mobile (375px–430px) y desktop (1
 | Reglas de días pasados | P2 | Regla de negocio crítica |
 | Contenedor Semanal (navegación) | P2 | Funcionalidad diferenciadora |
 | Tareas Rezagadas | P2 | US-24, US-25 — continuidad sin culpa |
+| Enriquecimiento de Tarea (S12) | P1 | US-03 — edición de tarea desde Inbox y vista semanal |
+| Límite NN en drag/selector/edición (S12) | P2 | Regla de negocio crítica para planificación sana |
 | Dark Mode | P3 | UX, no bloquea operación |
 | Responsive mobile | P3 | Importante pero no bloquea v1 desktop |
 
@@ -340,7 +343,36 @@ Precondición: existe al menos una tarea rezagada visible en la sección ámbar
 
 ---
 
-### 5.9 Resumen de cobertura
+### 5.9 Módulo ENRIQUECIMIENTO DE TAREA (S12) — 12 casos de prueba
+
+| TC ID | Caso | Prioridad | Tipo |
+|-------|------|-----------|------|
+| TC-FE-ENRICH-001 | Clic en título de tarea en Inbox — abre panel flotante de edición | P1 | Funcional |
+| TC-FE-ENRICH-002 | Clic en título de tarea en card de día — abre panel flotante centrado en pantalla | P1 | Funcional |
+| TC-FE-ENRICH-003 | Panel muestra valores actuales de la tarea al abrirse (título, desc, prioridad, etc.) | P1 | Funcional |
+| TC-FE-ENRICH-004 | Editar título — nuevo título se muestra en la tarjeta tras guardar | P1 | Integración |
+| TC-FE-ENRICH-005 | Seleccionar prioridad — botón activo muestra fondo sólido de color con texto blanco | P2 | Visual |
+| TC-FE-ENRICH-006 | Seleccionar categoría en dropdown — muestra punto de color correcto para la categoría elegida | P2 | Funcional |
+| TC-FE-ENRICH-007 | Toggle No Negociable — al activarlo el punto naranja aparece en la tarjeta | P2 | Visual |
+| TC-FE-ENRICH-008 | Toggle NN deshabilitado cuando el día ya tiene 3 NN (tarea en vista semanal) — muestra "Límite 3 NN alcanzado" | P2 | Regla negocio |
+| TC-FE-ENRICH-009 | Guardar con campos opcionales vacíos — aparece modal de incompletos con lista de campos faltantes | P2 | Validación UI |
+| TC-FE-ENRICH-010 | Modal incompletos → "Guardar de todas formas" — guarda la tarea y cierra el panel | P2 | Flujo |
+| TC-FE-ENRICH-011 | Modal incompletos → "Regresar" — cierra el modal, vuelve al formulario con datos intactos | P2 | Flujo |
+| TC-FE-ENRICH-012 | Guardar tarea planificada — tarea permanece en el mismo día del semanal (targetDate preservado) | P1 | Regla negocio |
+
+---
+
+### 5.10 Módulo NN LIMIT (S12) — 3 casos de prueba adicionales
+
+| TC ID | Caso | Prioridad | Tipo |
+|-------|------|-----------|------|
+| TC-FE-NN-001 | Drag & Drop de tarea NN a día con 3 NN — drop bloqueado, aparece notificación naranja en top-center | P2 | Regla negocio |
+| TC-FE-NN-002 | Notificación naranja se cierra automáticamente a los 4 segundos | P3 | Funcional |
+| TC-FE-NN-003 | Selector de día (botón planificar) en tarea NN — elegir día con 3 NN muestra error inline en el panel | P2 | Regla negocio |
+
+---
+
+### 5.11 Resumen de cobertura
 
 | Módulo | Casos de prueba |
 |--------|----------------|
@@ -349,10 +381,12 @@ Precondición: existe al menos una tarea rezagada visible en la sección ámbar
 | Inbox | 18 |
 | Contenedor Semanal | 17 |
 | Tareas Rezagadas | 10 |
+| Enriquecimiento de Tarea (S12) | 12 |
+| NN Limit (S12) | 3 |
 | Dark Mode | 5 |
 | Responsividad | 4 |
 | End-to-End | 3 |
-| **TOTAL** | **76** |
+| **TOTAL** | **91** |
 
 ---
 

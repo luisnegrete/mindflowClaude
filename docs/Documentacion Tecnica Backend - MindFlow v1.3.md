@@ -1,11 +1,13 @@
-# Documentación Técnica Backend — MindFlow v1.3
+# Documentación Técnica Backend — MindFlow v1.4
 
 **Proyecto:** MindFlow — Sistema de Soporte Cognitivo  
-**Versión:** 1.3  
+**Versión:** 1.4  
 **Autor:** José Luis Negrete  
 **Fecha:** Abril 2026  
 **Stack:** Java 17 · Spring Boot 3.3.5 · PostgreSQL 15 · Redis 7  
 **Migraciones activas:** `V1__initial_schema.sql` (schema completo + triggers) · `V2__seed_categories.sql` (8 categorías sistema) · `V3__overdue_tasks.sql` (campo parent_task_id + estado DEFERRED)
+
+> **Cambios respecto a v1.3:** Agregado módulo de Categorías — entidad `Category`, repositorio `CategoryRepository`, DTO `CategoryResponse`, servicio `CategoryService` y controlador `CategoryController` con endpoint `GET /api/v1/categories`. No se requirió nueva migración Flyway (tabla `categories` ya existía desde V1).
 
 > **Cambios respecto a v1.0:** Agregados estado `DEFERRED`, campo `parentTaskId` en `Task`, migración V3, `findOverdueTasks` en repositorio, métodos `deferTask()`/`getOverdueTasks()` en `PlanningService`, y endpoints `POST /planning/tasks/{id}/defer` + `GET /planning/overdue`.
 
@@ -120,6 +122,7 @@ backend/src/main/java/com/negrete/mindflow/
 │   ├── TaskLog.java
 │   ├── GamificationEvent.java
 │   ├── GamificationEventType.java
+│   ├── Category.java                 ← v1.4: nueva entidad (tabla categories)
 │   ├── CategoryPointsConfig.java
 │   └── LevelThreshold.java
 │
@@ -128,6 +131,7 @@ backend/src/main/java/com/negrete/mindflow/
 │   ├── TaskRepository.java           ← v1.3: +findOverdueTasks
 │   ├── TaskLogRepository.java
 │   ├── GamificationEventRepository.java
+│   ├── CategoryRepository.java       ← v1.4: nuevo
 │   ├── CategoryPointsConfigRepository.java
 │   └── LevelThresholdRepository.java
 │
@@ -143,6 +147,7 @@ backend/src/main/java/com/negrete/mindflow/
 │   ├── PlanningService.java          ← v1.3: +deferTask, +getOverdueTasks
 │   ├── FocusTimerService.java
 │   ├── GamificationService.java
+│   ├── CategoryService.java          ← v1.4: nuevo
 │   └── AnalyticsService.java
 │
 ├── controller/                       ← Endpoints REST y WebSocket
@@ -152,6 +157,7 @@ backend/src/main/java/com/negrete/mindflow/
 │   ├── FocusController.java
 │   ├── FocusWebSocketController.java
 │   ├── GamificationController.java
+│   ├── CategoryController.java       ← v1.4: nuevo
 │   ├── AnalyticsController.java
 │   └── HealthController.java
 │
@@ -165,6 +171,8 @@ backend/src/main/java/com/negrete/mindflow/
     │   ├── TaskRequest.java
     │   ├── TaskResponse.java         ← v1.3: +parentTaskId
     │   └── StatusUpdateRequest.java
+    ├── category/
+    │   └── CategoryResponse.java     ← v1.4: nuevo
     ├── planning/
     │   ├── WeekAssignRequest.java
     │   ├── WeeklyContainerResponse.java
@@ -421,6 +429,20 @@ Enum con los tipos de eventos de gamificación.
 
 ---
 
+### `Category.java` *(v1.4)*
+Mapea la tabla `categories`. Expone las categorías disponibles para clasificar tareas.
+
+| Campo | Columna | Descripción |
+|-------|---------|-------------|
+| `categoryId` | `category_id` | PK, autogenerado |
+| `userId` | `user_id` | NULL para las 8 categorías del sistema |
+| `name` | `name` | Nombre de la categoría (ej. "Trabajo") |
+| `colorCode` | `color_code` | Hex color para UI (ej. "#3B82F6") |
+
+> Solo se exponen campos necesarios para el frontend. `is_default` no se mapea en esta entidad.
+
+---
+
 ### `CategoryPointsConfig.java`
 Mapea la tabla `category_points_config`. Define los multiplicadores de XP por categoría.
 
@@ -506,6 +528,15 @@ Extiende `JpaRepository<GamificationEvent, Integer>`.
 |--------|-----|
 | `findTop10ByUserIdOrderByCreatedAtDesc` | Últimos 10 eventos para el summary |
 | `findByUserIdAndEventTypeOrderByCreatedAtDesc` | Historial por tipo de evento |
+
+---
+
+### `CategoryRepository` *(v1.4)*
+Extiende `JpaRepository<Category, Integer>`.
+
+| Método | Uso |
+|--------|-----|
+| `findByUserIdIsNull()` | Devuelve las 8 categorías del sistema (user_id IS NULL) |
 
 ---
 
@@ -688,6 +719,18 @@ Valores más altos indican sesiones largas con alta satisfacción — el estado 
 
 ---
 
+### `CategoryService.java` *(v1.4)*
+Servicio de categorías del sistema.
+
+**Responsabilidades:**
+- `getSystemCategories()` — invoca `categoryRepository.findByUserIdIsNull()` y mapea a `List<CategoryResponse>` via `CategoryResponse.from(category)`
+
+**Notas:**
+- Sin lógica de negocio compleja; las categorías son datos fijos del sistema
+- No requiere `email` del usuario — las categorías son globales (user_id = NULL)
+
+---
+
 ## 10. Capa de Controladores
 
 ### `AuthController` — `/api/v1/auth`
@@ -747,6 +790,18 @@ Valores más altos indican sesiones largas con alta satisfacción — el estado 
 
 ---
 
+### `CategoryController` — `/api/v1/categories` *(v1.4)*
+
+| Método | Ruta | Descripción | HTTP |
+|--------|------|-------------|------|
+| GET | `/` | Listar las 8 categorías del sistema | 200 |
+
+- Requiere JWT (igual que todos los endpoints protegidos)
+- Devuelve `List<CategoryResponse>` con las categorías cuyo `user_id IS NULL` (sistema)
+- Usado por el frontend para poblar el selector de categoría en el panel de edición de tarea
+
+---
+
 ### `GamificationController` — `/api/v1/gamification`
 
 | Método | Ruta | Descripción | HTTP |
@@ -803,6 +858,12 @@ Los DTOs usan **Java Records** — inmutables por defecto, sin boilerplate, y co
 | `parentTaskId` | Integer\|null | ID de la tarea original si es un clon |
 | `planningWeek` | LocalDate\|null | Semana planificada (null si RAW) |
 | `targetDate` | LocalDate\|null | Día específico asignado |
+
+### DTOs de Category (`dto/category/`) *(v1.4)*
+
+| Clase | Dirección | Campos clave |
+|-------|-----------|-------------|
+| `CategoryResponse` | Response | `categoryId`, `name`, `colorCode` (hex) · factory estático `from(Category)` |
 
 ### DTOs de Planning (`dto/planning/`)
 

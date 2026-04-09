@@ -1,11 +1,11 @@
-# Documentación Técnica Frontend — MindFlow v1.0
+# Documentación Técnica Frontend — MindFlow v1.1
 
 **Proyecto:** MindFlow — Sistema de Soporte Cognitivo  
-**Versión:** 1.0  
+**Versión:** 1.1  
 **Autor:** José Luis Negrete  
 **Fecha:** Abril 2026  
 **Stack:** Next.js 14 (App Router) · TypeScript · Tailwind CSS · TanStack Query · Zustand · dnd-kit · axios · js-cookie  
-**Sprints cubiertos:** S9 (setup), S10 (Quick-In + Inbox), S11 (Contenedor Semanal + Tareas Rezagadas)
+**Sprints cubiertos:** S9 (setup), S10 (Quick-In + Inbox), S11 (Contenedor Semanal + Tareas Rezagadas), S12 (Enriquecimiento de Tarea)
 
 ---
 
@@ -25,11 +25,12 @@
 12. [Módulo Inbox](#12-módulo-inbox)
 13. [Módulo Semanal](#13-módulo-semanal)
 14. [Módulo Tareas Rezagadas](#14-módulo-tareas-rezagadas)
-15. [Hooks de Datos](#15-hooks-de-datos)
-16. [Drag and Drop — Arquitectura](#16-drag-and-drop--arquitectura)
-17. [Reglas de Negocio en Frontend](#17-reglas-de-negocio-en-frontend)
-18. [Patrones de TanStack Query](#18-patrones-de-tanstack-query)
-19. [Decisiones de Diseño](#19-decisiones-de-diseño)
+15. [Módulo Enriquecimiento de Tarea — S12](#15-módulo-enriquecimiento-de-tarea--s12)
+16. [Hooks de Datos](#16-hooks-de-datos)
+17. [Drag and Drop — Arquitectura](#17-drag-and-drop--arquitectura)
+18. [Reglas de Negocio en Frontend](#18-reglas-de-negocio-en-frontend)
+19. [Patrones de TanStack Query](#19-patrones-de-tanstack-query)
+20. [Decisiones de Diseño](#20-decisiones-de-diseño)
 
 ---
 
@@ -87,14 +88,15 @@ frontend/
 │   │   ├── Header.tsx                ← Barra superior: usuario, XP, logout, dark mode
 │   │   ├── DarkModeToggle.tsx        ← Toggle light/dark
 │   │   └── PasswordInput.tsx         ← Input con show/hide password
-│   ├── inbox/                        ← Módulo de captura rápida
+│   ├── inbox/                        ← Módulo de captura rápida y edición
 │   │   ├── QuickInBar.tsx            ← Input Quick-In con autofocus
 │   │   ├── InboxList.tsx             ← Lista de tareas RAW
-│   │   └── InboxCard.tsx             ← Tarjeta individual: drag, swipe, planificar, eliminar
+│   │   ├── InboxCard.tsx             ← Tarjeta individual: drag, swipe, planificar, editar, eliminar
+│   │   └── TaskEditPanel.tsx         ← Panel flotante de edición (S12): título, desc, prioridad, categoría, minutos, NN
 │   └── weekly/                       ← Módulo semanal
 │       ├── WeeklyContainer.tsx       ← Contenedor: navegación ←/→, botón Hoy, 7 columnas
-│       ├── DayColumn.tsx             ← Columna de un día: droppable, regla días pasados
-│       ├── WeeklyTaskCard.tsx        ← Tarjeta en semana: draggable desde toda la tarjeta
+│       ├── DayColumn.tsx             ← Columna de un día: droppable, regla días pasados, nnCount
+│       ├── WeeklyTaskCard.tsx        ← Tarjeta en semana: handle separado, click título → edición flotante
 │       └── OverdueTasks.tsx          ← Sección ámbar de tareas rezagadas
 │
 ├── hooks/                            ← React hooks de datos (TanStack Query)
@@ -104,7 +106,9 @@ frontend/
 │   ├── useAssignToWeek.ts            ← Mutation: asignar tarea a semana/día (Optimistic UI)
 │   ├── useWeeklyContainer.ts         ← Query: contenedor semanal por fecha
 │   ├── useDeferTask.ts               ← Mutation: diferir tarea rezagada (Optimistic UI)
-│   └── useOverdueTasks.ts            ← Query: tareas rezagadas de semanas anteriores
+│   ├── useOverdueTasks.ts            ← Query: tareas rezagadas de semanas anteriores
+│   ├── useUpdateTask.ts              ← Mutation: actualizar campos de tarea (S12, Optimistic UI)
+│   └── useCategories.ts              ← Query: lista de categorías del sistema (S12, staleTime: Infinity)
 │
 ├── lib/
 │   ├── types.ts                      ← Tipos TypeScript: DTOs, enums
@@ -248,7 +252,6 @@ interface TaskResponse {
   isNonNegotiable: boolean;
   estimatedMinutes: number;
   targetDate: string | null;      // YYYY-MM-DD local
-  planningWeek: string | null;    // YYYY-MM-DD lunes de la semana
   categoryId: number | null;
   rawData: Record<string, unknown> | null;
   createdAt: string;              // ISO 8601
@@ -257,6 +260,18 @@ interface TaskResponse {
 }
 
 interface QuickTaskRequest { title: string; rawData?: Record<string, unknown>; }
+
+// S12 — Enriquecimiento de Tarea
+interface TaskUpdateRequest {
+  title: string;                        // obligatorio (backend @NotBlank)
+  description?: string | null;
+  priority?: Priority | null;
+  isNonNegotiable?: boolean;
+  estimatedMinutes?: number | null;
+  categoryId?: number | null;
+  targetDate?: string | null;           // se preserva siempre del task original
+  rawData?: Record<string, unknown> | null; // se preserva siempre del task original
+}
 ```
 
 ### Planning
@@ -274,6 +289,16 @@ interface WeeklyContainerResponse {
   totalEstimatedMinutes: number;
   nonNegotiableCount: number;
   tasks: TaskResponse[];
+}
+```
+
+### Categories (S12)
+
+```typescript
+interface CategoryResponse {
+  categoryId: number;
+  name: string;
+  colorCode: string;  // hex, e.g. "#3B82F6"
 }
 ```
 
@@ -408,8 +433,17 @@ Es el componente de más alto nivel de la aplicación activa. Sus responsabilida
 // 1. Hay un destino (over !== null)
 // 2. La tarea viene del Inbox (fromInbox === true)
 // 3. El destino tiene targetDate (es una columna de día)
+//
+// Validación NN (S12):
+// Si la tarea es isNonNegotiable=true, lee el cache del contenedor semanal
+// y cuenta los NN del día destino. Si dayNnCount >= 3, cancela el drop y
+// muestra notificación naranja fija en top-center (auto-cierre 4s).
 assignToWeek({ taskId, weekDate: targetWeek, targetDate })
 ```
+
+**Estado adicional (S12):**
+- `nnWarning: string | null` — mensaje de límite NN para el overlay top-center
+- Usa `useQueryClient()` para leer `WeeklyContainerResponse` del cache sin refetch
 
 **Layout:**
 ```
@@ -470,7 +504,7 @@ Lista las tareas con `status = 'RAW'` usando `useInbox()`. Muestra:
 ---
 
 ### `InboxCard.tsx`
-La tarjeta más compleja del frontend. Combina cuatro interacciones:
+La tarjeta más compleja del frontend. Combina cinco interacciones:
 
 #### 1. Drag & Drop (desde el handle)
 ```typescript
@@ -490,12 +524,19 @@ onTouchEnd   → si delta ≤ -80: muestra confirmación
                si no: vuelve a posición 0
 ```
 
-#### 3. Planificación por selector de día
+#### 3. Planificación por selector de día (S12: ahora flotante)
 - Botón de calendario (visible en hover en desktop)
-- Despliega selector de días de la semana actual **filtrados por `!isPast(day)`**
-- Al elegir un día: llama `useAssignToWeek.mutate({ taskId, weekDate, targetDate })`
+- Abre un **panel flotante** (`position: fixed`, backdrop `bg-black/30`) centrado en pantalla
+- Muestra días de la semana actual **filtrados por `!isPast(day)`**
+- **Validación NN (S12):** si la tarea es NN, verifica el cache del contenedor semanal antes de asignar; si el día tiene ≥3 NN, muestra mensaje de error inline en el panel (no cierra el selector)
+- Al elegir un día válido: llama `useAssignToWeek.mutate({ taskId, weekDate, targetDate })`
 
-#### 4. Eliminación con confirmación
+#### 4. Edición de tarea — click en título (S12)
+- El título es ahora un `<p>` con `cursor-pointer`; al hacer clic abre `TaskEditPanel` como **overlay flotante**
+- Los estados `editing`, `planning` y `confirming` son mutuamente excluyentes
+- Indicador visual: **punto naranja** (`●`) antes del título si `task.isNonNegotiable === true`
+
+#### 5. Eliminación con confirmación
 - Botón X (visible en hover) o swipe: pone `confirming = true`
 - Muestra panel rojo con "¿Eliminar esta tarea?" + botones Cancelar / Sí, eliminar
 - Confirmar llama `useDeleteTask.mutate(taskId)`
@@ -532,7 +573,7 @@ unassigned           → tasks.filter(t => !t.targetDate)
 ---
 
 ### `DayColumn.tsx`
-Columna droppable para un día de la semana. Implementa las reglas de días pasados.
+Columna droppable para un día de la semana. Implementa las reglas de días pasados y propaga el conteo NN a las tarjetas hijas.
 
 ```typescript
 const past = isPast(date);
@@ -564,7 +605,7 @@ Se torna naranja cuando se alcanza el límite de 3 No Negociables.
 ---
 
 ### `WeeklyTaskCard.tsx`
-Tarjeta draggable dentro del contenedor semanal.
+Tarjeta draggable dentro del contenedor semanal. Refactorizada en S12 para separar drag handle de título clickable.
 
 ```typescript
 const { attributes, listeners, setNodeRef, transform, isDragging } = useDraggable({
@@ -574,7 +615,16 @@ const { attributes, listeners, setNodeRef, transform, isDragging } = useDraggabl
 });
 ```
 
-> Nota: actualmente las tarjetas del contenedor semanal **no pueden arrastrarse a otras columnas** — `handleDragEnd` filtra por `fromInbox === true`. Esto es intencional por la regla de inmutabilidad de `planning_week` (ver §17).
+> Nota: las tarjetas del contenedor semanal **no pueden arrastrarse a otras columnas** — `handleDragEnd` filtra por `fromInbox === true`. Esto es intencional por la regla de inmutabilidad de `planning_week`.
+
+**Props (S12):**
+- `nnCount: number` — número de tareas NN en el día; pasado por `DayColumn`
+
+**Estructura interna (S12):**
+- **Grip handle** (`{...listeners}` solo aquí): icono de 6 puntos, `cursor-grab`; separa el drag del clic
+- **Punto naranja**: indicador visual de No Negociable
+- **Título clickable**: `onClick → setEditing(v => !v)` — abre/cierra `TaskEditPanel` como overlay flotante
+- **Panel flotante**: `position: fixed; inset: 0; z-50` con backdrop `bg-black/30`; `TaskEditPanel` con `max-w-sm` centrado
 
 **Visuales:**
 - Punto naranja para No Negociables
@@ -616,7 +666,72 @@ Se deshabilitan todos los botones mientras cualquier diferimiento esté en vuelo
 
 ---
 
-## 15. Hooks de Datos
+## 15. Módulo Enriquecimiento de Tarea — S12
+
+Sprint 12 agrega la capacidad de editar todos los campos de una tarea desde un panel flotante, tanto desde el Inbox como desde las cards de días.
+
+### `TaskEditPanel.tsx`
+
+Panel de edición de tarea compartido entre Inbox y vista semanal. Se renderiza como overlay flotante desde el componente padre.
+
+**Props:**
+
+| Prop | Tipo | Descripción |
+|------|------|-------------|
+| `task` | `TaskResponse` | Tarea a editar (fuente de valores iniciales) |
+| `onClose` | `() => void` | Callback al cerrar (Cancelar o guardado exitoso) |
+| `nnLimitReached?` | `boolean` | Deshabilita toggle NN cuando el día ya tiene 3 NN y la tarea no lo es |
+| `verticalPriority?` | `boolean` | (obsoleto desde revisión) Orientación de botones de prioridad |
+
+**Campos editables:**
+
+| Campo | Control | Validación |
+|-------|---------|------------|
+| Título | `<input type="text">` | No puede quedar vacío (botón Guardar deshabilitado) |
+| Descripción | `<textarea rows={2}>` | Opcional |
+| Prioridad | 3 botones toggle (Baja/Media/Alta) | Nullable; activo = fondo sólido color + texto blanco |
+| Categoría | Dropdown custom con `● colorCode` por opción | Nullable; opción "Sin categoría" al inicio |
+| Tiempo estimado | `<input type="number" min={0}>` | Opcional |
+| No Negociable | Toggle switch | Deshabilitado con mensaje si `nnLimitReached` |
+
+**Flujo de guardado — validación de campos incompletos:**
+```
+Clic "Guardar" → requestSave()
+  → verifica: description, priority, categoryId, estimatedMinutes
+  → si falta alguno: muestra modal inline (position: absolute sobre el panel)
+      con lista de campos faltantes y dos opciones:
+        "Regresar" → cierra el modal, vuelve al formulario
+        "Guardar de todas formas" → llama handleSave()
+  → si todo completo: llama handleSave() directamente
+```
+
+**Preservación de campos no editables:**
+```typescript
+// PUT /tasks/{id} requiere title + preservar targetDate y rawData
+data: {
+  title: trimmedTitle,
+  // ... campos editados ...
+  targetDate: task.targetDate,  // preservado para no romper planificación
+  rawData: task.rawData,        // preservado
+}
+```
+
+**Dropdown de Categoría — implementación custom:**
+- `useState<boolean>(catOpen)` + `useRef` para detectar clic fuera
+- `useEffect` con `mousedown` listener → `setCatOpen(false)` al clic externo
+- Cada opción: `<button>` con `<span style={{ backgroundColor: cat.colorCode }} className="w-2.5 h-2.5 rounded-full">` + nombre
+
+**Colores de Prioridad (activo = sólido):**
+
+| Nivel | Inactivo | Activo |
+|-------|---------|--------|
+| Baja (LOW) | border-blue, text-blue | `bg-blue-500 text-white` |
+| Media (MEDIUM) | border-yellow, text-yellow | `bg-yellow-500 text-white` |
+| Alta (HIGH) | border-red, text-red | `bg-red-500 text-white` |
+
+---
+
+## 16. Hooks de Datos
 
 Todos los hooks siguen el mismo patrón: encapsulan la llamada a la API y la llave de caché, dejando a los componentes completamente desacoplados de axios.
 
@@ -627,6 +742,7 @@ Todos los hooks siguen el mismo patrón: encapsulan la llamada a la API y la lla
 | `INBOX_QUERY_KEY` | `['tasks', 'RAW']` | `useInbox.ts` |
 | `weeklyQueryKey(weekDate)` | `['planning', 'week', weekDate]` | `useWeeklyContainer.ts` |
 | `OVERDUE_QUERY_KEY` | `['planning', 'overdue']` | `useDeferTask.ts` |
+| `CATEGORIES_QUERY_KEY` | `['categories']` | `useCategories.ts` |
 
 ---
 
@@ -719,7 +835,41 @@ Query simple. La invalidación la maneja `useDeferTask.onSettled`.
 
 ---
 
-## 16. Drag and Drop — Arquitectura
+### `useUpdateTask` (S12)
+Mutation para `PUT /tasks/{id}`. Optimistic UI sobre el cache del Inbox; invalida también el contenedor semanal.
+
+```
+mutationFn: PUT /tasks/{taskId} con TaskUpdateRequest
+
+onMutate:
+  Cancela INBOX queries
+  Guarda snapshot INBOX
+  Actualiza la tarea en INBOX cache (title, description, priority,
+    isNonNegotiable, estimatedMinutes, categoryId)
+
+onError:
+  Restaura INBOX al snapshot
+
+onSettled:
+  invalidateQueries(INBOX_QUERY_KEY)
+  invalidateQueries(['planning', 'week'])   ← invalida todos los contenedores semanales
+```
+
+> El optimistic update solo afecta INBOX. Las tareas planificadas se sincronizan vía invalidación de `['planning', 'week']` en `onSettled`.
+
+---
+
+### `useCategories` (S12)
+```typescript
+queryKey: CATEGORIES_QUERY_KEY  // ['categories']
+queryFn: GET /categories
+staleTime: Infinity              // las 8 categorías del sistema no cambian
+```
+Query sin invalidación. Las categorías son datos del sistema fijos (seed en BD). `staleTime: Infinity` evita refetches innecesarios.
+
+---
+
+## 17. Drag and Drop — Arquitectura
 
 ### Un solo DndContext
 El `DndContext` vive en `dashboard/page.tsx`. `WeeklyContainer` y `DayColumn` **no tienen su propio contexto** — todos comparten el mismo. Esto es necesario porque el drag cruza límites de componentes (de InboxCard a DayColumn).
@@ -752,7 +902,7 @@ El `DndContext` vive en `dashboard/page.tsx`. `WeeklyContainer` y `DayColumn` **
 
 ---
 
-## 17. Reglas de Negocio en Frontend
+## 18. Reglas de Negocio en Frontend
 
 | Regla | Implementación | Archivo |
 |-------|---------------|---------|
@@ -766,10 +916,15 @@ El `DndContext` vive en `dashboard/page.tsx`. `WeeklyContainer` y `DayColumn` **
 | Tareas DEFERRED no aparecen en ninguna lista | El endpoint `/tasks?status=RAW` no las incluye; `planning/overdue` tampoco | `useInbox.ts`, `useOverdueTasks.ts` |
 | `planning_week` es inmutable | No existe UI para cambiar la semana de una tarea ya planificada | — |
 | Solo se puede arrastrar desde el Inbox al contenedor semanal | `handleDragEnd` filtra por `fromInbox === true` | `dashboard/page.tsx` |
+| **Límite NN en drag & drop (S12)** | Lee cache semanal en `handleDragEnd`; si `dayNnCount >= 3` bloquea y muestra notificación naranja | `dashboard/page.tsx` |
+| **Límite NN en selector de día (S12)** | `handlePlanDay` lee cache semanal; si límite, muestra error inline en panel flotante | `InboxCard.tsx` |
+| **Límite NN en panel de edición (S12)** | Toggle NN deshabilitado si `nnLimitReached && !task.isNonNegotiable` | `TaskEditPanel.tsx` |
+| **`targetDate` se preserva en edición (S12)** | `TaskUpdateRequest` incluye siempre `targetDate: task.targetDate` | `TaskEditPanel.tsx` |
+| **Título de tarea es editable desde el panel (S12)** | Campo obligatorio; botón Guardar deshabilitado si vacío | `TaskEditPanel.tsx` |
 
 ---
 
-## 18. Patrones de TanStack Query
+## 19. Patrones de TanStack Query
 
 ### Optimistic UI — Patrón estándar
 Todos los hooks de mutación siguen este mismo patrón de tres fases:
@@ -804,7 +959,7 @@ Los datos se consideran frescos durante 60 segundos. El refetch automático ocur
 
 ---
 
-## 19. Decisiones de Diseño
+## 20. Decisiones de Diseño
 
 | Decisión | Alternativa considerada | Motivo |
 |----------|------------------------|--------|
@@ -819,7 +974,13 @@ Los datos se consideran frescos durante 60 segundos. El refetch automático ocur
 | **Botón "Retomar" deshabilita todas las tarjetas** | Deshabilitar solo la tarjeta activa | Simplificación válida: el diferimiento es rápido (<200ms según RNF-12); el usuario raramente hace dos retomados simultáneos |
 | **`OverdueTasks` retorna `null` si vacío** | Espacio reservado siempre visible | No desperdiciar espacio en el 99% del tiempo (semana en curso) |
 | **`parentTaskId` en `TaskResponse`** | No exponer en frontend | Necesario para futura trazabilidad en la UI de analytics (CU-10: Análisis de Diferimiento) |
+| **Panel flotante vs. expand-below (S12)** | Expand-below (como planning/delete en S11) | Las columnas de días son muy estrechas; expandir inline empuja el resto del contenido. El overlay flotante no depende del ancho del contenedor padre |
+| **Overlay `position: fixed` sin portal (S12)** | `createPortal` al `document.body` | La jerarquía z-index es suficiente; `fixed` con `z-50` funciona correctamente sin portal en este contexto de Next.js App Router |
+| **Dropdown custom para categorías (S12)** | `<select>` nativo | `<option>` no soporta styling de color cross-browser; el dropdown custom permite mostrar el `colorCode` de cada categoría como punto de color |
+| **`staleTime: Infinity` en `useCategories` (S12)** | `staleTime` por defecto (60s) | Las 8 categorías son datos del sistema hardcodeados en BD; nunca cambian en runtime |
+| **Validación NN desde cache local (S12)** | Request al servidor antes de asignar | Evita latencia perceptible en una operación que el usuario siente como inmediata; el cache de TanStack Query ya tiene los datos actuales |
+| **Modal de incompletos inline sobre el panel (S12)** | Alert nativo o toast externo | Mantiene el contexto; el usuario ve exactamente qué le falta sin perder el estado del formulario |
 
 ---
 
-*Documento generado como parte del desarrollo de MindFlow v1.3 — Fase 3 parcial (S9–S11 completados).*
+*Documento actualizado — MindFlow v1.1 — Fase 3 parcial (S9–S12 completados).*
