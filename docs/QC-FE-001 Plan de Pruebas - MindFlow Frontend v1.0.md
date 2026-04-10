@@ -1,9 +1,9 @@
-# QC-002 — Plan de Pruebas  
-## MindFlow Frontend v1.1
+# QC-FE-001 — Plan de Pruebas  
+## MindFlow Frontend v1.0
 
 **Proyecto:** MindFlow — Sistema de Soporte Cognitivo  
-**Documento:** QC-002 Plan de Pruebas Frontend  
-**Versión:** 1.1  
+**Documento:** QC-FE-001 Plan de Pruebas Frontend  
+**Versión:** 1.0  
 **Autor:** José Luis Negrete  
 **Fecha:** Abril 2026  
 **Estado:** Activo  
@@ -163,17 +163,17 @@ Verifican el layout y usabilidad en viewport mobile (375px–430px) y desktop (1
 | TC ID | Caso | Prioridad | Tipo |
 |-------|------|-----------|------|
 | TC-FE-AUTH-001 | Registro exitoso — redirige a dashboard | P1 | Flujo |
-| TC-FE-AUTH-002 | Registro con email duplicado — muestra mensaje de error | P1 | Error UI |
-| TC-FE-AUTH-003 | Registro con password < 8 chars — botón deshabilitado o mensaje de error | P2 | Validación UI |
-| TC-FE-AUTH-004 | Login con credenciales correctas — redirige a dashboard, muestra username | P1 | Flujo |
-| TC-FE-AUTH-005 | Login con credenciales incorrectas — muestra mensaje de error, no redirige | P1 | Error UI |
-| TC-FE-AUTH-006 | Acceso directo a /dashboard sin token — redirige a /login | P1 | Seguridad |
-| TC-FE-AUTH-007 | Usuario autenticado visita /login — redirige a /dashboard | P2 | Seguridad |
-| TC-FE-AUTH-008 | Logout — borra sesión y redirige a /login | P1 | Flujo |
-| TC-FE-AUTH-009 | Logout en pestaña A — pestaña B también redirige a /login | P2 | Seguridad |
-| TC-FE-AUTH-010 | Token expirado — al hacer acción siguiente se redirige a /login | P2 | Seguridad |
-| TC-FE-AUTH-011 | Refresh automático — token expirado se renueva transparentemente | P2 | Integración |
-| TC-FE-AUTH-012 | Header muestra username, nivel y XP correctos tras login | P2 | Funcional |
+| TC-FE-AUTH-002 | Registro con email duplicado — muestra mensaje de error del backend | P1 | Error UI |
+| TC-FE-AUTH-003 | Registro con password < 8 chars — mensaje de error en español | P1 | Validación UI |
+| TC-FE-AUTH-004 | Registro con email formato inválido — mensaje de error en español | P1 | Validación UI |
+| TC-FE-AUTH-005 | Registro con campos vacíos — botón "Crear cuenta" deshabilitado | P1 | Validación UI |
+| TC-FE-AUTH-006 | Login con credenciales correctas — redirige a dashboard | P1 | Flujo |
+| TC-FE-AUTH-007 | Login con credenciales incorrectas — muestra mensaje de error, no redirige | P1 | Error UI |
+| TC-FE-AUTH-008 | Acceso directo a /dashboard sin token — redirige a /login | P1 | Seguridad |
+| TC-FE-AUTH-009 | Logout — borra sesión y redirige a /login | P1 | Flujo |
+| TC-FE-AUTH-010 | Refresh automático — token expirado se renueva transparentemente | P1 | Integración |
+| TC-FE-AUTH-011 | Logout en pestaña A — pestaña B también redirige a /login | P1 | Seguridad |
+| TC-FE-AUTH-012 | Refresh token expirado — redirige a /login automáticamente | P2 | Seguridad |
 
 ---
 
@@ -181,13 +181,13 @@ Verifican el layout y usabilidad en viewport mobile (375px–430px) y desktop (1
 
 | TC ID | Caso | Prioridad | Tipo |
 |-------|------|-----------|------|
-| TC-FE-QI-001 | Campo Quick-In tiene autofocus al cargar la página | P2 | Funcional |
-| TC-FE-QI-002 | Captura con Enter — tarea aparece inmediatamente en Inbox (Optimistic UI) | P1 | Optimistic UI |
-| TC-FE-QI-003 | Captura con botón enviar — mismo comportamiento que Enter | P1 | Funcional |
-| TC-FE-QI-004 | Campo se limpia inmediatamente tras captura (sin esperar servidor) | P1 | Optimistic UI |
-| TC-FE-QI-005 | Input vacío no envía (botón deshabilitado o Enter sin acción) | P1 | Validación UI |
-| TC-FE-QI-006 | Error de red — la tarea optimista desaparece y el campo recupera el texto | P2 | Rollback UI |
-| TC-FE-QI-007 | La tarea aparece en BD tras la captura (verificar via psql) | P2 | Integración |
+| TC-FE-QI-001 | Captura con solo título — tarea aparece en Inbox | P1 | Funcional |
+| TC-FE-QI-002 | Optimistic UI — tarea aparece antes de respuesta del servidor | P1 | Optimistic UI |
+| TC-FE-QI-003 | Input vacío — botón deshabilitado (sin submit) | P1 | Validación UI |
+| TC-FE-QI-004 | Campo se limpia inmediatamente tras captura exitosa | P2 | Optimistic UI |
+| TC-FE-QI-005 | Envío con Enter funciona igual que botón | P2 | Funcional |
+| TC-FE-QI-006 | Error de red — rollback (tarea desaparece del Inbox) | P1 | Rollback UI |
+| TC-FE-QI-007 | Tareas nuevas aparecen al tope del Inbox | P2 | Integración |
 
 ---
 
@@ -199,37 +199,37 @@ Verifican el layout y usabilidad en viewport mobile (375px–430px) y desktop (1
 |-------|------|-----------|------|
 | TC-FE-INBOX-001 | Inbox muestra todas las tareas RAW del usuario | P1 | Funcional |
 | TC-FE-INBOX-002 | Inbox vacío muestra mensaje de vacío (no error) | P2 | Estado vacío |
-| TC-FE-INBOX-003 | Estado de carga muestra skeleton (no pantalla en blanco) | P2 | Estado carga |
+| TC-FE-INBOX-003 | Swipe-to-delete revela botón eliminar | P1 | Táctil |
 
 #### Eliminación
 
 | TC ID | Caso | Prioridad | Tipo |
 |-------|------|-----------|------|
-| TC-FE-INBOX-004 | Hover sobre tarjeta muestra botón X (desktop) | P2 | Funcional |
-| TC-FE-INBOX-005 | Clic en X — aparece panel de confirmación "¿Eliminar esta tarea?" | P1 | Flujo |
-| TC-FE-INBOX-006 | Confirmar eliminación — tarea desaparece inmediatamente (Optimistic UI) | P1 | Optimistic UI |
-| TC-FE-INBOX-007 | Cancelar eliminación — tarea permanece, panel desaparece | P1 | Flujo |
-| TC-FE-INBOX-008 | Swipe a la izquierda (≥80px) — aparece panel de confirmación | P2 | Táctil |
-| TC-FE-INBOX-009 | Swipe < umbral — tarjeta vuelve a posición sin confirmar | P2 | Táctil |
+| TC-FE-INBOX-004 | Eliminar tarea — desaparece inmediatamente (Optimistic UI) | P1 | Optimistic UI |
+| TC-FE-INBOX-005 | Confirmar eliminación en modal | P1 | Flujo |
+| TC-FE-INBOX-006 | Cancelar eliminación — tarea permanece, modal desaparece | P2 | Flujo |
+| TC-FE-INBOX-007 | Tarea eliminada no reaparece tras invalidation | P1 | Integración |
+| TC-FE-INBOX-008 | Pull-to-refresh recarga la lista | P2 | Funcional |
+| TC-FE-INBOX-009 | Error de red en eliminación — rollback (tarea reaparece) | P1 | Rollback UI |
+| TC-FE-INBOX-010 | Múltiples tareas conservan orden tras refresh | P2 | Funcional |
 
 #### Planificación por selector de día
 
 | TC ID | Caso | Prioridad | Tipo |
 |-------|------|-----------|------|
-| TC-FE-INBOX-010 | Botón calendario — despliega selector de días de la semana actual | P2 | Funcional |
-| TC-FE-INBOX-011 | Selector solo muestra días desde hoy en adelante (días pasados excluidos) | P2 | Regla negocio |
-| TC-FE-INBOX-012 | Seleccionar un día — tarea desaparece de Inbox y aparece en columna correcta del semanal (Optimistic UI) | P1 | Optimistic UI |
-| TC-FE-INBOX-013 | Cancelar selector — tarjeta permanece en Inbox | P2 | Funcional |
+| TC-FE-INBOX-011 | Selector muestra días de la semana; días pasados gris/disabled | P1 | Regla negocio |
+| TC-FE-INBOX-012 | Planificar para día válido — tarea pasa a PENDING con planningWeek | P1 | Optimistic UI |
+| TC-FE-INBOX-013 | Día pasado no disponible en selector | P1 | Regla negocio |
 
 #### Drag & Drop desde Inbox
 
 | TC ID | Caso | Prioridad | Tipo |
 |-------|------|-----------|------|
-| TC-FE-INBOX-014 | Arrastrar tarjeta desde el handle (6 puntos) a columna de día futuro — tarea se mueve (Optimistic UI) | P2 | Drag & Drop |
-| TC-FE-INBOX-015 | Arrastrar a columna de día pasado — drop ignorado (columna no resalta) | P2 | Regla negocio |
-| TC-FE-INBOX-016 | Durante el drag — columnas de días pasados no resaltan aunque el cursor las pase | P2 | Visual |
-| TC-FE-INBOX-017 | Tarea aparece en BD con planning_week y targetDate correctos tras planificación | P2 | Integración |
-| TC-FE-INBOX-018 | Swipe NO activa el drag inadvertidamente en mobile | P2 | Táctil |
+| TC-FE-INBOX-014 | Drag desde handle → drop en columna futura del semanal | P1 | Drag & Drop |
+| TC-FE-INBOX-015 | Drop exitoso — tarea aparece en semanal y desaparece del Inbox | P1 | Regla negocio |
+| TC-FE-INBOX-016 | Drag sin handle (body de tarjeta) no inicia drag | P2 | Visual |
+| TC-FE-INBOX-017 | Ghost de drag muestra título de la tarea | P2 | Visual |
+| TC-FE-INBOX-018 | Cancelar drag (Escape) — tarea permanece en Inbox | P2 | Funcional |
 
 ---
 

@@ -7,8 +7,22 @@ interface PasswordInputProps extends React.InputHTMLAttributes<HTMLInputElement>
   name: string;
 }
 
-export default function PasswordInput({ id, name, className, ...props }: PasswordInputProps) {
+export default function PasswordInput({ id, name, className, onChange, ...props }: PasswordInputProps) {
   const [visible, setVisible] = useState(false);
+
+  function handleInvalid(e: React.InvalidEvent<HTMLInputElement>) {
+    const input = e.currentTarget;
+    if (input.validity.tooShort) {
+      input.setCustomValidity(`La contraseña debe tener al menos ${input.minLength} caracteres`);
+    } else if (input.validity.valueMissing) {
+      input.setCustomValidity('La contraseña es requerida');
+    }
+  }
+
+  function handleChange(e: React.ChangeEvent<HTMLInputElement>) {
+    e.currentTarget.setCustomValidity('');
+    onChange?.(e);
+  }
 
   return (
     <div className="relative">
@@ -17,6 +31,8 @@ export default function PasswordInput({ id, name, className, ...props }: Passwor
         name={name}
         type={visible ? 'text' : 'password'}
         className={`w-full rounded-lg border border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-900 px-3 py-2 pr-10 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 ${className ?? ''}`}
+        onInvalid={handleInvalid}
+        onChange={handleChange}
         {...props}
       />
       <button

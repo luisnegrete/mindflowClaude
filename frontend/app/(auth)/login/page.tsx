@@ -30,8 +30,8 @@ export default function LoginPage() {
       login(data);
       router.push('/dashboard');
     } catch (err) {
-      const axiosErr = err as AxiosError<{ message: string }>;
-      setError(axiosErr.response?.data?.message ?? 'Error al iniciar sesión');
+      const axiosErr = err as AxiosError<{ error?: string; message?: string }>;
+      setError(axiosErr.response?.data?.error ?? axiosErr.response?.data?.message ?? 'Error al iniciar sesión');
     } finally {
       setLoading(false);
     }
@@ -57,7 +57,12 @@ export default function LoginPage() {
               autoComplete="email"
               required
               value={form.email}
-              onChange={handleChange}
+              onChange={(e) => { e.currentTarget.setCustomValidity(''); handleChange(e); }}
+              onInvalid={(e) => {
+                const input = e.currentTarget;
+                if (input.validity.valueMissing) input.setCustomValidity('El correo es requerido');
+                else if (input.validity.typeMismatch) input.setCustomValidity('Ingresa un correo electrónico válido');
+              }}
               className="w-full rounded-lg border border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-900 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
             />
           </div>
