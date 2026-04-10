@@ -1,9 +1,12 @@
 'use client';
 
 import { useRef, useState, useEffect } from 'react';
-import { TaskResponse, Priority } from '@/lib/types';
+import { useQueryClient } from '@tanstack/react-query';
+import { TaskResponse, Priority, WeeklyContainerResponse } from '@/lib/types';
 import { useUpdateTask } from '@/hooks/useUpdateTask';
 import { useCategories } from '@/hooks/useCategories';
+import { getMondayOf, toISODate, formatMinutes } from '@/lib/dates';
+import { weeklyQueryKey } from '@/hooks/useWeeklyContainer';
 
 interface Props {
   task: TaskResponse;
@@ -29,6 +32,7 @@ const PRIORITY_ACTIVE: Record<Priority, string> = {
 export default function TaskEditPanel({ task, onClose, nnLimitReached = false, verticalPriority = false }: Props) {
   const { mutate: updateTask, isPending } = useUpdateTask();
   const { data: categories } = useCategories();
+  const queryClient = useQueryClient();
 
   const [title, setTitle] = useState(task.title);
   const [description, setDescription] = useState(task.description ?? '');
@@ -43,6 +47,21 @@ export default function TaskEditPanel({ task, onClose, nnLimitReached = false, v
   const [missingFields, setMissingFields] = useState<string[]>([]);
   const [showIncomplete, setShowIncomplete] = useState(false);
 
+  // Límite 8h/día — solo aplica a tareas ya planificadas (con targetDate)
+  const dayLimitError = (() => {
+    if (!task.targetDate) return null;
+    const mins = estimatedMinutes ? Number(estimatedMinutes) : 0;
+    if (mins <= 0) return null;
+    const weekDate = toISODate(getMondayOf(new Date(task.targetDate + 'T00:00:00')));
+    const weekData = queryClient.getQueryData<WeeklyContainerResponse>(weeklyQueryKey(weekDate));
+    const dayTotal = weekData?.tasks
+      .filter((t) => t.targetDate === task.targetDate && t.taskId !== task.taskId)
+      .reduce((sum, t) => sum + (t.estimatedMinutes ?? 0), 0) ?? 0;
+    return dayTotal + mins > 480
+      ? `Este día ya tiene ${formatMinutes(dayTotal)} planificados. El total (${formatMinutes(dayTotal + mins)}) superaría el límite de 8h.`
+      : null;
+  })();
+
   // Cierra el dropdown al hacer clic fuera
   useEffect(() => {
     function handleClickOutside(e: MouseEvent) {
@@ -55,6 +74,9 @@ export default function TaskEditPanel({ task, onClose, nnLimitReached = false, v
   }, []);
 
   function requestSave() {
+    if (estimatedMinutes && Number(estimatedMinutes) > 480) return;
+    if (dayLimitError) return;
+
     const missing: string[] = [];
     if (!description.trim()) missing.push('Descripción');
     if (!priority) missing.push('Prioridad');
@@ -220,11 +242,28 @@ export default function TaskEditPanel({ task, onClose, nnLimitReached = false, v
           <input
             type="number"
             min={0}
+            max={480}
             value={estimatedMinutes}
-            onChange={(e) => setEstimatedMinutes(e.target.value)}
+            onKeyDown={(e) => {
+              if (['e', 'E', '+', '-', '.'].includes(e.key)) e.preventDefault();
+            }}
+            onChange={(e) => {
+              const val = e.target.value;
+              if (val === '' || Number(val) <= 480) setEstimatedMinutes(val);
+            }}
             placeholder="0"
-            className="w-full rounded-lg border border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-900 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+            className={`w-full rounded-lg border px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 bg-white dark:bg-gray-900 ${
+              estimatedMinutes && Number(estimatedMinutes) > 480
+                ? 'border-red-400 dark:border-red-500'
+                : 'border-gray-300 dark:border-gray-700'
+            }`}
           />
+          {estimatedMinutes && Number(estimatedMinutes) > 480 && (
+            <p className="mt-1 text-xs text-red-500">Máximo 8 horas (480 min)</p>
+          )}
+          {dayLimitError && (
+            <p className="mt-1 text-xs text-red-500">{dayLimitError}</p>
+          )}
         </div>
 
         <div className="flex flex-col items-start gap-1 pb-2">

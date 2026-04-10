@@ -8,7 +8,7 @@ import { TaskResponse, WeeklyContainerResponse } from '@/lib/types';
 import { useDeleteTask } from '@/hooks/useDeleteTask';
 import { useAssignToWeek } from '@/hooks/useAssignToWeek';
 import { weeklyQueryKey } from '@/hooks/useWeeklyContainer';
-import { getMondayOf, toISODate, getWeekDays, formatDayLabel, isPast } from '@/lib/dates';
+import { getMondayOf, toISODate, getWeekDays, formatDayLabel, isPast, formatMinutes } from '@/lib/dates';
 import TaskEditPanel from './TaskEditPanel';
 
 interface Props {
@@ -90,6 +90,22 @@ export default function InboxCard({ task }: Props) {
       if (dayNnCount >= 3) {
         const label = formatDayLabel(new Date(targetDate + 'T00:00:00'));
         setNnPlanError(`El día ${label} ya tiene 3 tareas No Negociables. Elige otro día o libera un espacio.`);
+        return;
+      }
+    }
+
+    // Validación límite de 8h por día
+    const taskMinutes = task.estimatedMinutes ?? 0;
+    if (taskMinutes > 0) {
+      const weekData = queryClient.getQueryData<WeeklyContainerResponse>(weeklyQueryKey(weekDate));
+      const dayMinutes = weekData?.tasks
+        .filter((t) => t.targetDate === targetDate)
+        .reduce((sum, t) => sum + (t.estimatedMinutes ?? 0), 0) ?? 0;
+      if (dayMinutes + taskMinutes > 480) {
+        const label = formatDayLabel(new Date(targetDate + 'T00:00:00'));
+        setNnPlanError(
+          `El día ${label} ya tiene ${formatMinutes(dayMinutes)} planificados. Agregar esta tarea (${formatMinutes(taskMinutes)}) superaría el límite de 8h.`,
+        );
         return;
       }
     }

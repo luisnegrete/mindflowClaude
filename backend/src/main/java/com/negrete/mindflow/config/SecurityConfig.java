@@ -88,7 +88,7 @@ public class SecurityConfig {
                             response.setContentType("application/json");
                             response.setCharacterEncoding("UTF-8");
                             response.getWriter().write(
-                                "{\"status\":401,\"title\":\"Unauthorized\",\"detail\":\"JWT token expirado o inv\u00e1lido\"}");
+                                    "{\"status\":401,\"title\":\"Unauthorized\",\"detail\":\"JWT token expirado o inv\u00e1lido\"}");
                         }))
                 // Registrar el filtro JWT antes del filtro de usuario/contraseña estándar
                 .addFilterBefore(jwtAuthFilter, UsernamePasswordAuthenticationFilter.class);
@@ -131,7 +131,8 @@ public class SecurityConfig {
     @Bean
     CorsConfigurationSource corsConfigurationSource() {
         CorsConfiguration config = new CorsConfiguration();
-        config.setAllowedOrigins(List.of("http://localhost:3000", "http://192.168.1.136:3000"));
+        config.setAllowedOrigins(List.of("http://localhost:3000", "http://192.168.1.136:3000",
+                "https://8dcv86pq-3000.uks1.devtunnels.ms/", "https://8dcv86pq-8080.uks1.devtunnels.ms/"));
         config.setAllowedMethods(List.of("GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"));
         config.setAllowedHeaders(List.of("*"));
         config.setAllowCredentials(true);

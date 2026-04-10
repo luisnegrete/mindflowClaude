@@ -18,7 +18,7 @@ import OverdueTasks from '@/components/weekly/OverdueTasks';
 import { useAuthStore } from '@/store/authStore';
 import { useAssignToWeek } from '@/hooks/useAssignToWeek';
 import { weeklyQueryKey } from '@/hooks/useWeeklyContainer';
-import { getMondayOf, toISODate, formatDayLabel } from '@/lib/dates';
+import { getMondayOf, toISODate, formatDayLabel, formatMinutes } from '@/lib/dates';
 import { TaskResponse, WeeklyContainerResponse } from '@/lib/types';
 
 export default function DashboardPage() {
@@ -58,6 +58,21 @@ export default function DashboardPage() {
         setTimeout(() => setNnWarning(null), 4000);
         return;
       }
+    }
+
+    // Validación límite de 8h por día
+    const weekData = queryClient.getQueryData<WeeklyContainerResponse>(weeklyQueryKey(targetWeek));
+    const dayMinutes = weekData?.tasks
+      .filter((t) => t.targetDate === targetDate)
+      .reduce((sum, t) => sum + (t.estimatedMinutes ?? 0), 0) ?? 0;
+    const taskMinutes = task.estimatedMinutes ?? 0;
+    if (taskMinutes > 0 && dayMinutes + taskMinutes > 480) {
+      const label = formatDayLabel(new Date(targetDate + 'T00:00:00'));
+      setNnWarning(
+        `El día ${label} ya tiene ${formatMinutes(dayMinutes)} planificados. Agregar esta tarea (${formatMinutes(taskMinutes)}) superaría el límite de 8h.`,
+      );
+      setTimeout(() => setNnWarning(null), 5000);
+      return;
     }
 
     assignToWeek({ taskId: task.taskId, weekDate: targetWeek, targetDate });
