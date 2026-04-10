@@ -49,6 +49,24 @@ export interface QuickTaskRequest {
   rawData?: Record<string, unknown>;
 }
 
+export interface TaskUpdateRequest {
+  title: string;
+  description?: string | null;
+  priority?: Priority | null;
+  isNonNegotiable?: boolean;
+  estimatedMinutes?: number | null;
+  categoryId?: number | null;
+  targetDate?: string | null;
+  rawData?: Record<string, unknown> | null;
+}
+
+// Categories
+export interface CategoryResponse {
+  categoryId: number;
+  name: string;
+  colorCode: string;
+}
+
 // Planning
 export interface WeekAssignRequest {
   weekDate: string;       // ISO date — lunes de la semana (YYYY-MM-DD)

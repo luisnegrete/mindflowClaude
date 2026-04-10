@@ -31,8 +31,8 @@ export default function OverdueTasks() {
               <p className="text-sm truncate">{task.title}</p>
               <p className="text-xs text-amber-600 dark:text-amber-400 mt-0.5">
                 {statusLabel[task.status] ?? task.status}
-                {task.planningWeek && (
-                  <span className="ml-2 text-gray-400">· semana del {task.planningWeek}</span>
+                {task.targetDate && (
+                  <span className="ml-2 text-gray-400">· {task.targetDate}</span>
                 )}
               </p>
             </div>

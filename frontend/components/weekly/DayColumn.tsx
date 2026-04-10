@@ -55,7 +55,7 @@ export default function DayColumn({ date, tasks, weekDate }: Props) {
           </p>
         )}
         {tasks.map((task) => (
-          <WeeklyTaskCard key={task.taskId} task={task} weekDate={weekDate} />
+          <WeeklyTaskCard key={task.taskId} task={task} weekDate={weekDate} nnCount={nnCount} />
         ))}
       </div>
     </div>

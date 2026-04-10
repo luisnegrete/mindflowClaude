@@ -43,6 +43,14 @@ export function isToday(date: Date): boolean {
   );
 }
 
+/** Formatea minutos como "45m", "1h", "1h 30m" */
+export function formatMinutes(minutes: number): string {
+  if (minutes < 60) return `${minutes}m`;
+  const h = Math.floor(minutes / 60);
+  const m = minutes % 60;
+  return m === 0 ? `${h}h` : `${h}h ${m}m`;
+}
+
 export function isPast(date: Date): boolean {
   const today = new Date();
   today.setHours(0, 0, 0, 0);

@@ -3,10 +3,13 @@
 import { useRef, useState } from 'react';
 import { useDraggable } from '@dnd-kit/core';
 import { CSS } from '@dnd-kit/utilities';
-import { TaskResponse } from '@/lib/types';
+import { useQueryClient } from '@tanstack/react-query';
+import { TaskResponse, WeeklyContainerResponse } from '@/lib/types';
 import { useDeleteTask } from '@/hooks/useDeleteTask';
 import { useAssignToWeek } from '@/hooks/useAssignToWeek';
-import { getMondayOf, toISODate, getWeekDays, formatDayLabel, isPast } from '@/lib/dates';
+import { weeklyQueryKey } from '@/hooks/useWeeklyContainer';
+import { getMondayOf, toISODate, getWeekDays, formatDayLabel, isPast, formatMinutes } from '@/lib/dates';
+import TaskEditPanel from './TaskEditPanel';
 
 interface Props {
   task: TaskResponse;
@@ -17,9 +20,12 @@ const SWIPE_THRESHOLD = 80;
 export default function InboxCard({ task }: Props) {
   const { mutate: deleteTask, isPending: deleting } = useDeleteTask();
   const { mutate: assignToWeek, isPending: assigning } = useAssignToWeek();
+  const queryClient = useQueryClient();
 
   const [confirming, setConfirming] = useState(false);
   const [planning, setPlanning] = useState(false);
+  const [editing, setEditing] = useState(false);
+  const [nnPlanError, setNnPlanError] = useState<string | null>(null);
 
   // Swipe state
   const startX = useRef<number | null>(null);
@@ -75,6 +81,36 @@ export default function InboxCard({ task }: Props) {
   }
 
   function handlePlanDay(targetDate: string) {
+    if (task.isNonNegotiable) {
+      const weekData = queryClient.getQueryData<WeeklyContainerResponse>(weeklyQueryKey(weekDate));
+      const dayNnCount = weekData?.tasks.filter(
+        (t) => t.targetDate === targetDate && t.isNonNegotiable,
+      ).length ?? 0;
+
+      if (dayNnCount >= 3) {
+        const label = formatDayLabel(new Date(targetDate + 'T00:00:00'));
+        setNnPlanError(`El día ${label} ya tiene 3 tareas No Negociables. Elige otro día o libera un espacio.`);
+        return;
+      }
+    }
+
+    // Validación límite de 8h por día
+    const taskMinutes = task.estimatedMinutes ?? 0;
+    if (taskMinutes > 0) {
+      const weekData = queryClient.getQueryData<WeeklyContainerResponse>(weeklyQueryKey(weekDate));
+      const dayMinutes = weekData?.tasks
+        .filter((t) => t.targetDate === targetDate)
+        .reduce((sum, t) => sum + (t.estimatedMinutes ?? 0), 0) ?? 0;
+      if (dayMinutes + taskMinutes > 480) {
+        const label = formatDayLabel(new Date(targetDate + 'T00:00:00'));
+        setNnPlanError(
+          `El día ${label} ya tiene ${formatMinutes(dayMinutes)} planificados. Agregar esta tarea (${formatMinutes(taskMinutes)}) superaría el límite de 8h.`,
+        );
+        return;
+      }
+    }
+
+    setNnPlanError(null);
     assignToWeek({ taskId: task.taskId, weekDate, targetDate });
     setPlanning(false);
   }
@@ -115,13 +151,22 @@ export default function InboxCard({ task }: Props) {
               </svg>
             </span>
 
-            <p className="text-sm truncate">{task.title}</p>
+            {task.isNonNegotiable && (
+              <span title="No Negociable" className="shrink-0 h-2 w-2 rounded-full bg-orange-500" />
+            )}
+            <p
+              className="text-sm truncate cursor-pointer hover:text-blue-600 dark:hover:text-blue-400 transition-colors"
+              onClick={() => { setConfirming(false); setPlanning(false); setEditing((v) => !v); }}
+            >
+              {task.title}
+            </p>
           </div>
 
           {/* Botones de acción — visibles en hover (desktop) */}
           <div className="flex items-center gap-1 ml-3 shrink-0 opacity-0 group-hover:opacity-100 transition-opacity">
+            {/* Planificar */}
             <button
-              onClick={(e) => { e.stopPropagation(); setConfirming(false); setPlanning((v) => !v); }}
+              onClick={(e) => { e.stopPropagation(); setConfirming(false); setEditing(false); setPlanning((v) => !v); }}
               disabled={assigning}
               aria-label="Planificar tarea"
               title="Planificar"
@@ -132,6 +177,7 @@ export default function InboxCard({ task }: Props) {
               </svg>
             </button>
 
+            {/* Eliminar */}
             <button
               onClick={(e) => { e.stopPropagation(); requestDelete(); }}
               disabled={deleting}
@@ -146,33 +192,67 @@ export default function InboxCard({ task }: Props) {
         </div>
       </div>
 
-      {/* Selector de día para planificar */}
-      {planning && (
-        <div className="rounded-xl border border-blue-200 dark:border-blue-900 bg-blue-50 dark:bg-blue-950 px-4 py-3">
-          <p className="text-xs font-medium text-blue-700 dark:text-blue-300 mb-2">
-            ¿A qué día planificas esta tarea?
-          </p>
-          <div className="flex flex-wrap gap-2">
-            {weekDays.filter((day) => !isPast(day)).map((day) => {
-              const dateStr = toISODate(day);
-              return (
-                <button
-                  key={dateStr}
-                  onClick={() => handlePlanDay(dateStr)}
-                  disabled={assigning}
-                  className="rounded-lg border border-blue-300 dark:border-blue-700 bg-white dark:bg-gray-900 px-3 py-1 text-xs hover:bg-blue-100 dark:hover:bg-blue-900 transition-colors capitalize"
-                >
-                  {formatDayLabel(day)}
-                </button>
-              );
-            })}
-          </div>
-          <button
-            onClick={() => setPlanning(false)}
-            className="mt-2 text-xs text-gray-400 hover:text-gray-600"
+      {/* Panel de edición flotante */}
+      {editing && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/30 dark:bg-black/50"
+          onClick={() => setEditing(false)}
+        >
+          <div
+            className="w-full max-w-sm"
+            onClick={(e) => e.stopPropagation()}
           >
-            Cancelar
-          </button>
+            <TaskEditPanel
+              task={task}
+              onClose={() => setEditing(false)}
+            />
+          </div>
+        </div>
+      )}
+
+      {/* Selector de día para planificar — panel flotante */}
+      {planning && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/30 dark:bg-black/50"
+          onClick={() => setPlanning(false)}
+        >
+          <div
+            className="w-full max-w-sm rounded-xl border border-blue-200 dark:border-blue-900 bg-blue-50 dark:bg-blue-950 px-4 py-4"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <p className="text-sm font-semibold text-blue-700 dark:text-blue-300 mb-3">
+              ¿A qué día planificas esta tarea?
+            </p>
+
+            {nnPlanError && (
+              <div className="flex items-start gap-2 mb-3 rounded-lg border border-orange-300 dark:border-orange-700 bg-orange-50 dark:bg-orange-950 px-3 py-2">
+                <span className="shrink-0 mt-0.5 h-2 w-2 rounded-full bg-orange-500" />
+                <p className="text-xs text-orange-800 dark:text-orange-200">{nnPlanError}</p>
+              </div>
+            )}
+
+            <div className="flex flex-wrap gap-2">
+              {weekDays.filter((day) => !isPast(day)).map((day) => {
+                const dateStr = toISODate(day);
+                return (
+                  <button
+                    key={dateStr}
+                    onClick={() => handlePlanDay(dateStr)}
+                    disabled={assigning}
+                    className="rounded-lg border border-blue-300 dark:border-blue-700 bg-white dark:bg-gray-900 px-3 py-1.5 text-xs font-medium hover:bg-blue-100 dark:hover:bg-blue-900 transition-colors capitalize disabled:opacity-50"
+                  >
+                    {formatDayLabel(day)}
+                  </button>
+                );
+              })}
+            </div>
+            <button
+              onClick={() => { setPlanning(false); setNnPlanError(null); }}
+              className="mt-3 text-xs text-gray-400 hover:text-gray-600 dark:hover:text-gray-300 transition-colors"
+            >
+              Cancelar
+            </button>
+          </div>
         </div>
       )}
 

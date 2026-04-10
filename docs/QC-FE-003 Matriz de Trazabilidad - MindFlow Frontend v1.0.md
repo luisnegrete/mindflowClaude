@@ -1,16 +1,16 @@
 # QC-FE-003 — Matriz de Trazabilidad
-## MindFlow Frontend v1.0
+## MindFlow Frontend v1.1
 
 | Campo        | Valor                                              |
 |-------------|----------------------------------------------------|
 | Documento   | QC-FE-003                                          |
-| Versión     | 1.0                                                |
-| Fecha       | 2026-04-08                                         |
+| Versión     | 1.1                                                |
+| Fecha       | 2026-04-09                                         |
 | Autor       | José Luis Negrete                                  |
-| Proyecto    | MindFlow Frontend — Sprints S9–S11                 |
-| Referencia  | QC-FE-001 Plan de Pruebas Frontend v1.0            |
-|             | QC-FE-002 Especificación de Casos de Prueba Frontend v1.0 |
-|             | Documentación Técnica Frontend MindFlow v1.0       |
+| Proyecto    | MindFlow Frontend — Sprints S9–S12                 |
+| Referencia  | QC-FE-001 Plan de Pruebas Frontend v1.1            |
+|             | QC-FE-002 Especificación de Casos de Prueba Frontend v1.1 |
+|             | Documentación Técnica Frontend MindFlow v1.1       |
 
 ---
 
@@ -36,7 +36,7 @@ Este documento establece la trazabilidad bidireccional entre los requisitos de l
 - Analizar el **impacto de un defecto**: dado un TC fallido, saber qué requisitos están en riesgo.
 - Demostrar al stakeholder la **completitud del plan de pruebas frontend**.
 
-**Alcance**: Sprints S9 (Quick-In + Inbox), S10 (Inbox mejorado + swipe-to-delete), S11 (Contenedor Semanal + Tareas Rezagadas). Incluye autenticación frontend (consumo de API Auth), dark mode y comportamiento responsive. No incluye pruebas de accesibilidad (WCAG) ni pruebas de performance Lighthouse (fuera de alcance v1.0; ver GAP-FE-004).
+**Alcance**: Sprints S9 (Quick-In + Inbox), S10 (Inbox mejorado + swipe-to-delete), S11 (Contenedor Semanal + Tareas Rezagadas), S12 (Enriquecimiento de Tarea — edición completa + límite No Negociables). Incluye autenticación frontend (consumo de API Auth), dark mode y comportamiento responsive. No incluye pruebas de accesibilidad (WCAG) ni pruebas de performance Lighthouse (fuera de alcance v1.1; ver GAP-FE-004).
 
 ---
 
@@ -63,16 +63,19 @@ Este documento establece la trazabilidad bidireccional entre los requisitos de l
 | RF-FE-015 | Diferir tarea rezagada: `POST /planning/tasks/{id}/defer`; Optimistic UI + rollback en error       | S11    | Rezagadas   |
 | RF-FE-016 | Dark Mode: toggle persistente en `localStorage`; aplica clase `dark` al `<html>`                   | S9–S11 | UI Global   |
 | RF-FE-017 | Diseño responsive: funcional en 320 px–1440 px sin overflow horizontal                             | S9–S11 | UI Global   |
+| RF-FE-018 | Panel de edición de tarea (TaskEditPanel): editar título, descripción, prioridad, tiempo estimado, categoría, toggle NN; overlay flotante en Inbox y cards de día | S12 | Enriquecimiento |
+| RF-FE-019 | Límite 3 tareas No Negociables por día: bloqueo en drag&drop, en planificación por botón y toggle NN deshabilitado en edición | S12 | Enriquecimiento |
 
 ### 2.2 Requisitos No Funcionales — Frontend (RNF-FE)
 
 | ID         | Descripción resumida                                                                       | Sprint | Categoría       |
 |------------|--------------------------------------------------------------------------------------------|--------|-----------------|
-| RNF-FE-01  | Optimistic UI: feedback visual en < 300 ms sin esperar respuesta del servidor              | S9–S11 | Rendimiento     |
+| RNF-FE-01  | Optimistic UI: feedback visual en < 300 ms sin esperar respuesta del servidor              | S9–S12 | Rendimiento     |
 | RNF-FE-02  | Hidratación Zustand: sin flash de contenido incorrecto antes de completar rehydration      | S9     | UX/Consistencia |
 | RNF-FE-03  | Zona horaria local: fechas calculadas con partes locales del `Date` (no `toISOString()`)   | S10–S11| Corrección      |
-| RNF-FE-04  | Rollback en error: si la API falla, la UI revierte al estado previo sin recargar página    | S9–S11 | Resiliencia     |
-| RNF-FE-05  | Query cache compartido: invalidaciones de TanStack Query actualizan todas las vistas relevantes | S9–S11 | Consistencia    |
+| RNF-FE-04  | Rollback en error: si la API falla, la UI revierte al estado previo sin recargar página    | S9–S12 | Resiliencia     |
+| RNF-FE-05  | Query cache compartido: invalidaciones de TanStack Query actualizan todas las vistas relevantes | S9–S12 | Consistencia    |
+| RNF-FE-06  | Categorías cacheadas con `staleTime: Infinity`: `GET /categories` se ejecuta una sola vez por sesión | S12 | Rendimiento     |
 
 ---
 
@@ -100,6 +103,8 @@ Este documento establece la trazabilidad bidireccional entre los requisitos de l
 | RF-FE-015 | Diferir tarea rezagada (Optimistic UI + rollback)       | TC-FE-OVD-007, TC-FE-OVD-008, TC-FE-OVD-009, TC-FE-OVD-010                                 | 3  | 4         |
 | RF-FE-016 | Dark Mode toggle persistente                            | TC-FE-DM-001, TC-FE-DM-002, TC-FE-DM-003, TC-FE-DM-004, TC-FE-DM-005                       | 1  | 5         |
 | RF-FE-017 | Diseño responsive 320–1440 px                           | TC-FE-RESP-001, TC-FE-RESP-002, TC-FE-RESP-003, TC-FE-RESP-004                               | 0  | 4         |
+| RF-FE-018 | Panel de edición de tarea (overlay flotante + campos)   | TC-FE-ENRICH-001, TC-FE-ENRICH-002, TC-FE-ENRICH-003, TC-FE-ENRICH-004, TC-FE-ENRICH-005, TC-FE-ENRICH-006, TC-FE-ENRICH-007, TC-FE-ENRICH-008, TC-FE-ENRICH-009, TC-FE-ENRICH-010, TC-FE-ENRICH-011, TC-FE-ENRICH-012 | 2 | 12 |
+| RF-FE-019 | Límite 3 NN por día (drag, planificación, toggle)       | TC-FE-NN-001, TC-FE-NN-002, TC-FE-NN-003                                                     | 1  | 3         |
 
 ---
 
@@ -112,6 +117,7 @@ Este documento establece la trazabilidad bidireccional entre los requisitos de l
 | RNF-FE-03  | Zona horaria local en fechas                    | TC-FE-INBOX-012, TC-FE-WK-012 _(verificar con UTC-5/UTC-6)_                         | 1  | 2         |
 | RNF-FE-04  | Rollback en error de API                        | TC-FE-QI-006, TC-FE-INBOX-009, TC-FE-OVD-006, TC-FE-OVD-009                        | 4  | 4         |
 | RNF-FE-05  | Invalidaciones TanStack Query sincronizadas     | TC-FE-OVD-008, TC-FE-OVD-010, TC-FE-INBOX-015 _(clon en Inbox tras defer)_         | 2  | 3         |
+| RNF-FE-06  | Categorías cacheadas `staleTime: Infinity`      | TC-FE-ENRICH-011 _(verificar single GET /categories por sesión)_                    | 0  | 1         |
 
 ---
 
@@ -235,6 +241,31 @@ Este documento establece la trazabilidad bidireccional entre los requisitos de l
 | TC-FE-E2E-002    | Flujo dark mode + multi-tab logout                                                   | RF-FE-004, RF-FE-016                                          |
 | TC-FE-E2E-003    | Flujo completo rezagadas: ver lista → diferir → verificar Inbox + Semanal actualizado | RF-FE-013, RF-FE-014, RF-FE-015, RNF-FE-04, RNF-FE-05       |
 
+### Módulo ENRIQUECIMIENTO
+
+| TC ID                | Título (resumen)                                                       | Requisitos validados               |
+|----------------------|------------------------------------------------------------------------|------------------------------------|
+| TC-FE-ENRICH-001     | Abrir panel de edición desde Inbox haciendo clic en el título          | RF-FE-018                          |
+| TC-FE-ENRICH-002     | Abrir panel de edición desde card de día haciendo clic en el título    | RF-FE-018                          |
+| TC-FE-ENRICH-003     | Guardar tarea con todos los campos completos                           | RF-FE-018, RNF-FE-01               |
+| TC-FE-ENRICH-004     | Modal de validación al guardar con campos vacíos                       | RF-FE-018                          |
+| TC-FE-ENRICH-005     | Selección y cambio de categoría con dropdown coloreado                 | RF-FE-018, RNF-FE-06               |
+| TC-FE-ENRICH-006     | Estado visual claro en selección de prioridad                          | RF-FE-018                          |
+| TC-FE-ENRICH-007     | Toggle No Negociable activar y desactivar                              | RF-FE-018, RF-FE-019               |
+| TC-FE-ENRICH-008     | Persistencia de valores tras guardar (Inbox)                           | RF-FE-018, RNF-FE-05               |
+| TC-FE-ENRICH-009     | Editar tarea planificada sin que desaparezca de la columna             | RF-FE-018                          |
+| TC-FE-ENRICH-010     | Cerrar panel con clic en overlay no altera datos                       | RF-FE-018                          |
+| TC-FE-ENRICH-011     | Categorías cargadas desde el backend (GET /categories)                 | RF-FE-018, RNF-FE-06               |
+| TC-FE-ENRICH-012     | Estimación de tiempo: solo acepta números positivos                    | RF-FE-018                          |
+
+### Módulo NN-LIMIT
+
+| TC ID            | Título (resumen)                                                                | Requisitos validados               |
+|------------------|---------------------------------------------------------------------------------|------------------------------------|
+| TC-FE-NN-001     | Bloqueo al arrastrar tarea NN a día con 3 NN                                    | RF-FE-019, RNF-FE-01               |
+| TC-FE-NN-002     | Bloqueo al planificar tarea NN desde botón de calendario                        | RF-FE-019                          |
+| TC-FE-NN-003     | Toggle NN deshabilitado en panel de edición cuando día tiene 3 NN               | RF-FE-019, RF-FE-018               |
+
 ---
 
 ## 6. Análisis de cobertura
@@ -260,8 +291,10 @@ Este documento establece la trazabilidad bidireccional entre los requisitos de l
 | RF-FE-015 | 4           | 3      | ✅ Cubierto                       |
 | RF-FE-016 | 5           | 1      | ⚠️ Solo 1 P1 — ver GAP-FE-001    |
 | RF-FE-017 | 4           | 0      | ⚠️ Solo P2 — ver GAP-FE-002       |
+| RF-FE-018 | 12          | 2      | ✅ Cubierto                       |
+| RF-FE-019 | 3           | 1      | ✅ Cubierto                       |
 
-**Resumen RF**: 15 de 17 requisitos tienen cobertura P1 directa. 2 tienen cobertura solo P1/P2 con observaciones.
+**Resumen RF**: 17 de 19 requisitos tienen cobertura P1 directa. 2 tienen cobertura solo P2 con observaciones.
 
 ### 6.2 Cobertura por requisito no funcional
 
@@ -272,23 +305,24 @@ Este documento establece la trazabilidad bidireccional entre los requisitos de l
 | RNF-FE-03  | 2           | ✅ Cubierto (incluye verificación UTC-5/UTC-6)                |
 | RNF-FE-04  | 4           | ✅ Cubierto (rollback en Quick-In, Inbox, Retomar, Diferir)   |
 | RNF-FE-05  | 3           | ✅ Cubierto (cache invalidation tras defer verificado)        |
+| RNF-FE-06  | 1           | ✅ Cubierto (DevTools Network — single GET /categories)       |
 
 ### 6.3 Resumen global de cobertura
 
 ```
-Total requisitos RF-FE:       17
-  Con cobertura P1:           15  (88%)
-  Solo P2:                     2  (12%)
+Total requisitos RF-FE:       19
+  Con cobertura P1:           17  (89%)
+  Solo P2:                     2  (11%)
   Sin cobertura:               0   (0%)
 
-Total requisitos RNF-FE:       5
-  Con cobertura explícita:     5 (100%)
+Total requisitos RNF-FE:       6
+  Con cobertura explícita:     6 (100%)
   Sin cobertura:               0   (0%)
 
-Total casos de prueba:        76
-  Prioridad P1:               38  (50%)
-  Prioridad P2:               28  (37%)
-  Prioridad P3:               10  (13%)
+Total casos de prueba:        91
+  Prioridad P1:               25  (27%)
+  Prioridad P2:               49  (54%)
+  Prioridad P3:               17  (19%)
 ```
 
 ---
@@ -406,6 +440,18 @@ Total casos de prueba:        76
 
 ---
 
+### Sprint S12 — Enriquecimiento de Tarea + Límite No Negociables
+
+| Requisito  | TCs nuevos                                                                       |
+|------------|---------------------------------------------------------------------------------|
+| RF-FE-018  | TC-FE-ENRICH-001 a TC-FE-ENRICH-012                                            |
+| RF-FE-019  | TC-FE-NN-001 a TC-FE-NN-003                                                    |
+| RNF-FE-06  | TC-FE-ENRICH-011                                                                |
+
+**TCs nuevos S12**: 15 | + regresión S11 (31) = **46 en ejecución**
+
+---
+
 ### Resumen de esfuerzo de pruebas por sprint
 
 | Sprint | TCs nuevos | TCs regresión (sprint anterior) | Total ejecución |
@@ -413,8 +459,9 @@ Total casos de prueba:        76
 | S9     | 27         | 0                               | 27              |
 | S10    | 18         | 27                              | 45              |
 | S11    | 31         | 18                              | 49              |
+| S12    | 15         | 31                              | 46              |
 
-> **Nota**: En entrega final (S11) se recomienda ejecutar la suite completa de **76 TCs**.
+> **Nota**: En entrega final (S12) se recomienda ejecutar la suite completa de **91 TCs**.
 
 ---
 
@@ -427,7 +474,8 @@ Total casos de prueba:        76
 | `['tasks', 'RAW']`              | `INBOX_QUERY_KEY`        | TC-FE-QI-001, TC-FE-QI-002, TC-FE-INBOX-007, TC-FE-OVD-010     |
 | `['planning', 'week', weekDate]`| `weeklyQueryKey(date)`   | TC-FE-WK-006, TC-FE-WK-013, TC-FE-INBOX-015                     |
 | `['planning', 'overdue']`       | `OVERDUE_QUERY_KEY`      | TC-FE-OVD-001, TC-FE-OVD-005, TC-FE-OVD-008, TC-FE-OVD-010     |
+| `['categories']`                | `CATEGORIES_QUERY_KEY`   | TC-FE-ENRICH-005, TC-FE-ENRICH-011                               |
 
 ---
 
-*Documento QC-FE-003 v1.0 — Trazabilidad completa frontend MindFlow sprints S9–S11. 17 RF, 5 RNF, 76 TCs. Ver QC-FE-001 para el plan de pruebas y QC-FE-002 para los pasos detallados de cada caso.*
+*Documento QC-FE-003 v1.1 — Trazabilidad completa frontend MindFlow sprints S9–S12. 19 RF, 6 RNF, 91 TCs. Ver QC-FE-001 para el plan de pruebas y QC-FE-002 para los pasos detallados de cada caso.*

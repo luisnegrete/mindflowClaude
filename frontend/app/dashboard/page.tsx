@@ -9,6 +9,7 @@ import {
   useSensor,
   useSensors,
 } from '@dnd-kit/core';
+import { useQueryClient } from '@tanstack/react-query';
 import Header from '@/components/ui/Header';
 import QuickInBar from '@/components/inbox/QuickInBar';
 import InboxList from '@/components/inbox/InboxList';
@@ -16,15 +17,18 @@ import WeeklyContainer from '@/components/weekly/WeeklyContainer';
 import OverdueTasks from '@/components/weekly/OverdueTasks';
 import { useAuthStore } from '@/store/authStore';
 import { useAssignToWeek } from '@/hooks/useAssignToWeek';
-import { getMondayOf, toISODate } from '@/lib/dates';
-import { TaskResponse } from '@/lib/types';
+import { weeklyQueryKey } from '@/hooks/useWeeklyContainer';
+import { getMondayOf, toISODate, formatDayLabel, formatMinutes } from '@/lib/dates';
+import { TaskResponse, WeeklyContainerResponse } from '@/lib/types';
 
 export default function DashboardPage() {
   const user = useAuthStore((s) => s.user);
   const hasHydrated = useAuthStore((s) => s._hasHydrated);
   const { mutate: assignToWeek } = useAssignToWeek();
+  const queryClient = useQueryClient();
 
   const [weekDate, setWeekDate] = useState(() => toISODate(getMondayOf(new Date())));
+  const [nnWarning, setNnWarning] = useState<string | null>(null);
 
   const sensors = useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: 8 } }),
@@ -42,12 +46,55 @@ export default function DashboardPage() {
 
     if (!task?.taskId || !targetDate || !fromInbox) return;
 
+    if (task.isNonNegotiable) {
+      const weekData = queryClient.getQueryData<WeeklyContainerResponse>(weeklyQueryKey(targetWeek));
+      const dayNnCount = weekData?.tasks.filter(
+        (t) => t.targetDate === targetDate && t.isNonNegotiable,
+      ).length ?? 0;
+
+      if (dayNnCount >= 3) {
+        const label = formatDayLabel(new Date(targetDate + 'T00:00:00'));
+        setNnWarning(`El día ${label} ya tiene 3 tareas No Negociables. Libera un espacio antes de agregar más.`);
+        setTimeout(() => setNnWarning(null), 4000);
+        return;
+      }
+    }
+
+    // Validación límite de 8h por día
+    const weekData = queryClient.getQueryData<WeeklyContainerResponse>(weeklyQueryKey(targetWeek));
+    const dayMinutes = weekData?.tasks
+      .filter((t) => t.targetDate === targetDate)
+      .reduce((sum, t) => sum + (t.estimatedMinutes ?? 0), 0) ?? 0;
+    const taskMinutes = task.estimatedMinutes ?? 0;
+    if (taskMinutes > 0 && dayMinutes + taskMinutes > 480) {
+      const label = formatDayLabel(new Date(targetDate + 'T00:00:00'));
+      setNnWarning(
+        `El día ${label} ya tiene ${formatMinutes(dayMinutes)} planificados. Agregar esta tarea (${formatMinutes(taskMinutes)}) superaría el límite de 8h.`,
+      );
+      setTimeout(() => setNnWarning(null), 5000);
+      return;
+    }
+
     assignToWeek({ taskId: task.taskId, weekDate: targetWeek, targetDate });
   }
 
   return (
     <div className="min-h-screen flex flex-col">
       <Header />
+
+      {/* Notificación NN limit */}
+      {nnWarning && (
+        <div className="fixed top-4 left-1/2 -translate-x-1/2 z-50 flex items-center gap-3 rounded-xl border border-orange-300 dark:border-orange-700 bg-orange-50 dark:bg-orange-950 px-4 py-3 shadow-lg max-w-sm w-full mx-4">
+          <span className="shrink-0 h-2.5 w-2.5 rounded-full bg-orange-500" />
+          <p className="text-xs text-orange-800 dark:text-orange-200 flex-1">{nnWarning}</p>
+          <button
+            onClick={() => setNnWarning(null)}
+            className="shrink-0 text-orange-400 hover:text-orange-600 dark:hover:text-orange-200 transition-colors"
+          >
+            ✕
+          </button>
+        </div>
+      )}
       <DndContext sensors={sensors} onDragEnd={handleDragEnd}>
         <main className="flex-1 max-w-6xl mx-auto w-full px-4 py-8 space-y-8">
 
