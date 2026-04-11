@@ -1,0 +1,25 @@
+meta {
+  name: TC-TASK-019 Transición manual a DEFERRED → 409
+  type: http
+  seq: 19
+}
+
+patch {
+  url: {{baseUrl}}/api/v1/tasks/{{taskId}}/status
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{accessToken}}
+}
+
+body:json {
+  {
+    "status": "DEFERRED"
+  }
+}
+
+assert {
+  res.status: eq 409
+}

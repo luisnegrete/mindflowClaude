@@ -35,7 +35,8 @@ public record TaskResponse(
         Map<String, Object> rawData,
         ZonedDateTime completedAt,
         ZonedDateTime createdAt,
-        Integer parentTaskId) {
+        Integer parentTaskId,
+        Integer focusElapsedSeconds) {
     public static TaskResponse from(Task task) {
         return new TaskResponse(
                 task.getTaskId(),
@@ -51,6 +52,7 @@ public record TaskResponse(
                 task.getRawData(),
                 task.getCompletedAt(),
                 task.getCreatedAt(),
-                task.getParentTaskId());
+                task.getParentTaskId(),
+                task.getFocusElapsedSeconds() != null ? task.getFocusElapsedSeconds() : 0);
     }
 }

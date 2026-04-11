@@ -1,0 +1,340 @@
+'use client';
+
+import { useEffect, useRef, useState } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
+import { TaskResponse, StopFocusRequest } from '@/lib/types';
+import { apiClient, getAccessToken } from '@/lib/axios';
+import { useFocusTimer } from '@/hooks/useFocusTimer';
+import StopFocusModal from './StopFocusModal';
+
+interface Props {
+  task: TaskResponse;
+  onClose: () => void;
+}
+
+function formatElapsed(seconds: number): string {
+  const h = Math.floor(seconds / 3600);
+  const m = Math.floor((seconds % 3600) / 60);
+  const s = seconds % 60;
+  const mm = String(m).padStart(2, '0');
+  const ss = String(s).padStart(2, '0');
+  return h > 0 ? `${h}:${mm}:${ss}` : `${mm}:${ss}`;
+}
+
+export default function FocusTimerView({ task, onClose }: Props) {
+  const { session, localElapsed, isPending, nudge, error, start, pause, resume, stop, dismissNudge } =
+    useFocusTimer();
+  const queryClient = useQueryClient();
+  const [showStop, setShowStop] = useState(false);
+  const [showCloseConfirm, setShowCloseConfirm] = useState(false);
+
+  // Start session as soon as the view mounts
+  useEffect(() => {
+    start(task);
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Invalidate planning cache whenever session status changes (IN_PROGRESS ↔ PAUSED)
+  useEffect(() => {
+    if (session) {
+      queryClient.invalidateQueries({ queryKey: ['planning', 'week'] });
+      queryClient.invalidateQueries({ queryKey: ['planning', 'smart-pick'] });
+    }
+  }, [session?.status]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Actualizar título de la pestaña con el tiempo transcurrido
+  useEffect(() => {
+    const originalTitle = document.title;
+    return () => {
+      document.title = originalTitle;
+    };
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+
+  useEffect(() => {
+    if (!session) return;
+    if (session.status === 'ACTIVE') {
+      document.title = `⏱ ${formatElapsed(localElapsed)} — MindFlow`;
+    } else {
+      document.title = `⏸ Pausado — MindFlow`;
+    }
+  }, [localElapsed, session?.status]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const isActive = session?.status === 'ACTIVE';
+  const isPaused = session?.status === 'PAUSED';
+
+  // Ref para acceder al estado más reciente sin stale closure
+  const isActiveRef = useRef(false);
+  isActiveRef.current = isActive;
+
+  // Pausar automáticamente al cerrar la página o cambiar de pestaña
+  useEffect(() => {
+    if (!session) return;
+
+    const apiBase = (process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:8080/api/v1');
+
+    function pauseOnClose() {
+      if (!isActiveRef.current) return;
+      const token = getAccessToken();
+      // keepalive: true garantiza que el request se complete aunque la página se esté descargando
+      fetch(`${apiBase}/focus/pause`, {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${token ?? ''}` },
+        keepalive: true,
+      }).catch(() => {});
+    }
+
+    window.addEventListener('beforeunload', pauseOnClose);
+
+    return () => {
+      window.removeEventListener('beforeunload', pauseOnClose);
+    };
+  }, [session]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  /** Detiene la sesión de enfoque y marca la tarea como COMPLETED */
+  async function finishTask(req: StopFocusRequest) {
+    await stop(req);
+    await apiClient.patch(`/tasks/${task.taskId}/status`, { status: 'COMPLETED' });
+    queryClient.invalidateQueries({ queryKey: ['planning', 'week'] });
+    queryClient.invalidateQueries({ queryKey: ['planning', 'smart-pick'] });
+    setShowStop(false);
+    onClose();
+  }
+
+  const statusBg = isActive
+    ? 'bg-green-50 dark:bg-green-950/40 border-green-200 dark:border-green-800'
+    : isPaused
+    ? 'bg-yellow-50 dark:bg-yellow-950/40 border-yellow-200 dark:border-yellow-800'
+    : 'bg-white dark:bg-gray-900 border-gray-200 dark:border-gray-700';
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-4 bg-black/50 dark:bg-black/70">
+      <div className={`relative w-full max-w-sm rounded-2xl border shadow-2xl overflow-hidden ${statusBg}`}>
+
+        {/* Header */}
+        <div className={`px-5 pt-5 pb-4 border-b ${
+          isActive ? 'border-green-200 dark:border-green-800'
+          : isPaused ? 'border-yellow-200 dark:border-yellow-800'
+          : 'border-gray-100 dark:border-gray-800'
+        }`}>
+          <div className="flex items-start justify-between gap-3">
+            <div className="min-w-0">
+              <p className="text-xs text-gray-500 dark:text-gray-400 font-medium uppercase tracking-wide mb-0.5">
+                Modo enfoque
+              </p>
+              <h2
+                className="text-sm font-semibold text-gray-900 dark:text-gray-100 truncate"
+                title={task.title}
+              >
+                {task.title}
+              </h2>
+            </div>
+            <div className="flex items-center gap-2 shrink-0">
+              {/* Status dot */}
+              <span
+                className={`h-2.5 w-2.5 rounded-full ${
+                  isActive
+                    ? 'bg-green-500 animate-pulse'
+                    : isPaused
+                    ? 'bg-yellow-400'
+                    : 'bg-gray-300 dark:bg-gray-600'
+                }`}
+                title={isActive ? 'Activo' : isPaused ? 'Pausado' : 'Iniciando…'}
+              />
+              {/* Close button — only when session is active */}
+              {session && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    if (isPaused) {
+                      queryClient.invalidateQueries({ queryKey: ['planning', 'week'] });
+                      queryClient.invalidateQueries({ queryKey: ['planning', 'smart-pick'] });
+                      onClose();
+                    } else {
+                      setShowCloseConfirm(true);
+                    }
+                  }}
+                  disabled={isPending}
+                  className="text-gray-400 hover:text-gray-600 dark:hover:text-gray-200 disabled:opacity-40 transition-colors"
+                  title="Cerrar modo enfoque"
+                >
+                  <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+                  </svg>
+                </button>
+              )}
+            </div>
+          </div>
+        </div>
+
+        {/* Timer display */}
+        <div className="flex flex-col items-center px-5 py-6">
+          <span
+            className={`font-mono text-5xl font-bold tabular-nums tracking-tight transition-colors ${
+              isActive
+                ? 'text-gray-900 dark:text-gray-100'
+                : 'text-gray-400 dark:text-gray-500'
+            }`}
+          >
+            {session ? formatElapsed(localElapsed) : '—'}
+          </span>
+          <p className={`mt-1.5 text-xs ${error ? 'text-red-500' : 'text-gray-400 dark:text-gray-500'}`}>
+            {error ?? (isActive ? 'En curso' : isPaused ? 'Pausado' : 'Iniciando sesión…')}
+          </p>
+        </div>
+
+        {/* Nudge banner */}
+        {nudge && (
+          <div className="mx-5 mb-4 flex items-start gap-3 rounded-xl border border-orange-300 dark:border-orange-700 bg-orange-50 dark:bg-orange-950 px-4 py-3">
+            <span className="shrink-0 mt-0.5 h-2 w-2 rounded-full bg-orange-500" />
+            <div className="flex-1 min-w-0">
+              <p className="text-xs font-semibold text-orange-800 dark:text-orange-200">
+                {nudge.type === 'AUTO_PAUSE' ? 'Sesión pausada automáticamente' : 'Aviso de inactividad'}
+              </p>
+              <p className="text-xs text-orange-700 dark:text-orange-300 mt-0.5">{nudge.message}</p>
+            </div>
+            <button
+              onClick={dismissNudge}
+              className="shrink-0 text-orange-400 hover:text-orange-600 transition-colors"
+            >
+              <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+              </svg>
+            </button>
+          </div>
+        )}
+
+        {/* Controls */}
+        <div className="flex gap-3 px-5 pb-5">
+          {/* Pause / Resume */}
+          {isActive && (
+            <button
+              type="button"
+              onClick={pause}
+              disabled={isPending}
+              className="flex-1 flex items-center justify-center gap-2 rounded-xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 hover:bg-gray-50 dark:hover:bg-gray-700 text-sm font-medium text-gray-700 dark:text-gray-300 py-3 disabled:opacity-50 transition-colors"
+            >
+              <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4" fill="currentColor" viewBox="0 0 24 24">
+                <path d="M6 4h4v16H6zm8 0h4v16h-4z" />
+              </svg>
+              Pausar
+            </button>
+          )}
+          {isPaused && (
+            <button
+              type="button"
+              onClick={resume}
+              disabled={isPending}
+              className="flex-1 flex items-center justify-center gap-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-sm font-medium text-white py-3 disabled:opacity-50 transition-colors"
+            >
+              <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4" fill="currentColor" viewBox="0 0 24 24">
+                <path d="M8 5v14l11-7z" />
+              </svg>
+              Continuar
+            </button>
+          )}
+
+          {/* Finalizar Tarea */}
+          {session && (
+            <button
+              type="button"
+              onClick={() => setShowStop(true)}
+              disabled={isPending}
+              className="flex-1 flex items-center justify-center gap-2 rounded-xl bg-green-600 hover:bg-green-700 text-sm font-medium text-white py-3 disabled:opacity-50 transition-colors"
+            >
+              <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M5 13l4 4L19 7" />
+              </svg>
+              Finalizar Tarea
+            </button>
+          )}
+
+          {/* Loading / Error / Cancel (before session starts) */}
+          {!session && !error && (
+            <button
+              type="button"
+              onClick={onClose}
+              className="flex-1 rounded-xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 text-sm font-medium text-gray-700 dark:text-gray-300 py-3 hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors"
+            >
+              Cancelar
+            </button>
+          )}
+          {!session && error && (
+            <>
+              <button
+                type="button"
+                onClick={() => start(task)}
+                disabled={isPending}
+                className="flex-1 rounded-xl bg-blue-600 hover:bg-blue-700 disabled:opacity-50 text-white text-sm font-medium py-3 transition-colors"
+              >
+                Reintentar
+              </button>
+              <button
+                type="button"
+                onClick={onClose}
+                disabled={isPending}
+                className="flex-1 rounded-xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 text-sm font-medium text-gray-700 dark:text-gray-300 py-3 hover:bg-gray-50 dark:hover:bg-gray-700 disabled:opacity-50 transition-colors"
+              >
+                Cerrar
+              </button>
+            </>
+          )}
+        </div>
+
+        {/* Close confirmation overlay */}
+        {showCloseConfirm && (
+          <div className="absolute inset-0 z-10 flex items-center justify-center rounded-2xl bg-black/50 p-5">
+            <div className="w-full rounded-2xl bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 shadow-2xl px-5 py-5 space-y-3">
+              <div className="flex items-start gap-3">
+                <span className="shrink-0 mt-0.5 h-8 w-8 rounded-full bg-yellow-100 dark:bg-yellow-900/40 flex items-center justify-center">
+                  <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4 text-yellow-600 dark:text-yellow-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M10 9v6m4-6v6M9 4h1m4 0h1M5 20h14a2 2 0 002-2V6a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
+                  </svg>
+                </span>
+                <div>
+                  <p className="text-sm font-semibold text-gray-900 dark:text-gray-100">
+                    ¿Cerrar el modo enfoque?
+                  </p>
+                  <p className="text-xs text-gray-500 dark:text-gray-400 mt-1 leading-relaxed">
+                    Al cerrar, la tarea se pausará automáticamente. Podrás retomarla desde Smart Pick cuando quieras continuar.
+                  </p>
+                </div>
+              </div>
+              <div className="flex gap-2 pt-1">
+                <button
+                  type="button"
+                  onClick={() => setShowCloseConfirm(false)}
+                  disabled={isPending}
+                  className="flex-1 rounded-xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 text-xs font-medium text-gray-700 dark:text-gray-300 py-2.5 hover:bg-gray-50 dark:hover:bg-gray-700 disabled:opacity-50 transition-colors"
+                >
+                  Continuar trabajando
+                </button>
+                <button
+                  type="button"
+                  disabled={isPending}
+                  onClick={async () => {
+                    if (isActive) await pause();
+                    queryClient.invalidateQueries({ queryKey: ['planning', 'week'] });
+                    queryClient.invalidateQueries({ queryKey: ['planning', 'smart-pick'] });
+                    setShowCloseConfirm(false);
+                    onClose();
+                  }}
+                  className="flex-1 rounded-xl bg-yellow-500 hover:bg-yellow-600 disabled:opacity-50 text-white text-xs font-medium py-2.5 transition-colors"
+                >
+                  {isPending ? 'Pausando…' : 'Pausar y cerrar'}
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* Stop modal overlay */}
+        {showStop && (
+          <StopFocusModal
+            isPending={isPending}
+            onConfirm={finishTask}
+            onSkip={() => finishTask({ cognitiveLoad: 3, happinessScore: 3 })}
+          />
+        )}
+      </div>
+    </div>
+  );
+}

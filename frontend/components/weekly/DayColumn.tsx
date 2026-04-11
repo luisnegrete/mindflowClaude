@@ -16,6 +16,14 @@ export default function DayColumn({ date, tasks, weekDate }: Props) {
   const today = isToday(date);
   const past = isPast(date);
   const nnCount = tasks.filter((t) => t.isNonNegotiable).length;
+  const totalMinutes = tasks.reduce((sum, t) => sum + (t.estimatedMinutes ?? 0), 0);
+
+  function formatMinutes(min: number): string {
+    if (min === 0) return '0m';
+    const h = Math.floor(min / 60);
+    const m = min % 60;
+    return h > 0 ? (m > 0 ? `${h}h ${m}m` : `${h}h`) : `${m}m`;
+  }
 
   const { setNodeRef, isOver } = useDroppable({
     id: `day-${dateStr}`,
@@ -30,11 +38,16 @@ export default function DayColumn({ date, tasks, weekDate }: Props) {
         <p className={`text-xs font-semibold uppercase tracking-wide capitalize ${today ? 'font-bold' : ''}`}>
           {formatDayLabel(date)}
         </p>
-        {/* Contador No Negociables */}
-        <p className="text-xs mt-0.5">
+        {/* Contador No Negociables + tiempo estimado */}
+        <p className="text-xs mt-0.5 flex items-center gap-2">
           <span className={nnCount >= 3 ? 'text-orange-500 font-semibold' : 'text-gray-400'}>
             NN {nnCount}/3
           </span>
+          {totalMinutes > 0 && (
+            <span className="text-gray-400 dark:text-gray-600">
+              {formatMinutes(totalMinutes)}
+            </span>
+          )}
         </p>
       </div>
 
@@ -43,10 +56,10 @@ export default function DayColumn({ date, tasks, weekDate }: Props) {
         ref={setNodeRef}
         className={`flex-1 min-h-[120px] rounded-xl p-2 space-y-2 transition-colors ${
           past
-            ? 'bg-gray-50 dark:bg-gray-800/30 border border-gray-100 dark:border-gray-800 opacity-60'
+            ? 'bg-gray-100 dark:bg-gray-800/30 border border-gray-200 dark:border-gray-800 opacity-60'
             : isOver
             ? 'bg-blue-50 dark:bg-blue-950 border-2 border-blue-400 border-dashed'
-            : 'bg-gray-50 dark:bg-gray-800/50 border border-gray-200 dark:border-gray-700'
+            : 'bg-gray-200 dark:bg-gray-800/50 border border-gray-200 dark:border-gray-700'
         }`}
       >
         {tasks.length === 0 && !isOver && !past && (

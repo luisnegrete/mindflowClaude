@@ -1,0 +1,26 @@
+meta {
+  name: TC-PLAN-011 POST defer — tarea rezagada PENDING
+  type: http
+  seq: 11
+}
+
+post {
+  url: {{baseUrl}}/api/v1/planning/tasks/{{overdueTaskId}}/defer
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{accessToken}}
+}
+
+assert {
+  res.status: eq 200
+  res.body.taskId: isDefined
+  res.body.status: eq RAW
+  res.body.parentTaskId: eq {{overdueTaskId}}
+}
+
+script:post-response {
+  bru.setEnvVar("clonedTaskId", String(res.body.taskId));
+}

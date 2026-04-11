@@ -1,0 +1,36 @@
+meta {
+  name: TC-E2E-003 paso 4 — GET tasks RAW clon aparece en Inbox
+  type: http
+  seq: 4
+}
+
+get {
+  url: {{baseUrl}}/api/v1/tasks?status=RAW
+  body: none
+  auth: bearer
+}
+
+params:query {
+  status: RAW
+}
+
+auth:bearer {
+  token: {{accessToken}}
+}
+
+assert {
+  res.status: eq 200
+  res.body: isArray
+}
+
+script:post-response {
+  const cloneId = Number(bru.getEnvVar("e2e3CloneId"));
+  const clone = res.body.find(t => t.taskId === cloneId);
+  test("Clon aparece en Inbox con status RAW", () => {
+    expect(clone).to.not.be.undefined;
+    expect(clone.status).to.eq("RAW");
+  });
+  test("Clon tiene parentTaskId del original", () => {
+    expect(clone.parentTaskId).to.eq(Number(bru.getEnvVar("e2e3OriginalId")));
+  });
+}

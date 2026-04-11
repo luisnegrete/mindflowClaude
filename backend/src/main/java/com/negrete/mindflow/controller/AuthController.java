@@ -13,6 +13,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.authentication.AuthenticationManager;
+import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.userdetails.UserDetails;
@@ -101,27 +102,39 @@ public class AuthController {
 
         @PostMapping("/login")
         @Operation(summary = "Autentica un usuario y devuelve tokens JWT")
-        public ResponseEntity<AuthResponse> login(@Valid @RequestBody LoginRequest request) {
+        public ResponseEntity<?> login(@Valid @RequestBody LoginRequest request) {
 
-                // AuthenticationManager verifica email + password contra la BD
-                // Si las credenciales son incorrectas lanza BadCredentialsException → 401
-                Authentication auth = authenticationManager.authenticate(
-                                new UsernamePasswordAuthenticationToken(request.getEmail(), request.getPassword()));
+                // Verificar primero si el email existe para dar un mensaje específico
+                if (!userRepository.existsByEmail(request.getEmail())) {
+                        return ResponseEntity
+                                        .status(HttpStatus.UNAUTHORIZED)
+                                        .body(Map.of("error", "Correo electrónico no registrado"));
+                }
 
-                UserDetails userDetails = (UserDetails) auth.getPrincipal();
-                User user = userRepository.findByEmail(userDetails.getUsername()).orElseThrow();
+                try {
+                        Authentication auth = authenticationManager.authenticate(
+                                        new UsernamePasswordAuthenticationToken(request.getEmail(), request.getPassword()));
 
-                String accessToken = jwtUtils.generateAccessToken(user.getEmail());
-                String refreshToken = jwtUtils.generateRefreshToken(user.getEmail());
+                        UserDetails userDetails = (UserDetails) auth.getPrincipal();
+                        User user = userRepository.findByEmail(userDetails.getUsername()).orElseThrow();
 
-                return ResponseEntity.ok(AuthResponse.builder()
-                                .accessToken(accessToken)
-                                .refreshToken(refreshToken)
-                                .username(user.getUsername())
-                                .email(user.getEmail())
-                                .level(user.getLevel())
-                                .experiencePoints(user.getExperiencePoints())
-                                .build());
+                        String accessToken = jwtUtils.generateAccessToken(user.getEmail());
+                        String refreshToken = jwtUtils.generateRefreshToken(user.getEmail());
+
+                        return ResponseEntity.ok(AuthResponse.builder()
+                                        .accessToken(accessToken)
+                                        .refreshToken(refreshToken)
+                                        .username(user.getUsername())
+                                        .email(user.getEmail())
+                                        .level(user.getLevel())
+                                        .experiencePoints(user.getExperiencePoints())
+                                        .build());
+
+                } catch (BadCredentialsException e) {
+                        return ResponseEntity
+                                        .status(HttpStatus.UNAUTHORIZED)
+                                        .body(Map.of("error", "Contraseña incorrecta"));
+                }
         }
 
         // ── REFRESH TOKEN ─────────────────────────────────────────────

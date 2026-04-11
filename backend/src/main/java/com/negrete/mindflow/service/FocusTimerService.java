@@ -23,6 +23,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Instant;
 import java.time.ZoneOffset;
+import java.util.Optional;
 import java.time.ZonedDateTime;
 
 /**
@@ -48,8 +49,8 @@ import java.time.ZonedDateTime;
 @RequiredArgsConstructor
 public class FocusTimerService {
 
-    private static final long NUDGE_THRESHOLD_SECONDS = 600; // 10 minutos
-    private static final long AUTO_PAUSE_THRESHOLD_SECONDS = 720; // 12 minutos
+    private static final long NUDGE_THRESHOLD_SECONDS = 600;       // 10 minutos
+    private static final long AUTO_PAUSE_THRESHOLD_SECONDS = 720;  // 12 minutos
 
     private final FocusSessionRepository sessionRepo;
     private final TaskRepository taskRepository;
@@ -75,18 +76,23 @@ public class FocusTimerService {
             throw new IllegalStateException("No se puede iniciar una sesión en una tarea completada.");
         }
 
-        if (task.getStatus() == TaskStatus.RAW) {
-            task.setStatus(TaskStatus.PENDING);
+        // Promover a IN_PROGRESS al iniciar la sesión de enfoque
+        if (task.getStatus() == TaskStatus.RAW
+                || task.getStatus() == TaskStatus.PENDING
+                || task.getStatus() == TaskStatus.PAUSED) {
+            task.setStatus(TaskStatus.IN_PROGRESS);
             taskRepository.save(task);
         }
 
         Instant now = Instant.now();
+        long accumulated = task.getFocusElapsedSeconds() != null ? task.getFocusElapsedSeconds() : 0L;
         FocusSession session = FocusSession.builder()
                 .userId(user.getUserId())
                 .taskId(task.getTaskId())
                 .status(FocusSession.SessionStatus.ACTIVE)
                 .startTime(now)
                 .lastHeartbeat(now)
+                .accumulatedSeconds(accumulated)
                 .build();
 
         sessionRepo.save(session);
@@ -95,6 +101,7 @@ public class FocusTimerService {
 
     // ── UC-04: Pausar ─────────────────────────────────────────
 
+    @Transactional
     public FocusSessionResponse pause(String email) {
         User user = resolveUser(email);
         FocusSession session = resolveSession(user.getUserId());
@@ -106,6 +113,15 @@ public class FocusTimerService {
         session.setStatus(FocusSession.SessionStatus.PAUSED);
         session.setPausedAt(Instant.now());
         sessionRepo.save(session);
+
+        // Persistir tiempo acumulado y actualizar estado de la tarea
+        taskRepository.findByTaskIdAndUserUserId(session.getTaskId(), user.getUserId())
+                .ifPresent(task -> {
+                    task.setFocusElapsedSeconds((int) session.elapsedSeconds());
+                    task.setStatus(TaskStatus.PAUSED);
+                    taskRepository.save(task);
+                });
+
         return FocusSessionResponse.from(session);
     }
 
@@ -126,6 +142,14 @@ public class FocusTimerService {
         session.setNudgeSentAt(null);
         session.setLastHeartbeat(Instant.now());
         sessionRepo.save(session);
+
+        // Restaurar tarea a IN_PROGRESS al reanudar
+        taskRepository.findByTaskIdAndUserUserId(session.getTaskId(), user.getUserId())
+                .ifPresent(task -> {
+                    task.setStatus(TaskStatus.IN_PROGRESS);
+                    taskRepository.save(task);
+                });
+
         return FocusSessionResponse.from(session);
     }
 
@@ -158,13 +182,11 @@ public class FocusTimerService {
 
         taskLogRepository.save(taskLog);
 
-        // Marcar tarea como IN_PROGRESS si no lo estaba
+        // Resetear tiempo acumulado — la tarea será marcada COMPLETED por el frontend
         taskRepository.findByTaskIdAndUserUserId(session.getTaskId(), user.getUserId())
                 .ifPresent(task -> {
-                    if (task.getStatus() == TaskStatus.PENDING) {
-                        task.setStatus(TaskStatus.IN_PROGRESS);
-                        taskRepository.save(task);
-                    }
+                    task.setFocusElapsedSeconds(0);
+                    taskRepository.save(task);
                 });
 
         session.setStatus(FocusSession.SessionStatus.COMPLETED);
@@ -173,12 +195,33 @@ public class FocusTimerService {
         return FocusSessionResponse.from(session);
     }
 
-    // ── UC-07: Consultar sesión actual ────────────────────────
+    // ── UC-08: Abandonar sesión ───────────────────────────────
 
-    public FocusSessionResponse getSession(String email) {
+    @Transactional
+    public void abandon(String email) {
         User user = resolveUser(email);
         FocusSession session = resolveSession(user.getUserId());
-        return FocusSessionResponse.from(session);
+
+        // Persistir tiempo acumulado y marcar tarea como PAUSED
+        taskRepository.findByTaskIdAndUserUserId(session.getTaskId(), user.getUserId())
+                .ifPresent(task -> {
+                    task.setFocusElapsedSeconds((int) session.elapsedSeconds());
+                    if (task.getStatus() == TaskStatus.IN_PROGRESS
+                            || task.getStatus() == TaskStatus.PENDING) {
+                        task.setStatus(TaskStatus.PAUSED);
+                    }
+                    taskRepository.save(task);
+                });
+
+        sessionRepo.delete(user.getUserId());
+    }
+
+    // ── UC-07: Consultar sesión actual ────────────────────────
+
+    public Optional<FocusSessionResponse> getSession(String email) {
+        User user = resolveUser(email);
+        return sessionRepo.findByUserId(user.getUserId())
+                .map(FocusSessionResponse::from);
     }
 
     // ── UC-02: Heartbeat ──────────────────────────────────────
@@ -197,6 +240,7 @@ public class FocusTimerService {
     // ── UC-03: Smart-Nudge (scheduler) ───────────────────────
 
     @Scheduled(fixedRate = 60_000) // cada minuto
+    @Transactional
     public void checkInactivity() {
         Instant now = Instant.now();
 
@@ -216,10 +260,19 @@ public class FocusTimerService {
                         session.setPausedAt(now);
                         sessionRepo.save(session);
 
+                        // Persistir tiempo y marcar tarea como PAUSED en BD
+                        long elapsed = session.elapsedSeconds();
+                        taskRepository.findByTaskIdAndUserUserId(session.getTaskId(), userId)
+                                .ifPresent(task -> {
+                                    task.setFocusElapsedSeconds((int) elapsed);
+                                    task.setStatus(TaskStatus.PAUSED);
+                                    taskRepository.save(task);
+                                });
+
                         sendToUser(userId, new NudgeMessage(
                                 "AUTO_PAUSE",
                                 "Tu sesión fue pausada automáticamente por inactividad.",
-                                session.elapsedSeconds()));
+                                elapsed));
                         log.info("Auto-pause aplicado al usuario {}", userId);
 
                     } else if (secondsSinceHeartbeat >= NUDGE_THRESHOLD_SECONDS
@@ -243,8 +296,9 @@ public class FocusTimerService {
     // ── Helpers ───────────────────────────────────────────────
 
     private void sendToUser(Integer userId, NudgeMessage message) {
-        messagingTemplate.convertAndSendToUser(
-                userId.toString(), "/queue/focus", message);
+        userRepository.findById(userId).ifPresent(user ->
+                messagingTemplate.convertAndSendToUser(
+                        user.getEmail(), "/queue/focus", message));
     }
 
     private User resolveUser(String email) {

@@ -1,0 +1,26 @@
+meta {
+  name: TC-E2E-003 paso 2 — POST defer diferir tarea rezagada
+  type: http
+  seq: 2
+}
+
+post {
+  url: {{baseUrl}}/api/v1/planning/tasks/{{e2e3OriginalId}}/defer
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{accessToken}}
+}
+
+assert {
+  res.status: eq 200
+  res.body.status: eq RAW
+  res.body.parentTaskId: eq {{e2e3OriginalId}}
+  res.body.taskId: isDefined
+}
+
+script:post-response {
+  bru.setEnvVar("e2e3CloneId", String(res.body.taskId));
+}

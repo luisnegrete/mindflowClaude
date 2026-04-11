@@ -1,0 +1,382 @@
+import { useState, useRef, useCallback, useEffect } from 'react';
+import { Client as StompClient } from '@stomp/stompjs';
+import { apiClient, getAccessToken } from '@/lib/axios';
+import { FocusSessionResponse, NudgeMessage, StopFocusRequest, TaskResponse } from '@/lib/types';
+
+interface FocusState {
+  task: TaskResponse | null;
+  session: FocusSessionResponse | null;
+  localElapsed: number;
+  isPending: boolean;
+  nudge: NudgeMessage | null;
+  error: string | null;
+}
+
+export function useFocusTimer() {
+  const [state, setState] = useState<FocusState>({
+    task: null,
+    session: null,
+    localElapsed: 0,
+    isPending: false,
+    nudge: null,
+    error: null,
+  });
+
+  const stompRef = useRef<StompClient | null>(null);
+  const workerRef = useRef<Worker | null>(null);
+  const heartbeatRef = useRef<ReturnType<typeof setInterval> | null>(null);
+  const pollRef = useRef<ReturnType<typeof setInterval> | null>(null);
+  // Evita llamadas concurrentes a start() (React StrictMode ejecuta effects dos veces)
+  const startLockRef = useRef(false);
+  // Última interacción del usuario (mouse, teclado, click)
+  const lastInteractionRef = useRef<number>(Date.now());
+
+  // Registrar actividad del usuario mientras hay una sesión activa
+  useEffect(() => {
+    function markActivity() {
+      lastInteractionRef.current = Date.now();
+    }
+    window.addEventListener('mousemove', markActivity, { passive: true });
+    window.addEventListener('keydown',   markActivity, { passive: true });
+    window.addEventListener('click',     markActivity, { passive: true });
+    window.addEventListener('touchstart',markActivity, { passive: true });
+    return () => {
+      window.removeEventListener('mousemove',  markActivity);
+      window.removeEventListener('keydown',    markActivity);
+      window.removeEventListener('click',      markActivity);
+      window.removeEventListener('touchstart', markActivity);
+    };
+  }, []);
+
+  function clearPoll() {
+    if (pollRef.current !== null) {
+      clearInterval(pollRef.current);
+      pollRef.current = null;
+    }
+  }
+
+  useEffect(() => {
+    return () => {
+      clearTick();
+      clearHeartbeat();
+      clearPoll();
+      stompRef.current?.deactivate();
+    };
+  }, []);
+
+  // Polling de respaldo: cuando el browser pierde el foco, sondea el estado de la
+  // sesión cada 30 s para detectar auto-pauses aunque el mensaje STOMP se haya perdido
+  useEffect(() => {
+    function startPoll() {
+      if (pollRef.current) return;
+      pollRef.current = setInterval(async () => {
+        try {
+          const { data } = await apiClient.get<FocusSessionResponse>('/focus/session');
+          setState((s) => {
+            if (!s.session || s.session.status !== 'ACTIVE') return s;
+            if (data.status === 'PAUSED') {
+              clearTick();
+              showSystemNotification(
+                'MindFlow — Sesión pausada',
+                'Tu sesión fue pausada automáticamente por inactividad.',
+              );
+              const autoPauseNudge: NudgeMessage = {
+                type: 'AUTO_PAUSE',
+                message: 'Tu sesión fue pausada automáticamente por inactividad.',
+                elapsedSeconds: data.elapsedSeconds,
+              };
+              return {
+                ...s,
+                session: { ...s.session, status: 'PAUSED' as const, elapsedSeconds: data.elapsedSeconds },
+                localElapsed: data.elapsedSeconds,
+                nudge: autoPauseNudge,
+              };
+            }
+            return s;
+          });
+        } catch {
+          // Sesión ya no existe — ignorar
+        }
+      }, 30_000);
+    }
+
+    function stopPoll() { clearPoll(); }
+
+    window.addEventListener('blur',  startPoll);
+    window.addEventListener('focus', stopPoll);
+    return () => {
+      window.removeEventListener('blur',  startPoll);
+      window.removeEventListener('focus', stopPoll);
+      stopPoll();
+    };
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+
+  function clearTick() {
+    if (workerRef.current) {
+      workerRef.current.terminate();
+      workerRef.current = null;
+    }
+  }
+
+  function clearHeartbeat() {
+    if (heartbeatRef.current !== null) {
+      clearInterval(heartbeatRef.current);
+      heartbeatRef.current = null;
+    }
+  }
+
+  function startTick(fromSeconds: number) {
+    clearTick();
+    // Web Worker: no se ve afectado por el throttling de setInterval en tabs en background
+    const workerBody = `
+      self.onmessage = function(e) {
+        var elapsed = e.data;
+        setInterval(function() {
+          elapsed += 1;
+          self.postMessage(elapsed);
+        }, 1000);
+      };
+    `;
+    const blob = new Blob([workerBody], { type: 'text/javascript' });
+    const url = URL.createObjectURL(blob);
+    const worker = new Worker(url);
+    URL.revokeObjectURL(url);
+    worker.onmessage = (e: MessageEvent<number>) => {
+      setState((s) => ({ ...s, localElapsed: e.data }));
+    };
+    worker.postMessage(fromSeconds);
+    workerRef.current = worker;
+  }
+
+  async function connectStomp() {
+    if (stompRef.current?.active) return;
+
+    const SockJS = (await import('sockjs-client')).default;
+    const wsBase = (process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:8080/api/v1').replace('/api/v1', '');
+    const token = getAccessToken();
+
+    const client = new StompClient({
+      webSocketFactory: () => new SockJS(`${wsBase}/ws`) as WebSocket,
+      connectHeaders: { Authorization: `Bearer ${token ?? ''}` },
+      reconnectDelay: 5000,
+      onConnect: () => {
+        client.subscribe('/user/queue/focus', (msg) => {
+          const nudge: NudgeMessage = JSON.parse(msg.body);
+          if (nudge.type === 'AUTO_PAUSE') {
+            showSystemNotification(
+              'MindFlow — Sesión pausada',
+              'Tu sesión fue pausada automáticamente por inactividad.',
+            );
+          } else {
+            showSystemNotification(
+              'MindFlow — ¿Sigues ahí?',
+              nudge.message,
+            );
+          }
+          setState((s) => ({
+            ...s,
+            nudge,
+            ...(nudge.type === 'AUTO_PAUSE'
+              ? {
+                  session: s.session
+                    ? { ...s.session, status: 'PAUSED' as const, elapsedSeconds: nudge.elapsedSeconds }
+                    : s.session,
+                  localElapsed: nudge.elapsedSeconds,
+                }
+              : {}),
+          }));
+          if (nudge.type === 'AUTO_PAUSE') clearTick();
+        });
+
+        heartbeatRef.current = setInterval(() => {
+          try {
+            const idleMs = Date.now() - lastInteractionRef.current;
+            const windowActive = document.hasFocus();
+            // Enviar heartbeat solo si el browser tiene el foco Y el usuario
+            // interactuó en los últimos 60 segundos
+            if (client.active && windowActive && idleMs < 60_000) {
+              client.publish({ destination: '/app/focus/heartbeat', body: '' });
+            }
+          } catch {
+            // Conexión cerrada — el cliente se reconectará automáticamente
+          }
+        }, 30000);
+      },
+    });
+
+    client.activate();
+    stompRef.current = client;
+  }
+
+  function disconnectStomp() {
+    clearHeartbeat();
+    stompRef.current?.deactivate();
+    stompRef.current = null;
+  }
+
+  /** Solicita permiso de notificaciones del sistema (silencioso si ya fue respondido) */
+  function requestNotificationPermission() {
+    if (typeof Notification !== 'undefined' && Notification.permission === 'default') {
+      Notification.requestPermission();
+    }
+  }
+
+  /** Muestra una notificación del sistema si el permiso está concedido */
+  function showSystemNotification(title: string, body: string) {
+    if (typeof Notification === 'undefined') {
+      console.warn('[MindFlow] Notifications API not available');
+      return;
+    }
+    console.log(`[MindFlow] Notification permission: ${Notification.permission}`);
+    if (Notification.permission === 'granted') {
+      try {
+        new Notification(title, { body, icon: '/favicon.ico' });
+      } catch (err) {
+        console.error('[MindFlow] Failed to show notification:', err);
+      }
+    } else if (Notification.permission === 'default') {
+      // Permiso nunca solicitado o descartado — volver a intentar
+      Notification.requestPermission().then((result) => {
+        console.log(`[MindFlow] Permission result after re-request: ${result}`);
+        if (result === 'granted') {
+          new Notification(title, { body, icon: '/favicon.ico' });
+        }
+      });
+    } else {
+      console.warn('[MindFlow] Notification permission denied by user');
+    }
+  }
+
+  /** Adopts a session response into local state and starts ticking if ACTIVE */
+  function adoptSession(task: TaskResponse, data: FocusSessionResponse) {
+    setState((s) => ({
+      ...s,
+      task,
+      session: data,
+      localElapsed: data.elapsedSeconds,
+      isPending: false,
+      error: null,
+      nudge: null,
+    }));
+    if (data.status === 'ACTIVE') startTick(data.elapsedSeconds);
+    requestNotificationPermission();
+    connectStomp();
+  }
+
+  const abandon = useCallback(async () => {
+    try {
+      await apiClient.post('/focus/abandon');
+    } catch {
+      // Best-effort — ignore if there's no session
+    } finally {
+      clearTick();
+      disconnectStomp();
+      setState({ task: null, session: null, localElapsed: 0, isPending: false, nudge: null, error: null });
+    }
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const start = useCallback(async (task: TaskResponse) => {
+    if (startLockRef.current) return;
+    startLockRef.current = true;
+    setState((s) => ({ ...s, isPending: true, error: null }));
+    try {
+      // Check for an existing session first to avoid a 409 from /focus/start.
+      // El backend devuelve 200+body si hay sesión, 204 (sin body) si no hay.
+      let existing: FocusSessionResponse | null = null;
+      const sessionCheck = await apiClient.get<FocusSessionResponse | null>('/focus/session', {
+        validateStatus: (s) => s === 200 || s === 204,
+      });
+      if (sessionCheck.status === 200 && sessionCheck.data) {
+        existing = sessionCheck.data;
+      }
+
+      if (existing) {
+        if (existing.taskId === task.taskId) {
+          // Same task already in session — just adopt it
+          adoptSession(task, existing);
+          return;
+        }
+        // Different task — abandon it before starting the new one
+        try { await apiClient.post('/focus/abandon'); } catch { /* ignore if already gone */ }
+      }
+
+      // Start fresh
+      const { data } = await apiClient.post<FocusSessionResponse>('/focus/start', {
+        taskId: task.taskId,
+      });
+      adoptSession(task, data);
+    } catch {
+      setState((s) => ({
+        ...s,
+        isPending: false,
+        error: 'No se pudo iniciar la sesión. Intenta de nuevo.',
+      }));
+    } finally {
+      startLockRef.current = false;
+    }
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const pause = useCallback(async () => {
+    setState((s) => ({ ...s, isPending: true }));
+    try {
+      const { data } = await apiClient.post<FocusSessionResponse>('/focus/pause');
+      clearTick();
+      setState((s) => ({
+        ...s,
+        session: data,
+        localElapsed: data.elapsedSeconds,
+        isPending: false,
+      }));
+    } catch {
+      setState((s) => ({ ...s, isPending: false }));
+    }
+  }, []);
+
+  const resume = useCallback(async () => {
+    setState((s) => ({ ...s, isPending: true, nudge: null }));
+    try {
+      const { data } = await apiClient.post<FocusSessionResponse>('/focus/resume');
+      setState((s) => ({
+        ...s,
+        session: data,
+        localElapsed: data.elapsedSeconds,
+        isPending: false,
+      }));
+      startTick(data.elapsedSeconds);
+    } catch {
+      setState((s) => ({ ...s, isPending: false }));
+    }
+  }, []);
+
+  const stop = useCallback(async (req: StopFocusRequest) => {
+    setState((s) => ({ ...s, isPending: true }));
+    try {
+      await apiClient.post<FocusSessionResponse>('/focus/stop', req);
+      clearTick();
+      disconnectStomp();
+      setState({ task: null, session: null, localElapsed: 0, isPending: false, nudge: null, error: null });
+    } catch {
+      setState((s) => ({ ...s, isPending: false }));
+    }
+  }, []);
+
+  const dismissNudge = useCallback(() => {
+    setState((s) => ({ ...s, nudge: null }));
+  }, []);
+
+  return {
+    task: state.task,
+    session: state.session,
+    localElapsed: state.localElapsed,
+    isPending: state.isPending,
+    nudge: state.nudge,
+    error: state.error,
+    isActive: state.session !== null,
+    start,
+    pause,
+    resume,
+    stop,
+    abandon,
+    dismissNudge,
+  };
+}

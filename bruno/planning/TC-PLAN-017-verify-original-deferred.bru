@@ -1,0 +1,21 @@
+meta {
+  name: TC-PLAN-017 Verificar original DEFERRED tras defer
+  type: http
+  seq: 17
+}
+
+get {
+  url: {{baseUrl}}/api/v1/tasks/{{overdueTaskId}}
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{accessToken}}
+}
+
+assert {
+  res.status: eq 200
+  res.body.status: eq DEFERRED
+  res.body.taskId: eq {{overdueTaskId}}
+}

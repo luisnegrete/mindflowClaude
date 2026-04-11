@@ -81,6 +81,12 @@ export default function InboxCard({ task }: Props) {
   }
 
   function handlePlanDay(targetDate: string) {
+    // Validación: tiempo estimado obligatorio para planificar
+    if (!task.estimatedMinutes || task.estimatedMinutes <= 0) {
+      setNnPlanError('Esta tarea no tiene tiempo estimado. Edítala y asígnale una duración antes de planificarla.');
+      return;
+    }
+
     if (task.isNonNegotiable) {
       const weekData = queryClient.getQueryData<WeeklyContainerResponse>(weeklyQueryKey(weekDate));
       const dayNnCount = weekData?.tasks.filter(

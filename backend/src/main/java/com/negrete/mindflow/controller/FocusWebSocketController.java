@@ -6,9 +6,9 @@ import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.RequiredArgsConstructor;
 import org.springframework.messaging.handler.annotation.MessageMapping;
-import org.springframework.security.core.annotation.AuthenticationPrincipal;
-import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.stereotype.Controller;
+
+import java.security.Principal;
 
 /**
  * Controlador WebSocket para manejar los latidos (heartbeats) de las sesiones
@@ -40,9 +40,9 @@ public class FocusWebSocketController {
     // El cliente envía un frame STOMP a /app/focus/heartbeat cada 30s
     @MessageMapping("/focus/heartbeat")
     @Operation(summary = "Enviar latido de sesión de enfoque")
-    public void heartbeat(@AuthenticationPrincipal UserDetails principal) {
+    public void heartbeat(Principal principal) {
         if (principal != null) {
-            focusTimerService.heartbeat(principal.getUsername());
+            focusTimerService.heartbeat(principal.getName());
         }
     }
 }

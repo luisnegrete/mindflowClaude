@@ -84,10 +84,20 @@ public class FocusController {
         return ResponseEntity.ok(focusTimerService.stop(principal.getUsername(), request));
     }
 
+    @PostMapping("/abandon")
+    @Operation(summary = "Abandonar sesión de enfoque (sin registrar TaskLog, tarea queda PAUSED)")
+    public ResponseEntity<Void> abandon(
+            @AuthenticationPrincipal UserDetails principal) {
+        focusTimerService.abandon(principal.getUsername());
+        return ResponseEntity.noContent().build();
+    }
+
     @GetMapping("/session")
-    @Operation(summary = "Obtener sesión de enfoque activa")
+    @Operation(summary = "Obtener sesión de enfoque activa. 204 si no hay sesión activa.")
     public ResponseEntity<FocusSessionResponse> getSession(
             @AuthenticationPrincipal UserDetails principal) {
-        return ResponseEntity.ok(focusTimerService.getSession(principal.getUsername()));
+        return focusTimerService.getSession(principal.getUsername())
+                .map(ResponseEntity::ok)
+                .orElse(ResponseEntity.noContent().build());
     }
 }

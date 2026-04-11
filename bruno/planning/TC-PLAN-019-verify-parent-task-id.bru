@@ -1,0 +1,26 @@
+meta {
+  name: TC-PLAN-019 Verificar parentTaskId del clon
+  type: http
+  seq: 19
+}
+
+get {
+  url: {{baseUrl}}/api/v1/tasks/{{clonedTaskId}}
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{accessToken}}
+}
+
+assert {
+  res.status: eq 200
+  res.body.parentTaskId: isDefined
+}
+
+script:post-response {
+  test("parentTaskId apunta al original", () => {
+    expect(res.body.parentTaskId).to.eq(Number(bru.getEnvVar("overdueTaskId")));
+  });
+}

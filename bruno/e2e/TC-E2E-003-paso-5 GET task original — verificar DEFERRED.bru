@@ -1,0 +1,30 @@
+meta {
+  name: TC-E2E-003 paso 5 — GET task original verificar DEFERRED
+  type: http
+  seq: 5
+}
+
+get {
+  url: {{baseUrl}}/api/v1/tasks/{{e2e3OriginalId}}
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{accessToken}}
+}
+
+assert {
+  res.status: eq 200
+  res.body.status: eq DEFERRED
+  res.body.taskId: eq {{e2e3OriginalId}}
+}
+
+script:post-response {
+  test("Original tiene status DEFERRED", () => {
+    expect(res.body.status).to.eq("DEFERRED");
+  });
+  test("Original no tiene parentTaskId (es la raíz)", () => {
+    expect(res.body.parentTaskId).to.be.null;
+  });
+}

@@ -1,0 +1,28 @@
+meta {
+  name: TC-PLAN-023 POST defer segundo nivel — parentTaskId en nieto
+  type: http
+  seq: 23
+}
+
+post {
+  url: {{baseUrl}}/api/v1/planning/tasks/{{overdueTaskId2}}/defer
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{accessToken}}
+}
+
+assert {
+  res.status: eq 200
+  res.body.status: eq RAW
+  res.body.parentTaskId: isDefined
+}
+
+script:post-response {
+  bru.setEnvVar("grandchildTaskId", String(res.body.taskId));
+  test("Nieto tiene parentTaskId apuntando al clon (segundo nivel)", () => {
+    expect(res.body.parentTaskId).to.eq(Number(bru.getEnvVar("overdueTaskId2")));
+  });
+}

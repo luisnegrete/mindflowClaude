@@ -32,6 +32,7 @@ export function useQuickCreate() {
         createdAt: new Date().toISOString(),
         completedAt: null,
         parentTaskId: null,
+        focusElapsedSeconds: 0,
       };
 
       queryClient.setQueryData<TaskResponse[]>(INBOX_QUERY_KEY, (old = []) => [

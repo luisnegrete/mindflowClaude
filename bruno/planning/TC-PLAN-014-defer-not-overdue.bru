@@ -1,0 +1,19 @@
+meta {
+  name: TC-PLAN-014 POST defer — tarea no rezagada (semana actual) → 409
+  type: http
+  seq: 14
+}
+
+post {
+  url: {{baseUrl}}/api/v1/planning/tasks/{{taskId}}/defer
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{accessToken}}
+}
+
+assert {
+  res.status: eq 409
+}

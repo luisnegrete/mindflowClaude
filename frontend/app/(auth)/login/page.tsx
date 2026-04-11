@@ -31,7 +31,8 @@ export default function LoginPage() {
       router.push('/dashboard');
     } catch (err) {
       const axiosErr = err as AxiosError<{ error?: string; message?: string }>;
-      setError(axiosErr.response?.data?.error ?? axiosErr.response?.data?.message ?? 'Error al iniciar sesión');
+      const msg = axiosErr.response?.data?.error ?? axiosErr.response?.data?.message;
+      setError(msg ?? 'Error al iniciar sesión. Intenta de nuevo.');
     } finally {
       setLoading(false);
     }

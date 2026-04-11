@@ -1,0 +1,26 @@
+meta {
+  name: TC-PLAN-009 GET overdue sin tareas rezagadas → array vacío
+  type: http
+  seq: 9
+}
+
+get {
+  url: {{baseUrl}}/api/v1/planning/overdue
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{accessTokenUserB}}
+}
+
+assert {
+  res.status: eq 200
+  res.body: isArray
+}
+
+script:post-response {
+  test("Array vacío cuando no hay rezagadas", () => {
+    expect(res.body.length).to.eq(0);
+  });
+}

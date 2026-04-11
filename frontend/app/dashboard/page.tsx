@@ -20,6 +20,8 @@ import { useAssignToWeek } from '@/hooks/useAssignToWeek';
 import { weeklyQueryKey } from '@/hooks/useWeeklyContainer';
 import { getMondayOf, toISODate, formatDayLabel, formatMinutes } from '@/lib/dates';
 import { TaskResponse, WeeklyContainerResponse } from '@/lib/types';
+import SmartPickPanel from '@/components/focus/SmartPickPanel';
+import FocusTimerView from '@/components/focus/FocusTimerView';
 
 export default function DashboardPage() {
   const user = useAuthStore((s) => s.user);
@@ -29,6 +31,8 @@ export default function DashboardPage() {
 
   const [weekDate, setWeekDate] = useState(() => toISODate(getMondayOf(new Date())));
   const [nnWarning, setNnWarning] = useState<string | null>(null);
+  const [smartPickOpen, setSmartPickOpen] = useState(false);
+  const [focusTask, setFocusTask] = useState<TaskResponse | null>(null);
 
   const sensors = useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: 8 } }),
@@ -45,6 +49,13 @@ export default function DashboardPage() {
     const targetWeek = over.data.current?.weekDate as string ?? weekDate;
 
     if (!task?.taskId || !targetDate || !fromInbox) return;
+
+    // Validación: tiempo estimado obligatorio para planificar
+    if (!task.estimatedMinutes || task.estimatedMinutes <= 0) {
+      setNnWarning('Esta tarea no tiene tiempo estimado. Asígnale una duración antes de planificarla.');
+      setTimeout(() => setNnWarning(null), 4000);
+      return;
+    }
 
     if (task.isNonNegotiable) {
       const weekData = queryClient.getQueryData<WeeklyContainerResponse>(weeklyQueryKey(targetWeek));
@@ -98,14 +109,25 @@ export default function DashboardPage() {
       <DndContext sensors={sensors} onDragEnd={handleDragEnd}>
         <main className="flex-1 max-w-6xl mx-auto w-full px-4 py-8 space-y-8">
 
-          {/* Saludo */}
-          <div>
-            <h1 className="text-2xl font-bold mb-1">
-              {hasHydrated ? `Hola, ${user?.username} 👋` : 'Cargando…'}
-            </h1>
-            <p className="text-gray-500 dark:text-gray-400">
-              {hasHydrated && `Nivel ${user?.level} · ${user?.experiencePoints} XP`}
-            </p>
+          {/* Saludo + botón Smart Pick */}
+          <div className="flex items-center justify-between gap-4">
+            <div>
+              <h1 className="text-2xl font-bold mb-1">
+                {hasHydrated ? `Hola, ${user?.username} 👋` : 'Cargando…'}
+              </h1>
+              <p className="text-gray-500 dark:text-gray-400">
+                {hasHydrated && `Nivel ${user?.level} · ${user?.experiencePoints} XP`}
+              </p>
+            </div>
+            <button
+              onClick={() => setSmartPickOpen(true)}
+              className="shrink-0 flex items-center gap-2 rounded-xl bg-blue-600 hover:bg-blue-700 active:bg-blue-800 text-white text-sm font-medium px-4 py-2.5 transition-colors shadow-sm"
+            >
+              <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 10V3L4 14h7v7l9-11h-7z" />
+              </svg>
+              ¿Qué hago ahora?
+            </button>
           </div>
 
           {/* Tareas rezagadas de semanas anteriores */}
@@ -133,6 +155,25 @@ export default function DashboardPage() {
           </div>
         </main>
       </DndContext>
+
+      {/* Focus Timer */}
+      {focusTask && (
+        <FocusTimerView
+          task={focusTask}
+          onClose={() => setFocusTask(null)}
+        />
+      )}
+
+      {/* Smart Pick panel */}
+      {smartPickOpen && (
+        <SmartPickPanel
+          onSelect={(task) => {
+            setSmartPickOpen(false);
+            setFocusTask(task);
+          }}
+          onClose={() => setSmartPickOpen(false)}
+        />
+      )}
     </div>
   );
 }
