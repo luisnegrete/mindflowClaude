@@ -67,12 +67,17 @@ public interface TaskRepository extends JpaRepository<Task, Integer> {
                         Integer userId, LocalDate planningWeek);
 
         // Tareas candidatas para Smart Pick:
-        // sin target_date o con target_date <= hoy, estado PENDING
+        // - PENDING: sin targetDate o con targetDate <= hoy
+        // - IN_PROGRESS / PAUSED: siempre incluidas (el usuario debe poder retomarlas)
         @Query("""
                         SELECT t FROM Task t
                         WHERE t.user.userId = :userId
-                          AND t.status = 'PENDING'
-                          AND (t.targetDate IS NULL OR t.targetDate <= :today)
+                          AND t.status IN ('PENDING', 'IN_PROGRESS', 'PAUSED')
+                          AND (
+                            t.status IN ('IN_PROGRESS', 'PAUSED')
+                            OR t.targetDate IS NULL
+                            OR t.targetDate <= :today
+                          )
                         ORDER BY t.isNonNegotiable DESC, t.priority ASC, t.createdAt ASC
                         """)
         List<Task> findCandidatesForSmartPick(@Param("userId") Integer userId, @Param("today") LocalDate today);

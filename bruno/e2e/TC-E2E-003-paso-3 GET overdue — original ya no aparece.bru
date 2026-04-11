@@ -1,0 +1,28 @@
+meta {
+  name: TC-E2E-003 paso 3 — GET overdue original ya no aparece
+  type: http
+  seq: 3
+}
+
+get {
+  url: {{baseUrl}}/api/v1/planning/overdue
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{accessToken}}
+}
+
+assert {
+  res.status: eq 200
+  res.body: isArray
+}
+
+script:post-response {
+  const originalId = Number(bru.getEnvVar("e2e3OriginalId"));
+  const found = res.body.find(t => t.taskId === originalId);
+  test("Original DEFERRED no aparece en lista rezagadas", () => {
+    expect(found).to.be.undefined;
+  });
+}

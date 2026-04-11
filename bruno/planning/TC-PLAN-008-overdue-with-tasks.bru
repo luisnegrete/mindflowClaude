@@ -1,0 +1,35 @@
+meta {
+  name: TC-PLAN-008 GET overdue con tareas rezagadas existentes
+  type: http
+  seq: 8
+}
+
+get {
+  url: {{baseUrl}}/api/v1/planning/overdue
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{accessToken}}
+}
+
+assert {
+  res.status: eq 200
+  res.body: isArray
+  res.body[0].taskId: isDefined
+  res.body[0].status: isDefined
+  res.body[0].planningWeek: isDefined
+}
+
+script:post-response {
+  const tasks = res.body;
+  test("Lista no vacía", () => { expect(tasks.length).to.be.greaterThan(0); });
+  test("Solo estados rezagables", () => {
+    const validStatuses = ["PENDING", "IN_PROGRESS", "PAUSED"];
+    tasks.forEach(t => expect(validStatuses).to.include(t.status));
+  });
+  if (tasks.length > 0) {
+    bru.setEnvVar("overdueTaskId", String(tasks[0].taskId));
+  }
+}

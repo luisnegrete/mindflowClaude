@@ -65,7 +65,7 @@ public class TaskService {
             TaskStatus.RAW, EnumSet.of(TaskStatus.PENDING),
             TaskStatus.PENDING, EnumSet.of(TaskStatus.IN_PROGRESS, TaskStatus.RAW),
             TaskStatus.IN_PROGRESS, EnumSet.of(TaskStatus.PAUSED, TaskStatus.COMPLETED),
-            TaskStatus.PAUSED, EnumSet.of(TaskStatus.IN_PROGRESS),
+            TaskStatus.PAUSED, EnumSet.of(TaskStatus.IN_PROGRESS, TaskStatus.COMPLETED),
             TaskStatus.COMPLETED, EnumSet.noneOf(TaskStatus.class));
 
     // ── Quick-In ──────────────────────────────────────────────

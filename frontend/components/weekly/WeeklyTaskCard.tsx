@@ -36,7 +36,15 @@ export default function WeeklyTaskCard({ task, weekDate, nnCount }: Props) {
   const touchTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const lastTouchTimeRef = useRef<number>(0);
 
-  const isPastDay = task.targetDate ? isPast(new Date(task.targetDate + 'T00:00:00')) : false;
+  const isReadOnly = (task.targetDate ? isPast(new Date(task.targetDate + 'T00:00:00')) : false)
+    || task.status === 'COMPLETED';
+
+  const STATUS_BG: Record<string, string> = {
+    IN_PROGRESS: 'bg-green-50  dark:bg-green-950/40  border-green-200  dark:border-green-800',
+    PAUSED:      'bg-yellow-50 dark:bg-yellow-950/40 border-yellow-200 dark:border-yellow-800',
+    COMPLETED:   'bg-indigo-50 dark:bg-indigo-950/40 border-indigo-200 dark:border-indigo-800',
+  };
+  const cardBg = STATUS_BG[task.status] ?? 'bg-white dark:bg-gray-900 border-gray-200 dark:border-gray-700';
 
   const { data: categories } = useCategories();
   const category = categories?.find(c => c.categoryId === task.categoryId);
@@ -56,12 +64,15 @@ export default function WeeklyTaskCard({ task, weekDate, nnCount }: Props) {
   }
 
   function computeTooltipPosition(rect: DOMRect) {
-    const tooltipWidth = 224; // w-56
+    const tooltipWidth = 224;  // w-56
+    const tooltipHeight = 220; // altura máxima estimada del tooltip
     const spaceRight = window.innerWidth - rect.right;
     const left = spaceRight >= tooltipWidth + 12
       ? rect.right + 8
       : rect.left - tooltipWidth - 8;
-    return { top: rect.top, left: Math.max(8, left) };
+    // Si el tooltip se saldría por abajo, lo sube para que quede dentro del viewport
+    const top = Math.min(rect.top, window.innerHeight - tooltipHeight - 8);
+    return { top: Math.max(8, top), left: Math.max(8, left) };
   }
 
   function handleMouseEnter() {
@@ -105,7 +116,7 @@ export default function WeeklyTaskCard({ task, weekDate, nnCount }: Props) {
           opacity: isDragging ? 0.4 : 1,
         }}
         {...attributes}
-        className="flex items-center gap-2 rounded-lg border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-900 px-2 py-2 text-sm select-none"
+        className={`flex items-center gap-2 rounded-lg border px-2 py-2 text-sm select-none ${cardBg}`}
         onMouseEnter={handleMouseEnter}
         onMouseLeave={() => setHovered(false)}
       >
@@ -131,11 +142,11 @@ export default function WeeklyTaskCard({ task, weekDate, nnCount }: Props) {
         {/* Título — clic abre el panel de edición (solo días no pasados) */}
         <span
           className={`truncate flex-1 transition-colors ${
-            isPastDay
+            isReadOnly
               ? 'cursor-default text-gray-400 dark:text-gray-500'
               : 'cursor-pointer hover:text-blue-600 dark:hover:text-blue-400'
           }`}
-          onClick={() => { if (!isPastDay) setEditing((v) => !v); }}
+          onClick={() => { if (!isReadOnly) setEditing(true); }}
           onTouchStart={handleTouchStart}
           onTouchEnd={handleTouchEnd}
           onTouchCancel={handleTouchEnd}
@@ -163,6 +174,30 @@ export default function WeeklyTaskCard({ task, weekDate, nnCount }: Props) {
           className="fixed z-40 w-56 rounded-xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-900 shadow-xl p-3 pointer-events-none space-y-2"
           style={tooltipStyle}
         >
+          {/* Status badge — solo para estados relevantes */}
+          {task.status === 'COMPLETED' && (
+            <div className="flex items-center gap-1.5 rounded-lg bg-indigo-50 dark:bg-indigo-950/50 px-2 py-1">
+              <svg xmlns="http://www.w3.org/2000/svg" className="h-3.5 w-3.5 text-indigo-500 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M5 13l4 4L19 7" />
+              </svg>
+              <span className="text-xs font-semibold text-indigo-600 dark:text-indigo-400">Completada</span>
+            </div>
+          )}
+          {task.status === 'PAUSED' && (
+            <div className="flex items-center gap-1.5 rounded-lg bg-yellow-50 dark:bg-yellow-950/50 px-2 py-1">
+              <svg xmlns="http://www.w3.org/2000/svg" className="h-3.5 w-3.5 text-yellow-500 shrink-0" fill="currentColor" viewBox="0 0 24 24">
+                <path d="M6 4h4v16H6zm8 0h4v16h-4z" />
+              </svg>
+              <span className="text-xs font-semibold text-yellow-600 dark:text-yellow-400">En pausa</span>
+            </div>
+          )}
+          {task.status === 'IN_PROGRESS' && (
+            <div className="flex items-center gap-1.5 rounded-lg bg-green-50 dark:bg-green-950/50 px-2 py-1">
+              <span className="h-2 w-2 rounded-full bg-green-500 animate-pulse shrink-0" />
+              <span className="text-xs font-semibold text-green-600 dark:text-green-400">En ejecución</span>
+            </div>
+          )}
+
           <p className="text-sm font-semibold text-gray-900 dark:text-gray-100 leading-snug">
             {task.title}
           </p>
@@ -208,7 +243,7 @@ export default function WeeklyTaskCard({ task, weekDate, nnCount }: Props) {
         </div>
       )}
 
-      {editing && !isPastDay && (
+      {editing && !isReadOnly && task.status !== 'COMPLETED' && (
         <div
           className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/30 dark:bg-black/50"
           onClick={() => setEditing(false)}

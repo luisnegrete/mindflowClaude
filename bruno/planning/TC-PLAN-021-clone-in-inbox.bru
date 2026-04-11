@@ -1,0 +1,33 @@
+meta {
+  name: TC-PLAN-021 Clon aparece en GET /tasks?status=RAW
+  type: http
+  seq: 21
+}
+
+get {
+  url: {{baseUrl}}/api/v1/tasks?status=RAW
+  body: none
+  auth: bearer
+}
+
+params:query {
+  status: RAW
+}
+
+auth:bearer {
+  token: {{accessToken}}
+}
+
+assert {
+  res.status: eq 200
+  res.body: isArray
+}
+
+script:post-response {
+  const clonedId = Number(bru.getEnvVar("clonedTaskId"));
+  const found = res.body.find(t => t.taskId === clonedId);
+  test("Clon aparece en Inbox (status RAW)", () => {
+    expect(found).to.not.be.undefined;
+    expect(found.status).to.eq("RAW");
+  });
+}

@@ -1,0 +1,21 @@
+meta {
+  name: TC-PLAN-012 POST defer — tarea rezagada IN_PROGRESS
+  type: http
+  seq: 12
+}
+
+post {
+  url: {{baseUrl}}/api/v1/planning/tasks/{{overdueTaskIdInProgress}}/defer
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{accessToken}}
+}
+
+assert {
+  res.status: eq 200
+  res.body.status: eq RAW
+  res.body.parentTaskId: isDefined
+}

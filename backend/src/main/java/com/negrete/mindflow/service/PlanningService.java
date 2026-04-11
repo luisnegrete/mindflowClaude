@@ -17,7 +17,9 @@ import java.time.DayOfWeek;
 import java.time.LocalDate;
 import java.time.temporal.TemporalAdjusters;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
+import java.util.Map;
 
 /**
  * Servicio para la lógica de planificación de tareas.
@@ -173,10 +175,25 @@ public class PlanningService {
         int alreadyPlanned = taskRepository.sumEstimatedMinutesForDate(user.getUserId(), today);
         int available = Math.max(0, DEFAULT_DAILY_CAPACITY_MIN - alreadyPlanned);
 
-        List<Task> candidates = taskRepository
-                .findCandidatesForSmartPick(user.getUserId(), today);
+        // Orden correcto: NN primero, luego HIGH → MEDIUM → LOW → sin prioridad,
+        // luego por fecha de creación. Se ordena en Java porque ORDER BY priority ASC
+        // es alfabético (HIGH, LOW, MEDIUM) y no respeta el orden de negocio.
+        Map<String, Integer> priorityRank = Map.of("HIGH", 1, "MEDIUM", 2, "LOW", 3);
 
-        // Selecciona tareas hasta llenar la capacidad disponible
+        List<Task> candidates = taskRepository
+                .findCandidatesForSmartPick(user.getUserId(), today)
+                .stream()
+                .sorted(Comparator
+                        .comparing(Task::getIsNonNegotiable, Comparator.reverseOrder())
+                        .thenComparingInt(t -> t.getPriority() != null
+                                ? priorityRank.getOrDefault(t.getPriority().name(), 4)
+                                : 4)
+                        .thenComparing(Task::getCreatedAt))
+                .toList();
+
+        // Selecciona tareas hasta llenar la capacidad disponible.
+        // Las tareas con targetDate = hoy ya están contadas en alreadyPlanned,
+        // por lo que no se suman a accumulated (evita doble conteo).
         List<TaskResponse> suggestions = new ArrayList<>();
         int accumulated = 0;
 
@@ -185,10 +202,18 @@ public class PlanningService {
                     ? candidate.getEstimatedMinutes()
                     : 0;
 
-            // Siempre incluye No Negociables aunque superen la capacidad
-            if (candidate.getIsNonNegotiable() || accumulated + estimated <= available) {
+            boolean alreadyPlannedToday = today.equals(candidate.getTargetDate());
+            boolean isActive = candidate.getStatus() == TaskStatus.IN_PROGRESS
+                    || candidate.getStatus() == TaskStatus.PAUSED;
+
+            // Siempre incluye: No Negociables, tareas ya comprometidas para hoy,
+            // y tareas en curso o pausadas (el usuario debe poder retomarlas)
+            if (candidate.getIsNonNegotiable() || alreadyPlannedToday || isActive
+                    || accumulated + estimated <= available) {
                 suggestions.add(TaskResponse.from(candidate));
-                accumulated += estimated;
+                if (!alreadyPlannedToday && !isActive) {
+                    accumulated += estimated;
+                }
             }
         }
 

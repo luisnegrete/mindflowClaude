@@ -1,0 +1,19 @@
+meta {
+  name: TC-PLAN-016 POST defer — tarea de otro usuario → 404
+  type: http
+  seq: 16
+}
+
+post {
+  url: {{baseUrl}}/api/v1/planning/tasks/{{overdueTaskId}}/defer
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{accessTokenUserB}}
+}
+
+assert {
+  res.status: eq 404
+}

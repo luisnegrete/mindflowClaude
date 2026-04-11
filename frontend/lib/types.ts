@@ -42,6 +42,7 @@ export interface TaskResponse {
   createdAt: string;
   completedAt: string | null;
   parentTaskId: number | null;
+  focusElapsedSeconds: number;
 }
 
 export interface QuickTaskRequest {
@@ -80,6 +81,42 @@ export interface WeeklyContainerResponse {
   totalEstimatedMinutes: number;
   nonNegotiableCount: number;
   tasks: TaskResponse[];
+}
+
+// Smart Pick
+export interface SmartPickResponse {
+  date: string;
+  dailyCapacityMinutes: number;
+  minutesAlreadyPlanned: number;
+  minutesAvailable: number;
+  suggestions: TaskResponse[];
+}
+
+// Focus Timer
+export type FocusStatus = 'ACTIVE' | 'PAUSED' | 'COMPLETED';
+
+export interface FocusSessionResponse {
+  taskId: number;
+  status: FocusStatus;
+  startTime: string;
+  elapsedSeconds: number;
+  totalPausedSeconds: number;
+}
+
+export interface StartFocusRequest {
+  taskId: number;
+}
+
+export interface StopFocusRequest {
+  cognitiveLoad: number;
+  happinessScore: number;
+  interruptionNote?: string | null;
+}
+
+export interface NudgeMessage {
+  type: 'NUDGE' | 'AUTO_PAUSE';
+  message: string;
+  elapsedSeconds: number;
 }
 
 // API error shape from Spring Boot

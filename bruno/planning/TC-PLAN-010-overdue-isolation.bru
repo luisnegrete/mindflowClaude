@@ -1,0 +1,27 @@
+meta {
+  name: TC-PLAN-010 GET overdue solo devuelve tareas del usuario autenticado
+  type: http
+  seq: 10
+}
+
+get {
+  url: {{baseUrl}}/api/v1/planning/overdue
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{accessTokenUserB}}
+}
+
+assert {
+  res.status: eq 200
+  res.body: isArray
+}
+
+script:post-response {
+  const tasks = res.body;
+  test("No contiene tareas del usuario A", () => {
+    tasks.forEach(t => expect(t.userId).to.not.eq(bru.getEnvVar("userId")));
+  });
+}

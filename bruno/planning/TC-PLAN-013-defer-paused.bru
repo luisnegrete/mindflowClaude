@@ -1,0 +1,21 @@
+meta {
+  name: TC-PLAN-013 POST defer — tarea rezagada PAUSED
+  type: http
+  seq: 13
+}
+
+post {
+  url: {{baseUrl}}/api/v1/planning/tasks/{{overdueTaskIdPaused}}/defer
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{accessToken}}
+}
+
+assert {
+  res.status: eq 200
+  res.body.status: eq RAW
+  res.body.parentTaskId: isDefined
+}

@@ -73,8 +73,11 @@ export default function TaskEditPanel({ task, onClose, nnLimitReached = false, v
     return () => document.removeEventListener('mousedown', handleClickOutside);
   }, []);
 
+  const plannedWithoutTime = !!task.targetDate && (!estimatedMinutes || Number(estimatedMinutes) <= 0);
+
   function requestSave() {
     if (estimatedMinutes && Number(estimatedMinutes) > 480) return;
+    if (plannedWithoutTime) return;
     if (dayLimitError) return;
 
     const missing: string[] = [];
@@ -247,19 +250,21 @@ export default function TaskEditPanel({ task, onClose, nnLimitReached = false, v
             onKeyDown={(e) => {
               if (['e', 'E', '+', '-', '.'].includes(e.key)) e.preventDefault();
             }}
-            onChange={(e) => {
-              const val = e.target.value;
-              if (val === '' || Number(val) <= 480) setEstimatedMinutes(val);
-            }}
+            onChange={(e) => setEstimatedMinutes(e.target.value)}
             placeholder="0"
             className={`w-full rounded-lg border px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 bg-white dark:bg-gray-900 ${
-              estimatedMinutes && Number(estimatedMinutes) > 480
+              (estimatedMinutes && Number(estimatedMinutes) > 480) || plannedWithoutTime
                 ? 'border-red-400 dark:border-red-500'
                 : 'border-gray-300 dark:border-gray-700'
             }`}
           />
           {estimatedMinutes && Number(estimatedMinutes) > 480 && (
-            <p className="mt-1 text-xs text-red-500">Máximo 8 horas (480 min)</p>
+            <p className="mt-1 text-xs text-red-500">
+              Una tarea no puede durar más de 8 horas. Divide el trabajo en partes más pequeñas.
+            </p>
+          )}
+          {plannedWithoutTime && (
+            <p className="mt-1 text-xs text-red-500">Las tareas planificadas deben tener un tiempo estimado mayor a 0.</p>
           )}
           {dayLimitError && (
             <p className="mt-1 text-xs text-red-500">{dayLimitError}</p>

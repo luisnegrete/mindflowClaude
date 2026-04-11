@@ -74,7 +74,7 @@ A continuación el mapa de las cuatro fases, seguido del calendario detallado se
 | **S10** | **Quick-In + Inbox** — Input con Optimistic UI, lista de tareas RAW, swipe to delete, autofocus en mobile | ChatGPT | Captura de tarea aparece en Inbox en menos de 1 segundo |
 | **S11** | **Contenedor semanal + Drag & Drop** — dnd-kit, columnas por día, No Negociables resaltados, contador NN | ChatGPT | Mover tareas entre días con Drag & Drop sincronizado al backend |
 | **S12** | **Enriquecimiento de Tarea (US-03)** — Panel/modal de edición desde Inbox: categoría, prioridad, esfuerzo estimado, descripción; autosave al editar | ChatGPT + Claude | Tarea en Inbox editable con todos los campos; cambios persistidos en backend |
-| **S13** | **Modo Enfoque + Focus Timer** — Web Worker para el timer, UI minimalista, cambio de favicon/título, Smart-Nudge popup a los 10 min | ChatGPT + Claude | Timer corre en background, pop-up de inactividad aparece a los 10 minutos |
+| **S13** | **Modo Enfoque + Focus Timer + Smart Pick (US-07)** — Botón "Sugerirme qué hacer ahora" (`GET /planning/smart-pick`), Web Worker para el timer, UI minimalista, cambio de favicon/título, Smart-Nudge popup a los 10 min | ChatGPT + Claude | Smart Pick sugiere tarea; timer corre en background; pop-up de inactividad aparece a los 10 minutos |
 | **S14** | **Dashboard de Analytics** — Recharts: tiempo estimado vs real, distribución por categoría, scatter cognitivo/felicidad | ChatGPT | 3 gráficos con datos reales del backend |
 | **S15** | **Gamificación en UI** — Barra XP animada (Framer Motion), confetti, badges, streak counter en header | ChatGPT | Flujo completo: completar tarea → puntos → animación → nivel |
 
@@ -130,6 +130,7 @@ Con experiencia básica en Docker, la **semana 16** puede ser la más frustrante
 |---------|-------|-------|---------|
 | 1.0 | Marzo 2026 | José Luis Negrete | Versión inicial — 17 semanas, 4 fases, ~125h totales |
 | 1.1 | Abril 2026 | José Luis Negrete | S12 agregado: Enriquecimiento de Tarea (US-03); S12–S14 renumerados a S13–S15; Fase 4 pasa a S16–S18; total 18 semanas, ~130h |
+| 1.2 | Abril 2026 | José Luis Negrete | S13 ampliado: Smart Pick (US-07) integrado al sprint de Modo Enfoque; backend ya disponible desde S5 |
 
 ---
 

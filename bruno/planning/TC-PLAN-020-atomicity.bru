@@ -1,0 +1,28 @@
+meta {
+  name: TC-PLAN-020 Verificar atomicidad defer (original + clon correctos)
+  type: http
+  seq: 20
+}
+
+get {
+  url: {{baseUrl}}/api/v1/tasks/{{overdueTaskId}}
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{accessToken}}
+}
+
+assert {
+  res.status: eq 200
+  res.body.status: eq DEFERRED
+}
+
+script:post-response {
+  // Verificación indirecta de atomicidad: si el original es DEFERRED,
+  // el clon RAW fue creado en la misma transacción (verificar con TC-PLAN-018)
+  test("Original marcado como DEFERRED (primera mitad de la transacción OK)", () => {
+    expect(res.body.status).to.eq("DEFERRED");
+  });
+}

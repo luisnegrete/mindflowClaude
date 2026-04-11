@@ -37,6 +37,10 @@ public class FocusSession {
     @Builder.Default
     private long totalPausedSeconds = 0;
 
+    // Tiempo acumulado de sesiones anteriores para esta tarea
+    @Builder.Default
+    private long accumulatedSeconds = 0;
+
     private Instant lastHeartbeat;
 
     // Se marca cuando el Smart-Nudge fue enviado (para detectar timeout)
@@ -47,7 +51,8 @@ public class FocusSession {
         Instant end = (status == SessionStatus.PAUSED && pausedAt != null)
                 ? pausedAt
                 : Instant.now();
-        return (end.getEpochSecond() - startTime.getEpochSecond()) - totalPausedSeconds;
+        long currentSessionSeconds = (end.getEpochSecond() - startTime.getEpochSecond()) - totalPausedSeconds;
+        return accumulatedSeconds + currentSessionSeconds;
     }
 
     public enum SessionStatus {

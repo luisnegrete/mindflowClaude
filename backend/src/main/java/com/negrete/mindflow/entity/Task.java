@@ -91,6 +91,10 @@ public class Task {
     @Column(name = "parent_task_id")
     private Integer parentTaskId;
 
+    @Builder.Default
+    @Column(name = "focus_elapsed_seconds", nullable = false)
+    private Integer focusElapsedSeconds = 0;
+
     @Column(name = "completed_at")
     private ZonedDateTime completedAt;
 

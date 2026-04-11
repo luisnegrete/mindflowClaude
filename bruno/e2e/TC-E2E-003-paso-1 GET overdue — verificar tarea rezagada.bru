@@ -1,0 +1,32 @@
+meta {
+  name: TC-E2E-003 paso 1 — GET overdue verificar tarea rezagada
+  type: http
+  seq: 1
+}
+
+get {
+  url: {{baseUrl}}/api/v1/planning/overdue
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{accessToken}}
+}
+
+assert {
+  res.status: eq 200
+  res.body: isArray
+  res.body[0].taskId: isDefined
+}
+
+script:post-response {
+  test("Hay al menos una tarea rezagada", () => {
+    expect(res.body.length).to.be.greaterThan(0);
+  });
+  const valid = ["PENDING", "IN_PROGRESS", "PAUSED"];
+  test("Status es PENDING, IN_PROGRESS o PAUSED", () => {
+    expect(valid).to.include(res.body[0].status);
+  });
+  bru.setEnvVar("e2e3OriginalId", String(res.body[0].taskId));
+}
