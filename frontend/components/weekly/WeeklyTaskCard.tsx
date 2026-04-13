@@ -155,7 +155,21 @@ export default function WeeklyTaskCard({ task, weekDate, nnCount }: Props) {
           {task.title}
         </span>
 
-        {task.estimatedMinutes > 0 && (
+        {task.status === 'COMPLETED' && task.focusElapsedSeconds > 0 ? (
+          <span
+            className="shrink-0 inline-flex items-center gap-1 text-xs text-indigo-500 dark:text-indigo-400"
+            title="Tiempo real invertido"
+            onTouchStart={handleTouchStart}
+            onTouchEnd={handleTouchEnd}
+            onTouchCancel={handleTouchEnd}
+            onTouchMove={handleTouchEnd}
+          >
+            <svg xmlns="http://www.w3.org/2000/svg" className="h-3 w-3" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
+            </svg>
+            {formatMinutes(Math.ceil(task.focusElapsedSeconds / 60))}
+          </span>
+        ) : task.estimatedMinutes > 0 ? (
           <span
             className="shrink-0 text-xs text-gray-400"
             onTouchStart={handleTouchStart}
@@ -165,7 +179,7 @@ export default function WeeklyTaskCard({ task, weekDate, nnCount }: Props) {
           >
             {formatMinutes(task.estimatedMinutes)}
           </span>
-        )}
+        ) : null}
       </div>
 
       {/* Tooltip flotante con info completa */}
@@ -224,22 +238,43 @@ export default function WeeklyTaskCard({ task, weekDate, nnCount }: Props) {
             </div>
           )}
 
-          {(category || task.estimatedMinutes > 0) && (
-            <div className="flex items-center gap-3 text-xs text-gray-500 dark:text-gray-400">
-              {category && (
-                <span className="flex items-center gap-1">
-                  <span
-                    className="h-2 w-2 rounded-full shrink-0"
-                    style={{ backgroundColor: category.colorCode }}
-                  />
-                  {category.name}
-                </span>
-              )}
-              {task.estimatedMinutes > 0 && (
-                <span>{formatMinutes(task.estimatedMinutes)}</span>
-              )}
+          {category && (
+            <div className="flex items-center gap-1 text-xs text-gray-500 dark:text-gray-400">
+              <span
+                className="h-2 w-2 rounded-full shrink-0"
+                style={{ backgroundColor: category.colorCode }}
+              />
+              {category.name}
             </div>
           )}
+
+          {task.status === 'COMPLETED' ? (
+            <div className="flex flex-col gap-0.5 text-xs">
+              {task.focusElapsedSeconds > 0 ? (
+                <>
+                  <span className="flex items-center gap-1 font-medium text-indigo-600 dark:text-indigo-400">
+                    <svg xmlns="http://www.w3.org/2000/svg" className="h-3 w-3 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
+                    </svg>
+                    Tiempo invertido: {formatMinutes(Math.ceil(task.focusElapsedSeconds / 60))}
+                  </span>
+                  {task.estimatedMinutes > 0 && (
+                    <span className="text-gray-400 dark:text-gray-500 line-through pl-4">
+                      Estimado: {formatMinutes(task.estimatedMinutes)}
+                    </span>
+                  )}
+                </>
+              ) : task.estimatedMinutes > 0 ? (
+                <span className="text-gray-400 dark:text-gray-500">
+                  Estimado: {formatMinutes(task.estimatedMinutes)}
+                </span>
+              ) : null}
+            </div>
+          ) : task.estimatedMinutes > 0 ? (
+            <div className="text-xs text-gray-500 dark:text-gray-400">
+              {formatMinutes(task.estimatedMinutes)}
+            </div>
+          ) : null}
         </div>
       )}
 

@@ -56,7 +56,12 @@ export default function TaskEditPanel({ task, onClose, nnLimitReached = false, v
     const weekData = queryClient.getQueryData<WeeklyContainerResponse>(weeklyQueryKey(weekDate));
     const dayTotal = weekData?.tasks
       .filter((t) => t.targetDate === task.targetDate && t.taskId !== task.taskId)
-      .reduce((sum, t) => sum + (t.estimatedMinutes ?? 0), 0) ?? 0;
+      .reduce((sum, t) => {
+        const mins = t.status === 'COMPLETED'
+          ? (t.focusElapsedSeconds > 0 ? Math.ceil(t.focusElapsedSeconds / 60) : (t.estimatedMinutes ?? 0))
+          : (t.estimatedMinutes ?? 0);
+        return sum + mins;
+      }, 0) ?? 0;
     return dayTotal + mins > 480
       ? `Este día ya tiene ${formatMinutes(dayTotal)} planificados. El total (${formatMinutes(dayTotal + mins)}) superaría el límite de 8h.`
       : null;

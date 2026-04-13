@@ -172,7 +172,13 @@ public class PlanningService {
         User user = resolveUser(email);
         LocalDate today = LocalDate.now();
 
-        int alreadyPlanned = taskRepository.sumEstimatedMinutesForDate(user.getUserId(), today);
+        // Capacidad comprometida = tiempo real de tareas ya completadas
+        // + tiempo estimado de tareas que aún están pendientes/activas.
+        // Esto permite liberar capacidad cuando el usuario termina tareas más rápido
+        // de lo estimado.
+        int completedMinutes = taskRepository.sumActualMinutesCompletedForDate(user.getUserId(), today);
+        int activeMinutes    = taskRepository.sumEstimatedMinutesActiveForDate(user.getUserId(), today);
+        int alreadyPlanned   = completedMinutes + activeMinutes;
         int available = Math.max(0, DEFAULT_DAILY_CAPACITY_MIN - alreadyPlanned);
 
         // Orden correcto: NN primero, luego HIGH → MEDIUM → LOW → sin prioridad,
