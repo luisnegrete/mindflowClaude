@@ -26,8 +26,10 @@ import java.util.Optional;
  * - findCandidatesForSmartPick: Obtiene tareas candidatas para Smart Pick, sin
  * target_date o con target_date <= hoy, estado PENDING, ordenadas por no
  * negociable, prioridad y fecha de creación.
- * - sumEstimatedMinutesForDate: Suma minutos estimados para el día (tareas
- * PENDING o IN_PROGRESS con target_date = día).
+ * - sumActualMinutesCompletedForDate: Minutos reales de tareas COMPLETED hoy
+ * (focus_elapsed_seconds/60 si disponible, else estimated_minutes).
+ * - sumEstimatedMinutesActiveForDate: Minutos estimados de tareas activas hoy
+ * (PENDING, IN_PROGRESS, PAUSED).
  * - countByUserUserId: Cuenta total de tareas creadas por el usuario.
  * - countByUserUserIdAndStatus: Cuenta total de tareas completadas por el
  * usuario.
@@ -82,15 +84,31 @@ public interface TaskRepository extends JpaRepository<Task, Integer> {
                         """)
         List<Task> findCandidatesForSmartPick(@Param("userId") Integer userId, @Param("today") LocalDate today);
 
-        // Suma de minutos estimados para el día (tareas PENDING o IN_PROGRESS con
-        // target_date = día)
+        // Minutos consumidos por tareas COMPLETED hoy:
+        // usa tiempo real (focusElapsedSeconds/60) si está disponible,
+        // o estimatedMinutes como fallback (tarea completada sin Focus Mode).
+        @Query("""
+                        SELECT COALESCE(SUM(
+                            CASE WHEN t.focusElapsedSeconds > 0
+                                 THEN t.focusElapsedSeconds / 60
+                                 ELSE COALESCE(t.estimatedMinutes, 0)
+                            END
+                        ), 0) FROM Task t
+                        WHERE t.user.userId = :userId
+                          AND t.targetDate = :date
+                          AND t.status = 'COMPLETED'
+                        """)
+        int sumActualMinutesCompletedForDate(@Param("userId") Integer userId, @Param("date") LocalDate date);
+
+        // Minutos comprometidos por tareas aún activas hoy (PENDING, IN_PROGRESS, PAUSED):
+        // usa estimatedMinutes porque todavía no han terminado.
         @Query("""
                         SELECT COALESCE(SUM(t.estimatedMinutes), 0) FROM Task t
                         WHERE t.user.userId = :userId
                           AND t.targetDate = :date
-                          AND t.status IN ('PENDING', 'IN_PROGRESS')
+                          AND t.status IN ('PENDING', 'IN_PROGRESS', 'PAUSED')
                         """)
-        int sumEstimatedMinutesForDate(@Param("userId") Integer userId, @Param("date") LocalDate date);
+        int sumEstimatedMinutesActiveForDate(@Param("userId") Integer userId, @Param("date") LocalDate date);
 
         // Total de tareas creadas por el usuario
         long countByUserUserId(Integer userId);

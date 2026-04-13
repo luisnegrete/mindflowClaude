@@ -5,7 +5,14 @@ import { useQueryClient } from '@tanstack/react-query';
 import { TaskResponse, StopFocusRequest } from '@/lib/types';
 import { apiClient, getAccessToken } from '@/lib/axios';
 import { useFocusTimer } from '@/hooks/useFocusTimer';
+import { useCategories } from '@/hooks/useCategories';
 import StopFocusModal from './StopFocusModal';
+
+const PRIORITY_META: Record<string, { label: string; className: string }> = {
+  LOW:    { label: 'Baja',  className: 'bg-blue-100 dark:bg-blue-900/40 text-blue-700 dark:text-blue-300' },
+  MEDIUM: { label: 'Media', className: 'bg-yellow-100 dark:bg-yellow-900/40 text-yellow-700 dark:text-yellow-300' },
+  HIGH:   { label: 'Alta',  className: 'bg-red-100 dark:bg-red-900/40 text-red-700 dark:text-red-300' },
+};
 
 interface Props {
   task: TaskResponse;
@@ -25,6 +32,7 @@ export default function FocusTimerView({ task, onClose }: Props) {
   const { session, localElapsed, isPending, nudge, error, start, pause, resume, stop, dismissNudge } =
     useFocusTimer();
   const queryClient = useQueryClient();
+  const { data: categories } = useCategories();
   const [showStop, setShowStop] = useState(false);
   const [showCloseConfirm, setShowCloseConfirm] = useState(false);
 
@@ -107,7 +115,7 @@ export default function FocusTimerView({ task, onClose }: Props) {
 
   return (
     <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-4 bg-black/50 dark:bg-black/70">
-      <div className={`relative w-full max-w-sm rounded-2xl border shadow-2xl overflow-hidden ${statusBg}`}>
+      <div className={`relative w-full max-w-md rounded-2xl border shadow-2xl overflow-hidden ${statusBg}`}>
 
         {/* Header */}
         <div className={`px-5 pt-5 pb-4 border-b ${
@@ -116,14 +124,11 @@ export default function FocusTimerView({ task, onClose }: Props) {
           : 'border-gray-100 dark:border-gray-800'
         }`}>
           <div className="flex items-start justify-between gap-3">
-            <div className="min-w-0">
+            <div className="min-w-0 flex-1">
               <p className="text-xs text-gray-500 dark:text-gray-400 font-medium uppercase tracking-wide mb-0.5">
                 Modo enfoque
               </p>
-              <h2
-                className="text-sm font-semibold text-gray-900 dark:text-gray-100 truncate"
-                title={task.title}
-              >
+              <h2 className="text-sm font-semibold text-gray-900 dark:text-gray-100 break-words leading-snug">
                 {task.title}
               </h2>
             </div>
@@ -163,6 +168,68 @@ export default function FocusTimerView({ task, onClose }: Props) {
               )}
             </div>
           </div>
+        </div>
+
+        {/* Task info */}
+        <div className="px-5 py-3 space-y-2 border-b border-gray-100 dark:border-gray-800">
+          {/* Badges row */}
+          <div className="flex flex-wrap gap-1.5">
+            {task.priority && (() => {
+              const meta = PRIORITY_META[task.priority];
+              return (
+                <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-medium ${meta.className}`}>
+                  <svg xmlns="http://www.w3.org/2000/svg" className="h-3 w-3" fill="currentColor" viewBox="0 0 24 24">
+                    <path d="M4 3h16l-4 9 4 9H4V3z"/>
+                  </svg>
+                  {meta.label}
+                </span>
+              );
+            })()}
+            {task.isNonNegotiable && (
+              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-medium bg-purple-100 dark:bg-purple-900/40 text-purple-700 dark:text-purple-300">
+                <svg xmlns="http://www.w3.org/2000/svg" className="h-3 w-3" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
+                </svg>
+                No negociable
+              </span>
+            )}
+            {task.estimatedMinutes > 0 && (
+              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-medium bg-gray-100 dark:bg-gray-800 text-gray-600 dark:text-gray-400">
+                <svg xmlns="http://www.w3.org/2000/svg" className="h-3 w-3" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
+                </svg>
+                {task.estimatedMinutes} min
+              </span>
+            )}
+            {task.targetDate && (
+              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-medium bg-gray-100 dark:bg-gray-800 text-gray-600 dark:text-gray-400">
+                <svg xmlns="http://www.w3.org/2000/svg" className="h-3 w-3" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
+                </svg>
+                {new Date(task.targetDate + 'T12:00:00').toLocaleDateString('es-MX', { weekday: 'short', day: 'numeric', month: 'short' })}
+              </span>
+            )}
+            {task.categoryId && categories && (() => {
+              const cat = categories.find(c => c.categoryId === task.categoryId);
+              if (!cat) return null;
+              return (
+                <span
+                  className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-medium"
+                  style={{ backgroundColor: cat.colorCode + '22', color: cat.colorCode }}
+                >
+                  <span className="h-1.5 w-1.5 rounded-full" style={{ backgroundColor: cat.colorCode }} />
+                  {cat.name}
+                </span>
+              );
+            })()}
+          </div>
+
+          {/* Description */}
+          {task.description && (
+            <p className="text-xs text-gray-500 dark:text-gray-400 leading-relaxed">
+              {task.description}
+            </p>
+          )}
         </div>
 
         {/* Timer display */}

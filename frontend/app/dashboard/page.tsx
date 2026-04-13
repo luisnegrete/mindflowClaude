@@ -75,7 +75,12 @@ export default function DashboardPage() {
     const weekData = queryClient.getQueryData<WeeklyContainerResponse>(weeklyQueryKey(targetWeek));
     const dayMinutes = weekData?.tasks
       .filter((t) => t.targetDate === targetDate)
-      .reduce((sum, t) => sum + (t.estimatedMinutes ?? 0), 0) ?? 0;
+      .reduce((sum, t) => {
+        const mins = t.status === 'COMPLETED'
+          ? (t.focusElapsedSeconds > 0 ? Math.ceil(t.focusElapsedSeconds / 60) : (t.estimatedMinutes ?? 0))
+          : (t.estimatedMinutes ?? 0);
+        return sum + mins;
+      }, 0) ?? 0;
     const taskMinutes = task.estimatedMinutes ?? 0;
     if (taskMinutes > 0 && dayMinutes + taskMinutes > 480) {
       const label = formatDayLabel(new Date(targetDate + 'T00:00:00'));

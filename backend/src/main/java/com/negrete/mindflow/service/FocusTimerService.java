@@ -182,10 +182,11 @@ public class FocusTimerService {
 
         taskLogRepository.save(taskLog);
 
-        // Resetear tiempo acumulado — la tarea será marcada COMPLETED por el frontend
+        // Persistir el tiempo real invertido — la tarea será marcada COMPLETED por el frontend
+        long totalElapsed = session.elapsedSeconds();
         taskRepository.findByTaskIdAndUserUserId(session.getTaskId(), user.getUserId())
                 .ifPresent(task -> {
-                    task.setFocusElapsedSeconds(0);
+                    task.setFocusElapsedSeconds((int) totalElapsed);
                     taskRepository.save(task);
                 });
 

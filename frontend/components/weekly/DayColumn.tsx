@@ -16,7 +16,15 @@ export default function DayColumn({ date, tasks, weekDate }: Props) {
   const today = isToday(date);
   const past = isPast(date);
   const nnCount = tasks.filter((t) => t.isNonNegotiable).length;
-  const totalMinutes = tasks.reduce((sum, t) => sum + (t.estimatedMinutes ?? 0), 0);
+  const DAILY_CAPACITY = 480;
+  const totalMinutes = tasks.reduce((sum, t) => {
+    const mins = t.status === 'COMPLETED'
+      ? (t.focusElapsedSeconds > 0 ? Math.ceil(t.focusElapsedSeconds / 60) : (t.estimatedMinutes ?? 0))
+      : (t.estimatedMinutes ?? 0);
+    return sum + mins;
+  }, 0);
+  const availableMinutes = Math.max(0, DAILY_CAPACITY - totalMinutes);
+  const usedPct = Math.min(100, Math.round((totalMinutes / DAILY_CAPACITY) * 100));
 
   function formatMinutes(min: number): string {
     if (min === 0) return '0m';
@@ -38,17 +46,42 @@ export default function DayColumn({ date, tasks, weekDate }: Props) {
         <p className={`text-xs font-semibold uppercase tracking-wide capitalize ${today ? 'font-bold' : ''}`}>
           {formatDayLabel(date)}
         </p>
-        {/* Contador No Negociables + tiempo estimado */}
-        <p className="text-xs mt-0.5 flex items-center gap-2">
+        {/* Contador No Negociables */}
+        <p className="text-xs mt-0.5">
           <span className={nnCount >= 3 ? 'text-orange-500 font-semibold' : 'text-gray-400'}>
             NN {nnCount}/3
           </span>
-          {totalMinutes > 0 && (
-            <span className="text-gray-400 dark:text-gray-600">
-              {formatMinutes(totalMinutes)}
-            </span>
-          )}
         </p>
+
+        {/* Tiempo disponible */}
+        {tasks.length > 0 && (
+          <div className="mt-1.5 space-y-1">
+            <div className="flex items-center justify-between text-xs">
+              <span className="text-gray-400 dark:text-gray-500">Disponible</span>
+              <span className={`font-medium ${
+                availableMinutes === 0
+                  ? 'text-red-500 dark:text-red-400'
+                  : availableMinutes <= 60
+                  ? 'text-orange-500 dark:text-orange-400'
+                  : 'text-green-600 dark:text-green-400'
+              }`}>
+                {formatMinutes(availableMinutes)}
+              </span>
+            </div>
+            <div className="h-1 rounded-full bg-gray-200 dark:bg-gray-700 overflow-hidden">
+              <div
+                className={`h-full rounded-full transition-all ${
+                  usedPct >= 100
+                    ? 'bg-red-500'
+                    : usedPct >= 85
+                    ? 'bg-orange-400'
+                    : 'bg-blue-500'
+                }`}
+                style={{ width: `${usedPct}%` }}
+              />
+            </div>
+          </div>
+        )}
       </div>
 
       {/* Zona droppable */}

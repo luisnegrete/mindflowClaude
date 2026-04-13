@@ -135,7 +135,7 @@ export default function SmartPickPanel({ onSelect, onClose }: Props) {
                       <span className="mt-1 shrink-0 h-2 w-2 rounded-full bg-orange-500" />
                     )}
                     <div className="flex-1 min-w-0">
-                      <p className="text-sm font-medium text-gray-800 dark:text-gray-100 truncate group-hover:text-blue-700 dark:group-hover:text-blue-300 transition-colors">
+                      <p className="text-sm font-medium text-gray-800 dark:text-gray-100 break-words leading-snug group-hover:text-blue-700 dark:group-hover:text-blue-300 transition-colors">
                         {task.title}
                       </p>
                       {task.description && (
