@@ -54,7 +54,7 @@ export default function DayColumn({ date, tasks, weekDate }: Props) {
         </p>
 
         {/* Tiempo disponible */}
-        {tasks.length > 0 && (
+        {!past && (
           <div className="mt-1.5 space-y-1">
             <div className="flex items-center justify-between text-xs">
               <span className="text-gray-400 dark:text-gray-500">Disponible</span>

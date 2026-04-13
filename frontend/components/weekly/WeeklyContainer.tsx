@@ -1,7 +1,7 @@
 'use client';
 
 import { useWeeklyContainer } from '@/hooks/useWeeklyContainer';
-import { toISODate, addDays, getWeekDays, getMondayOf } from '@/lib/dates';
+import { toISODate, addDays, getWeekDays, getMondayOf, formatMinutes } from '@/lib/dates';
 import DayColumn from './DayColumn';
 import { TaskResponse } from '@/lib/types';
 
@@ -66,7 +66,7 @@ export default function WeeklyContainer({ weekDate, onWeekChange }: Props) {
 
         {data && (
           <span className="ml-auto text-xs text-gray-400">
-            {data.totalTasks} tareas · {data.totalEstimatedMinutes} min · NN {data.nonNegotiableCount}
+            {data.totalTasks} tareas · Tiempo estimado: {formatMinutes(data.totalEstimatedMinutes)} · No Negociables: {data.nonNegotiableCount}
           </span>
         )}
       </div>

@@ -45,10 +45,10 @@ export default function AnalyticsPage() {
         {/* Título */}
         <div>
           <h1 className="text-xl font-bold text-gray-900 dark:text-gray-100">
-            Dashboard de Analíticas
+            Insights
           </h1>
           <p className="text-sm text-gray-500 dark:text-gray-400 mt-0.5">
-            Resumen de tu productividad e índice de flow
+            Resumen de tu productividad y calidad de enfoque
           </p>
         </div>
 
@@ -68,18 +68,18 @@ export default function AnalyticsPage() {
 
         {/* Categorías + Flow en grid de 2 columnas */}
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-          <Section title="Distribución por categoría">
-            {categories.isLoading
-              ? <Skeleton h="h-64" />
-              : <CategoryChart data={categories.data ?? []} />}
-          </Section>
-
-          <Section title="Flow Index — Cognitivo vs Bienestar">
+          <Section title="Calidad de Enfoque — Cognitivo vs Bienestar">
             {flowIndex.isLoading || sessions.isLoading
               ? <Skeleton h="h-64" />
               : flowIndex.data && sessions.data
               ? <FlowScatter sessions={sessions.data} flowIndex={flowIndex.data} />
               : null}
+          </Section>
+
+          <Section title="Distribución por categoría">
+            {categories.isLoading
+              ? <Skeleton h="h-64" />
+              : <CategoryChart data={categories.data ?? []} />}
           </Section>
         </div>
       </main>

@@ -2,6 +2,7 @@
 
 import { motion } from 'framer-motion';
 import { ProductivitySummaryResponse } from '@/lib/types';
+import { formatMinutes } from '@/lib/dates';
 
 interface Props {
   data: ProductivitySummaryResponse;
@@ -28,12 +29,6 @@ function Card({ label, value, sub, color }: {
   );
 }
 
-function formatHours(minutes: number): string {
-  const h = Math.floor(minutes / 60);
-  const m = minutes % 60;
-  return h > 0 ? (m > 0 ? `${h}h ${m}m` : `${h}h`) : `${m}m`;
-}
-
 export default function SummaryCards({ data }: Props) {
   return (
     <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
@@ -55,7 +50,7 @@ export default function SummaryCards({ data }: Props) {
       />
       <Card
         label="Tiempo en enfoque"
-        value={formatHours(data.totalFocusMinutes)}
+        value={formatMinutes(data.totalFocusMinutes)}
         sub="acumulado total"
         color="text-blue-600 dark:text-blue-400"
       />

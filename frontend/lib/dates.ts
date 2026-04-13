@@ -51,6 +51,14 @@ export function formatMinutes(minutes: number): string {
   return m === 0 ? `${h}h` : `${h}h ${m}m`;
 }
 
+/** Formatea minutos en hh:mm (ej. 90 → "01:30", 5 → "00:05") */
+export function formatHHMM(minutes: number): string {
+  const totalMins = Math.round(minutes);
+  const h = Math.floor(totalMins / 60);
+  const m = totalMins % 60;
+  return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`;
+}
+
 export function isPast(date: Date): boolean {
   const today = new Date();
   today.setHours(0, 0, 0, 0);

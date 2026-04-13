@@ -5,6 +5,7 @@ import {
   Legend, ResponsiveContainer,
 } from 'recharts';
 import { WeeklyIntentionResponse } from '@/lib/types';
+import { formatMinutes } from '@/lib/dates';
 
 interface Props {
   weeks: (WeeklyIntentionResponse | undefined)[];
@@ -46,7 +47,30 @@ export default function WeeklyChart({ weeks }: Props) {
             <CartesianGrid strokeDasharray="3 3" stroke="#e5e7eb" />
             <XAxis dataKey="semana" tick={{ fontSize: 11 }} />
             <YAxis tick={{ fontSize: 11 }} allowDecimals={false} />
-            <Tooltip />
+            <Tooltip
+              content={({ active, payload, label }) => {
+                if (!active || !payload?.length) return null;
+                return (
+                  <div className="rounded-lg border border-gray-200 bg-white dark:bg-gray-800 dark:border-gray-700 px-3 py-2 shadow-md text-xs space-y-1">
+                    <p className="font-semibold text-gray-700 dark:text-gray-200 mb-1">
+                      Semana del {label}
+                    </p>
+                    {payload.map((entry) => (
+                      <div key={entry.name} className="flex items-center gap-2">
+                        <span
+                          className="inline-block w-2 h-2 rounded-full flex-shrink-0"
+                          style={{ backgroundColor: entry.color }}
+                        />
+                        <span className="text-gray-500 dark:text-gray-400">{entry.name}:</span>
+                        <span className="font-medium text-gray-700 dark:text-gray-200">
+                          {entry.value} tareas
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+                );
+              }}
+            />
             <Legend wrapperStyle={{ fontSize: 12 }} />
             <Bar dataKey="Planificadas" fill="#93c5fd" radius={[4, 4, 0, 0]} />
             <Bar dataKey="Completadas" fill="#3b82f6" radius={[4, 4, 0, 0]} />
@@ -64,7 +88,32 @@ export default function WeeklyChart({ weeks }: Props) {
             <CartesianGrid strokeDasharray="3 3" stroke="#e5e7eb" />
             <XAxis dataKey="semana" tick={{ fontSize: 11 }} />
             <YAxis tick={{ fontSize: 11 }} />
-            <Tooltip formatter={(v) => [`${v} min`]} />
+            <Tooltip
+              content={({ active, payload, label }) => {
+                if (!active || !payload?.length) return null;
+                return (
+                  <div className="rounded-lg border border-gray-200 bg-white dark:bg-gray-800 dark:border-gray-700 px-3 py-2 shadow-md text-xs space-y-1">
+                    <p className="font-semibold text-gray-700 dark:text-gray-200 mb-1">
+                      Semana del {label}
+                    </p>
+                    {payload.map((entry) => (
+                      <div key={entry.name} className="flex items-center gap-2">
+                        <span
+                          className="inline-block w-2 h-2 rounded-full flex-shrink-0"
+                          style={{ backgroundColor: entry.color }}
+                        />
+                        <span className="text-gray-500 dark:text-gray-400">
+                          {entry.name === 'Min. planeados' ? 'Tiempo estimado:' : 'Tiempo invertido:'}
+                        </span>
+                        <span className="font-medium text-gray-700 dark:text-gray-200">
+                          {formatMinutes(Number(entry.value))}
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+                );
+              }}
+            />
             <Legend wrapperStyle={{ fontSize: 12 }} />
             <Bar dataKey="Min. planeados" fill="#a5b4fc" radius={[4, 4, 0, 0]} />
             <Bar dataKey="Min. reales" fill="#6366f1" radius={[4, 4, 0, 0]} />

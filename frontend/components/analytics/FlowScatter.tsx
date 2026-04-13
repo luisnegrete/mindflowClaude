@@ -5,6 +5,7 @@ import {
   Tooltip, ResponsiveContainer, ZAxis,
 } from 'recharts';
 import { SessionDataPoint, FlowIndexResponse } from '@/lib/types';
+import { formatMinutes } from '@/lib/dates';
 
 interface Props {
   sessions: SessionDataPoint[];
@@ -28,17 +29,17 @@ export default function FlowScatter({ sessions, flowIndex }: Props) {
 
   return (
     <div className="space-y-3">
-      {/* KPIs del Flow Index */}
+      {/* KPIs de Calidad de Enfoque */}
       <div className="grid grid-cols-3 gap-2 text-center">
         <div className="rounded-xl bg-indigo-50 dark:bg-indigo-950/40 px-3 py-2">
           <p className="text-lg font-bold text-indigo-600 dark:text-indigo-400">
             {flowIndex.flowIndex}
           </p>
-          <p className="text-xs text-gray-500 dark:text-gray-400">Flow Index</p>
+          <p className="text-xs text-gray-500 dark:text-gray-400">Calidad de Enfoque</p>
         </div>
         <div className="rounded-xl bg-blue-50 dark:bg-blue-950/40 px-3 py-2">
           <p className="text-lg font-bold text-blue-600 dark:text-blue-400">
-            {Math.round(flowIndex.avgFocusMinutes)}m
+            {formatMinutes(flowIndex.avgFocusMinutes)}
           </p>
           <p className="text-xs text-gray-500 dark:text-gray-400">Prom. sesión</p>
         </div>
@@ -75,7 +76,7 @@ export default function FlowScatter({ sessions, flowIndex }: Props) {
           <Tooltip
             cursor={{ strokeDasharray: '3 3' }}
             formatter={(value, name) =>
-              name === 'Minutos' ? [`${value} min`, name] : [`${value}`, String(name)]
+              name === 'Minutos' ? [formatMinutes(Number(value)), name] : [`${value}`, String(name)]
             }
           />
           <Scatter data={scatterData} fill="#6366f1" fillOpacity={0.7} />

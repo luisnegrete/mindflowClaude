@@ -4,6 +4,7 @@ import {
   PieChart, Pie, Tooltip, Legend, ResponsiveContainer,
 } from 'recharts';
 import { CategoryAnalyticsResponse } from '@/lib/types';
+import { formatMinutes } from '@/lib/dates';
 
 interface Props {
   data: CategoryAnalyticsResponse[];
@@ -42,7 +43,7 @@ export default function CategoryChart({ data }: Props) {
         />
         <Tooltip
           formatter={(value, name, props) => [
-            `${value} tareas · ${(props.payload as { focusMinutes: number }).focusMinutes} min`,
+            `${value} tareas · Tiempo invertido: ${formatMinutes((props.payload as { focusMinutes: number }).focusMinutes)}`,
             name,
           ]}
         />

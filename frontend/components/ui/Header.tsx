@@ -28,7 +28,7 @@ export default function Header() {
                 href="/analytics"
                 className="text-sm text-gray-500 dark:text-gray-400 hover:text-blue-600 dark:hover:text-blue-400 transition-colors"
               >
-                Analíticas
+                Insights
               </Link>
               <span className="text-sm text-gray-500 dark:text-gray-400">{user.username}</span>
               <button
