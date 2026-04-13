@@ -1,7 +1,9 @@
 package com.negrete.mindflow.controller;
 
+import com.negrete.mindflow.dto.analytics.CategoryAnalyticsResponse;
 import com.negrete.mindflow.dto.analytics.FlowIndexResponse;
 import com.negrete.mindflow.dto.analytics.ProductivitySummaryResponse;
+import com.negrete.mindflow.dto.analytics.SessionDataPoint;
 import com.negrete.mindflow.dto.analytics.WeeklyIntentionResponse;
 import com.negrete.mindflow.service.AnalyticsService;
 import io.swagger.v3.oas.annotations.Operation;
@@ -14,6 +16,7 @@ import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.web.bind.annotation.*;
 
 import java.time.LocalDate;
+import java.util.List;
 
 /**
  * Controlador REST para analytics de productividad.
@@ -50,5 +53,19 @@ public class AnalyticsController {
     public ResponseEntity<FlowIndexResponse> flowIndex(
             @AuthenticationPrincipal UserDetails principal) {
         return ResponseEntity.ok(analyticsService.getFlowIndex(principal.getUsername()));
+    }
+
+    @Operation(summary = "Desglose de tareas completadas y tiempo real por categoría")
+    @GetMapping("/categories")
+    public ResponseEntity<List<CategoryAnalyticsResponse>> categories(
+            @AuthenticationPrincipal UserDetails principal) {
+        return ResponseEntity.ok(analyticsService.getCategoryAnalytics(principal.getUsername()));
+    }
+
+    @Operation(summary = "Sesiones individuales de enfoque para scatter plot (últimos 30 días)")
+    @GetMapping("/sessions")
+    public ResponseEntity<List<SessionDataPoint>> sessions(
+            @AuthenticationPrincipal UserDetails principal) {
+        return ResponseEntity.ok(analyticsService.getFocusSessions(principal.getUsername()));
     }
 }

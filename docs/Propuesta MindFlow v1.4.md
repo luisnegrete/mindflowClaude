@@ -3,7 +3,7 @@
 
 **Proyecto:** MindFlow — Sistema de Soporte Cognitivo  
 **Documento:** Propuesta de Proyecto  
-**Versión:** 1.3  
+**Versión:** 1.4  
 **Autor:** José Luis Negrete  
 **Fecha:** Abril 2026  
 **Estado:** Activo
@@ -84,9 +84,28 @@ El alcance de este MVP se fundamenta en la **'Fricción Cero'** para la captura 
 
 ### 2.3 Ejecución y Enfoque (Anti-dispersión)
 
-- **Focus-Timer:** Cronómetro integrado en cada tarea. Al activarse, el sistema entra visualmente en "Modo Enfoque", ocultando distracciones de otras tareas pendientes.
-- **Registro de Carga Cognitiva:** Al finalizar o pausar una tarea, el sistema solicita una valoración rápida (1-5) del esfuerzo mental percibido.
-- **Detector de Inactividad (Smart-Nudge):** Alerta visual si el timer está activo pero no se detecta interacción en la aplicación durante un periodo de 10 minutos. Si no hay respuesta en 2 minutos adicionales, el timer se pausa automáticamente.
+- **Smart Pick ("¿Qué hacer ahora?"):** Panel de sugerencias inteligentes que propone las tareas candidatas para el día basadas en la capacidad disponible. Incluye tareas `PENDING`, `IN_PROGRESS` y `PAUSED` — las dos últimas siempre aparecen independientemente de su fecha objetivo, permitiendo retomar trabajo en curso con un solo clic. Muestra la barra de capacidad diaria (minutos planeados vs. disponibles).
+
+- **Focus Timer:** Cronómetro integrado con persistencia de sesión. Al activar el Modo Enfoque desde Smart Pick:
+  - La tarea pasa automáticamente a `IN_PROGRESS`.
+  - El cronómetro arranca desde el tiempo ya acumulado en sesiones anteriores (campo `focus_elapsed_seconds` en BD), no desde cero.
+  - El timer corre en un **Web Worker** independiente del hilo principal — no se ve afectado por el throttling del navegador cuando la pestaña queda en background.
+  - El **título de la pestaña** muestra `⏱ MM:SS — MindFlow` mientras el cronómetro corre, y `⏸ Pausado — MindFlow` cuando está pausado.
+  - Al cerrar la pestaña o el navegador con una sesión activa, se envía una solicitud de pausa automática con `fetch keepalive` para garantizar la persistencia aunque la página se esté descargando.
+
+- **Persistencia del tiempo acumulado:** Cada vez que se pausa (manual o automáticamente), el tiempo transcurrido se persiste en la columna `focus_elapsed_seconds` de la tarea. Al reabrir el Modo Enfoque sobre la misma tarea, el cronómetro retoma desde ese punto.
+
+- **Registro de Carga Cognitiva:** Al finalizar una tarea, el sistema solicita valoraciones rápidas (1–5) de carga cognitiva y satisfacción, más una nota opcional de interrupciones. Estos datos se registran en `task_logs` para analytics.
+
+- **Detector de Inactividad (Smart-Nudge):** Monitoreo continuo de actividad del usuario (movimiento de ratón, teclado, clics y touch). Si el timer está activo y no se detecta interacción durante **10 minutos**:
+  1. Se envía un **nudge** vía WebSocket STOMP (`/user/queue/focus`) — banner naranja visible en el Modo Enfoque con el mensaje "¿Sigues ahí?".
+  2. Si transcurren **2 minutos adicionales** sin respuesta, la sesión se **pausa automáticamente** (auto-pause) — el backend actualiza el estado de la tarea a `PAUSED` y persiste el tiempo acumulado.
+  3. En paralelo, si el navegador está en background y el mensaje STOMP no llega, un **polling de respaldo** consulta `GET /focus/session` cada 30 segundos para detectar el cambio de estado.
+  4. Adicionalmente, se muestra una **notificación nativa del sistema operativo** (Web Notifications API) cuando el permiso ha sido concedido.
+
+- **Ciclo de vida abandon vs. stop:**
+  - `abandon`: Cierra la sesión sin registrar `task_log`; la tarea queda en `PAUSED` con el tiempo acumulado preservado. Se usa cuando el usuario cierra el panel sin finalizar la tarea.
+  - `stop`: Registra el `task_log` completo con tiempos, carga cognitiva y satisfacción; resetea `focus_elapsed_seconds` a 0; la tarea pasa a `COMPLETED` mediante un PATCH posterior.
 
 ### 2.4 Reportes y Visualización (Insights)
 
@@ -211,11 +230,14 @@ Para la capa de cliente, se ha seleccionado **Next.js 14**, el framework líder 
 - **axios con interceptor JWT:** Renovación automática del access token ante respuestas 401, con exclusión de los endpoints de autenticación.
 - **Tailwind CSS:** Diseño minimalista con soporte nativo para **Modo Oscuro** (`class` strategy).
 - **dnd-kit:** Drag & drop accesible para mover tareas del Inbox al Contenedor Semanal (PointerSensor + TouchSensor para soporte móvil).
+- **@stomp/stompjs + sockjs-client:** Cliente WebSocket STOMP para la recepción en tiempo real de nudges y auto-pauses desde el servidor.
+- **Web Worker (inline Blob):** El cronómetro del Focus Timer corre en un worker independiente del hilo principal — garantiza precisión del conteo aunque el navegador throttlee los timers de la pestaña en background.
 
 ### 4.3 Persistencia y Mensajería
 
-- **PostgreSQL:** Motor relacional robusto para el almacenamiento de Usuarios, Tareas y Logs de Esfuerzo. Se aprovecha el tipo de dato **JSONB** para la flexibilidad de la "Captura Rápida". Las migraciones se gestionan con **Flyway** (versionadas como `V1__`, `V2__`, `V3__`).
-- **Redis:** Almacenamiento en memoria para sesiones activas y estados temporales del cronómetro (evita escrituras constantes en disco durante el tracking).
+- **PostgreSQL:** Motor relacional robusto para el almacenamiento de Usuarios, Tareas y Logs de Esfuerzo. Se aprovecha el tipo de dato **JSONB** para la flexibilidad de la "Captura Rápida". Las migraciones se gestionan con **Flyway** (versionadas como `V1__`, `V2__`, `V3__`, `V4__`).
+  - `V4`: Añade la columna `focus_elapsed_seconds INTEGER NOT NULL DEFAULT 0` a la tabla `tasks` — permite persistir el tiempo acumulado de enfoque entre sesiones.
+- **Redis:** Almacenamiento en memoria para sesiones activas del Focus Timer (`FocusSession`). Cada sesión almacena: `userId`, `taskId`, `status`, `startTime`, `pausedAt`, `totalPausedSeconds`, `accumulatedSeconds`, `lastHeartbeat` y `nudgeSentAt`. TTL de 24 horas. El campo `accumulatedSeconds` permite reanudar el cronómetro desde el tiempo total acumulado en sesiones anteriores.
 
 ### 4.4 Infraestructura y Despliegue
 
@@ -257,7 +279,7 @@ Para la capa de cliente, se ha seleccionado **Next.js 14**, el framework líder 
 
 1. **Quick-In:** Cliente → `POST /tasks/quick` → tarea persiste en `RAW` en <150ms → Optimistic UI muestra la tarea antes de confirmar el servidor.
 2. **Planificación:** Drag & drop → `PUT /planning/tasks/{id}/week` → tarea pasa de `RAW` a `PENDING` con `planning_week` asignado (inmutable desde ese momento).
-3. **Focus Timer:** `POST /focus/start` → WebSocket STOMP abierto → heartbeat cada 60s → `POST /focus/stop` registra `task_log` con `duration_seconds` + `cognitive_load`.
+3. **Focus Timer:** Smart Pick → `GET /focus/session` (verifica sesión previa) → `POST /focus/start` (carga `accumulatedSeconds` desde `focus_elapsed_seconds` de la tarea) → WebSocket STOMP abierto → heartbeat cada 30s (solo si `document.hasFocus() && idleMs < 60s`) → polling fallback cada 30s en background → `POST /focus/stop` registra `task_log` con `duration_seconds` + `cognitive_load` + `happiness_score` → `PATCH /tasks/{id}/status COMPLETED`.
 4. **Gamificación:** `TaskCompletedEvent` → `GamificationService` calcula XP (base × multiplicador NN × bono humor) → actualiza nivel y streak.
 5. **Diferimiento:** `POST /planning/tasks/{id}/defer` → original pasa a `DEFERRED` → clon creado en `RAW` con `parent_task_id` → clon aparece en Inbox.
 
@@ -272,10 +294,15 @@ Esta sección documenta las restricciones del dominio que el sistema aplica de f
 | **Máx. 3 No Negociables/día** | `is_non_negotiable = true` está limitado a 3 por `user_id` + `target_date` | Protege el foco diario del usuario |
 | **`planning_week` inmutable** | Una vez asignada, la semana de planificación no puede modificarse | Preserva el análisis de intención vs. realidad para analytics |
 | **No asignar a días pasados** | Drop y selector de día bloquean fechas anteriores al día actual | Integridad de la planificación |
-| **Máquina de estados estricta** | Las transiciones de estado siguen: `RAW → PENDING → IN_PROGRESS ↔ PAUSED → COMPLETED` / `→ DEFERRED` | Consistencia del flujo de trabajo |
-| **COMPLETED es inmutable** | Una tarea completada no puede cambiar de estado | Integridad del historial |
+| **Máquina de estados estricta** | Transiciones permitidas: `RAW→PENDING`, `PENDING→IN_PROGRESS`, `PENDING→RAW`, `IN_PROGRESS→PAUSED`, `IN_PROGRESS→COMPLETED`, `PAUSED→IN_PROGRESS`, `PAUSED→COMPLETED`, `*→DEFERRED` | Consistencia del flujo de trabajo |
+| **COMPLETED es inmutable** | Una tarea completada no puede cambiar de estado ni ser modificada | Integridad del historial |
+| **PAUSED → COMPLETED permitida** | Una tarea pausada (incluso por auto-pause) puede ser finalizada directamente sin necesidad de reanudarla primero | Evita bloqueos al finalizar tras un auto-pause |
 | **Diferimiento solo de semanas pasadas** | Solo se pueden diferir tareas con `planning_week < lunes actual` | Evita diferir tareas de la semana en curso |
 | **Clon hereda metadatos, no planificación** | El clon copia título, prioridad, estimado y categoría — pero comienza sin `planning_week` ni `target_date` | Permite re-planificar desde cero con el contenido original |
+| **Smart Pick incluye IN_PROGRESS y PAUSED** | Las tareas `IN_PROGRESS` y `PAUSED` siempre son candidatas en Smart Pick, independientemente de su fecha objetivo | Garantiza que el trabajo en curso siempre sea accesible |
+| **Persistencia de tiempo de enfoque** | `focus_elapsed_seconds` se actualiza en BD al pausar (manual o auto); se carga en Redis al iniciar sesión; se resetea a 0 al finalizar (`stop`) | El cronómetro retoma desde el tiempo real acumulado |
+| **Heartbeat condicional** | El frontend solo envía heartbeat STOMP si `document.hasFocus() && idleMs < 60s` — trabajar en otra app no bloquea el heartbeat | El inactivity tracker mide inactividad real en MindFlow, no ausencia del escritorio |
+| **Auto-pause persiste en BD** | Al auto-pausar por inactividad, el backend actualiza `task.status = PAUSED` y `task.focus_elapsed_seconds` en la misma transacción | Consistencia entre Redis y PostgreSQL |
 
 ---
 
@@ -305,7 +332,7 @@ Una vez consolidada la estabilidad del core técnico en **Java 17** y la interfa
 
 **MindFlow** representa la intersección entre la **Arquitectura de Software robusta** y la **Psicología del Comportamiento**. Al utilizar un stack moderno y escalable, garantizamos un producto que no solo ayuda a organizar tareas, sino que educa al usuario para recuperar su capacidad de enfoque en un mundo hiper-distraído.
 
-La incorporación del mecanismo de **diferimiento con trazabilidad** en v1.3 cierra el ciclo completo de vida de una tarea: desde la captura sin fricción, pasando por la planificación semanal y la ejecución con enfoque, hasta la gestión honesta de lo no concluido — sin penalización, con aprendizaje.
+La incorporación del mecanismo de **diferimiento con trazabilidad** en v1.3 y el **Modo Enfoque completo** en v1.4 cierran el ciclo completo de vida de una tarea: desde la captura sin fricción, pasando por la planificación semanal y la ejecución con enfoque asistido, hasta la gestión honesta de lo no concluido — sin penalización, con aprendizaje. El **Smart Pick** y el **Smart-Nudge** convierten a MindFlow en un acompañante activo que no solo registra, sino que guía al usuario hacia el trabajo más relevante y lo rescata de la distracción de forma no intrusiva.
 
 ---
 
@@ -316,6 +343,7 @@ La incorporación del mecanismo de **diferimiento con trazabilidad** en v1.3 cie
 | 1.0 | Marzo 2026 | José Luis Negrete | Versión inicial — visión, alcance MVP, arquitectura y roadmap post-MVP |
 | 1.2 | Marzo 2026 | José Luis Negrete | Conversión a formato Markdown desde PDF original |
 | 1.3 | Abril 2026 | José Luis Negrete | Agregado estado `DEFERRED` y mecanismo de tareas rezagadas (§2.1, §2.5, §3.6); nueva sección §5 Reglas de Negocio; actualización stack frontend (Zustand, TanStack Query, dnd-kit); regla de días pasados y botón "Hoy" en §2.2; diagrama arquitectura actualizado con flujos clave |
+| 1.4 | Abril 2026 | José Luis Negrete | S13 — Modo Enfoque + Focus Timer + Smart Pick (US-07): Smart Pick con barra de capacidad (§2.3); Focus Timer con Web Worker, persistencia `focus_elapsed_seconds`, auto-pause, Smart-Nudge, notificaciones OS, título de pestaña, abandon vs. stop (§2.3); Flyway V4, Redis FocusSession con `accumulatedSeconds` (§4.3); stack frontend @stomp/stompjs + sockjs-client + Web Worker (§4.2); flujo Focus Timer actualizado (§4.5); reglas de negocio nuevas: PAUSED→COMPLETED, Smart Pick candidatos, heartbeat condicional, auto-pause transaccional (§5); conclusión actualizada |
 
 ---
 

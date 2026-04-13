@@ -1,11 +1,15 @@
 package com.negrete.mindflow.service;
 
+import com.negrete.mindflow.dto.analytics.CategoryAnalyticsResponse;
 import com.negrete.mindflow.dto.analytics.FlowIndexResponse;
 import com.negrete.mindflow.dto.analytics.ProductivitySummaryResponse;
+import com.negrete.mindflow.dto.analytics.SessionDataPoint;
 import com.negrete.mindflow.dto.analytics.WeeklyIntentionResponse;
+import com.negrete.mindflow.entity.Category;
 import com.negrete.mindflow.entity.TaskLog;
 import com.negrete.mindflow.entity.TaskStatus;
 import com.negrete.mindflow.entity.User;
+import com.negrete.mindflow.repository.CategoryRepository;
 import com.negrete.mindflow.repository.TaskLogRepository;
 import com.negrete.mindflow.repository.TaskRepository;
 import com.negrete.mindflow.repository.UserRepository;
@@ -19,6 +23,8 @@ import java.time.ZoneOffset;
 import java.time.ZonedDateTime;
 import java.time.temporal.TemporalAdjusters;
 import java.util.List;
+import java.util.Map;
+import java.util.stream.Collectors;
 
 /**
  * Servicio de analytics. Calcula métricas de productividad, intención vs
@@ -37,6 +43,7 @@ public class AnalyticsService {
     private final UserRepository userRepository;
     private final TaskRepository taskRepository;
     private final TaskLogRepository taskLogRepository;
+    private final CategoryRepository categoryRepository;
 
     // ── UC-01: Resumen de productividad ───────────────────────
 
@@ -121,6 +128,47 @@ public class AnalyticsService {
         double avgHappiness = Math.round(totalHappiness / count * 10.0) / 10.0;
 
         return new FlowIndexResponse(flowIndex, avgMinutes, avgHappiness, count);
+    }
+
+    // ── UC-04: Desglose por categoría ─────────────────────────
+
+    @Transactional(readOnly = true)
+    public List<CategoryAnalyticsResponse> getCategoryAnalytics(String email) {
+        User user = resolveUser(email);
+
+        List<Object[]> rows = taskRepository.countCompletedByCategoryForUser(user.getUserId());
+
+        Map<Integer, Category> categoryMap = categoryRepository.findByUserIdIsNull()
+                .stream()
+                .collect(Collectors.toMap(Category::getCategoryId, c -> c));
+
+        return rows.stream()
+                .map(row -> {
+                    Integer categoryId = ((Number) row[0]).intValue();
+                    long tasksCompleted = ((Number) row[1]).longValue();
+                    long focusSeconds = ((Number) row[2]).longValue();
+                    Category cat = categoryMap.get(categoryId);
+                    String name = cat != null ? cat.getName() : "Sin categoría";
+                    String color = cat != null ? cat.getColorCode() : "#94a3b8";
+                    return new CategoryAnalyticsResponse(
+                            categoryId, name, color, tasksCompleted, focusSeconds / 60);
+                })
+                .toList();
+    }
+
+    // ── UC-05: Sesiones individuales para scatter ─────────────
+
+    @Transactional(readOnly = true)
+    public List<SessionDataPoint> getFocusSessions(String email) {
+        User user = resolveUser(email);
+        ZonedDateTime since = ZonedDateTime.now(ZoneOffset.UTC).minusDays(FLOW_INDEX_DAYS);
+        return taskLogRepository.findSessionsForScatter(user.getUserId(), since)
+                .stream()
+                .map(log -> new SessionDataPoint(
+                        Math.round(log.getDurationSeconds() / 60.0 * 10.0) / 10.0,
+                        log.getCognitiveLoad(),
+                        log.getHappinessScore()))
+                .toList();
     }
 
     // ── Helper ────────────────────────────────────────────────

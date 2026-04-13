@@ -1,14 +1,16 @@
 # QC-003 — Especificación de Casos de Prueba
-## MindFlow Frontend v1.1
+## MindFlow Frontend v1.2
 
 | Campo        | Valor                                          |
 |-------------|------------------------------------------------|
 | Documento   | QC-003                                         |
-| Versión     | 1.1                                            |
-| Fecha       | 2026-04-09                                     |
+| Versión     | 1.2                                            |
+| Fecha       | 2026-04-11                                     |
 | Autor       | José Luis Negrete                              |
-| Proyecto    | MindFlow Frontend — S9–S12                     |
-| Referencia  | QC-002 Plan de Pruebas Frontend v1.1           |
+| Proyecto    | MindFlow Frontend — S9–S13                     |
+| Referencia  | QC-002 Plan de Pruebas Frontend v1.2           |
+
+> **Cambios respecto a v1.1 (S13 — Modo Enfoque):** §12 Smart Pick (TC-FE-SP-001/006), §13 Focus Timer (TC-FE-FT-001/012), §14 Stop Focus Modal (TC-FE-SFM-001/004); TC-FE-WK-018; TC-FE-E2E-004. Apéndice A actualizado. Total: 115 casos (+24 vs v1.1).
 
 ---
 
@@ -25,8 +27,11 @@
 9. [Módulo E2E — Flujos Extremo a Extremo](#9-módulo-e2e)
 10. [Módulo ENRIQUECIMIENTO — Edición de Tarea (S12)](#10-módulo-enriquecimiento--edición-de-tarea-s12)
 11. [Módulo NN-LIMIT — Límite No Negociables (S12)](#11-módulo-nn-limit--límite-no-negociables-s12)
-12. [Apéndice A — Mapa de casos por módulo](#apéndice-a--mapa-de-casos-por-módulo)
-13. [Apéndice B — Preparación de datos de prueba](#apéndice-b--preparación-de-datos-de-prueba)
+12. [Módulo SMART PICK — Selección Inteligente (S13)](#12-módulo-smart-pick--selección-inteligente-s13)
+13. [Módulo FOCUS TIMER — Temporizador de Enfoque (S13)](#13-módulo-focus-timer--temporizador-de-enfoque-s13)
+14. [Módulo STOP FOCUS MODAL — Cierre de Sesión (S13)](#14-módulo-stop-focus-modal--cierre-de-sesión-s13)
+15. [Apéndice A — Mapa de casos por módulo](#apéndice-a--mapa-de-casos-por-módulo)
+16. [Apéndice B — Preparación de datos de prueba](#apéndice-b--preparación-de-datos-de-prueba)
 
 ---
 
@@ -1781,6 +1786,459 @@ WHERE parent_task_id = <id_original>;
 
 ---
 
+---
+
+## 12. Módulo SMART PICK — Selección Inteligente (S13)
+
+### TC-FE-SP-001 — Botón "¿Qué hacer ahora?" abre SmartPickPanel
+
+| Campo      | Detalle |
+|------------|---------|
+| **Prioridad** | P1 Crítico |
+| **Req.**      | US-07 |
+| **Pre-cond.** | Usuario autenticado en dashboard; al menos una tarea planificada para hoy |
+
+**Pasos**
+1. `[CLIC]` en el botón "¿Qué hacer ahora?" en el dashboard
+2. → SmartPickPanel aparece como overlay encima del dashboard
+
+**Esperado** — El panel se muestra con la lista de candidatas; el fondo del dashboard queda oscurecido.
+
+---
+
+### TC-FE-SP-002 — Panel muestra tareas PENDING con targetDate ≤ hoy
+
+| Campo      | Detalle |
+|------------|---------|
+| **Prioridad** | P2 Alto |
+| **Req.**      | US-07, RF-FE-020 |
+| **Pre-cond.** | Existen tareas PENDING con `targetDate` igual a hoy o anterior |
+
+**Pasos**
+1. Abrir SmartPickPanel (TC-FE-SP-001)
+2. Observar la lista de tareas mostradas
+
+**Esperado** — Las tareas PENDING con `targetDate` ≤ hoy del usuario aparecen en la lista. Las tareas con `targetDate` futuro no aparecen.
+
+**Notas:** Técnica DevTools Network — verificar GET /planning/smart-pick devuelve las tareas esperadas.
+
+---
+
+### TC-FE-SP-003 — Panel muestra SIEMPRE IN_PROGRESS y PAUSED sin restricción de fecha
+
+| Campo      | Detalle |
+|------------|---------|
+| **Prioridad** | P2 Alto |
+| **Req.**      | US-07, RF-FE-020 |
+| **Pre-cond.** | Existe al menos una tarea IN_PROGRESS o PAUSED cuyo `targetDate` es de una semana anterior |
+
+**Pasos**
+1. Abrir SmartPickPanel
+2. Verificar que la tarea IN_PROGRESS o PAUSED con fecha pasada aparece en el panel
+
+**Esperado** — Las tareas IN_PROGRESS y PAUSED siempre aparecen en el panel independientemente de su `targetDate`.
+
+---
+
+### TC-FE-SP-004 — Barra de capacidad del día
+
+| Campo      | Detalle |
+|------------|---------|
+| **Prioridad** | P2 Alto |
+| **Req.**      | RF-FE-020 |
+| **Pre-cond.** | Existen tareas con `estimatedMinutes` planificadas para hoy |
+
+**Pasos**
+1. Abrir SmartPickPanel
+2. Observar la barra de capacidad en la cabecera del panel
+
+**Esperado** — La barra muestra los minutos estimados del día sobre un máximo de 480 min. El color cambia según el porcentaje de ocupación (verde → amarillo → rojo).
+
+---
+
+### TC-FE-SP-005 — Clic en tarea inicia Focus Timer y cierra panel
+
+| Campo      | Detalle |
+|------------|---------|
+| **Prioridad** | P1 Crítico |
+| **Req.**      | US-07, RF-FE-020, RF-FE-021 |
+| **Pre-cond.** | SmartPickPanel visible con al menos una tarea en la lista |
+
+**Pasos**
+1. `[CLIC]` en una tarea de la lista del SmartPickPanel
+2. Observar la transición de pantalla
+
+**Esperado** — El SmartPickPanel se cierra; aparece FocusTimerView con el nombre de la tarea seleccionada y el cronómetro arrancando.
+
+---
+
+### TC-FE-SP-006 — Colores de fondo por status en las tarjetas
+
+| Campo      | Detalle |
+|------------|---------|
+| **Prioridad** | P3 Medio |
+| **Req.**      | RF-FE-020 |
+| **Pre-cond.** | Panel con tareas de distintos status |
+
+**Esperado** — Tarjetas IN_PROGRESS con fondo verde, PAUSED con fondo amarillo, PENDING con fondo blanco (igual que WeeklyTaskCard).
+
+---
+
+## 13. Módulo FOCUS TIMER — Temporizador de Enfoque (S13)
+
+### TC-FE-FT-001 — Iniciar sesión abre FocusTimerView con cronómetro
+
+| Campo      | Detalle |
+|------------|---------|
+| **Prioridad** | P1 Crítico |
+| **Req.**      | US-09, RF-FE-021 |
+| **Pre-cond.** | Tarea seleccionada desde SmartPickPanel (TC-FE-SP-005); no existe sesión activa previa |
+
+**Pasos**
+1. Clic en tarea desde SmartPickPanel
+2. Observar FocusTimerView
+
+**Esperado** — El modal aparece con fondo verde, título de la tarea, cronómetro en `00:00` (o en elapsed acumulado si `focusElapsedSeconds > 0`), botones Pausar / Finalizar / Cambiar tarea.
+
+**Notas:** Técnica DevTools Network — verificar POST /focus/start → 200 con `status: "ACTIVE"`.
+
+---
+
+### TC-FE-FT-002 — Cronómetro avanza en background (Web Worker)
+
+| Campo      | Detalle |
+|------------|---------|
+| **Prioridad** | P1 Crítico |
+| **Req.**      | RF-FE-021, RNF-FE-07 |
+| **Pre-cond.** | Sesión activa (TC-FE-FT-001) |
+
+**Pasos**
+1. Verificar que el cronómetro avanza normalmente en pestaña activa
+2. Cambiar a otra pestaña del navegador durante 15 segundos
+3. Regresar a la pestaña de MindFlow
+
+**Esperado** — El cronómetro muestra el tiempo correcto (avanzó ~15s), sin congelarse ni retrasarse.
+
+**Notas:** El Web Worker (Blob inline + createObjectURL) opera a 1s de intervalo independientemente del throttling del navegador.
+
+---
+
+### TC-FE-FT-003 — Título de pestaña muestra ⏱ MM:SS durante sesión activa
+
+| Campo      | Detalle |
+|------------|---------|
+| **Prioridad** | P2 Alto |
+| **Req.**      | RF-FE-021 |
+| **Pre-cond.** | Sesión ACTIVE en curso |
+
+**Esperado** — El título de la pestaña del navegador muestra `⏱ MM:SS — MindFlow` y se actualiza cada segundo.
+
+---
+
+### TC-FE-FT-004 — Pausar sesión: fondo amarillo + cronómetro detenido + título ⏸
+
+| Campo      | Detalle |
+|------------|---------|
+| **Prioridad** | P1 Crítico |
+| **Req.**      | RF-FE-021 |
+| **Pre-cond.** | Sesión ACTIVE |
+
+**Pasos**
+1. `[CLIC]` en botón "Pausar"
+2. Observar cambios visuales y el título de la pestaña
+
+**Esperado:**
+- Fondo del modal cambia de verde a amarillo
+- Cronómetro se congela en el tiempo actual
+- Título de pestaña muestra `⏸ Pausado — MindFlow`
+- Botón cambia a "Reanudar"
+
+**Notas:** DevTools Network — verificar POST /focus/pause → 200.
+
+---
+
+### TC-FE-FT-005 — Reanudar sesión pausada
+
+| Campo      | Detalle |
+|------------|---------|
+| **Prioridad** | P1 Crítico |
+| **Req.**      | RF-FE-021 |
+| **Pre-cond.** | Sesión PAUSED (TC-FE-FT-004) |
+
+**Pasos**
+1. `[CLIC]` en botón "Reanudar"
+
+**Esperado:**
+- Fondo vuelve a verde
+- Cronómetro retoma desde donde pausó
+- Título muestra `⏱ MM:SS — MindFlow` actualizándose
+
+**Notas:** DevTools Network — verificar POST /focus/resume → 200.
+
+---
+
+### TC-FE-FT-006 — Sesión con elapsed acumulado carga accumulatedSeconds
+
+| Campo      | Detalle |
+|------------|---------|
+| **Prioridad** | P2 Alto |
+| **Req.**      | RF-FE-024 |
+| **Pre-cond.** | Tarea con `focusElapsedSeconds > 0` en BD (resultado de sesión anterior pausada) |
+
+**Pasos**
+1. Iniciar Focus Timer en esa tarea
+2. Observar el valor inicial del cronómetro
+
+**Esperado** — El cronómetro arranca desde el tiempo acumulado (no desde `00:00`), reflejando las sesiones anteriores.
+
+**Notas:** DevTools Network — verificar que GET /focus/session (check-first) devuelve 204, luego POST /focus/start retorna `elapsedSeconds > 0`.
+
+---
+
+### TC-FE-FT-007 — Finalizar sesión abre StopFocusModal
+
+| Campo      | Detalle |
+|------------|---------|
+| **Prioridad** | P1 Crítico |
+| **Req.**      | RF-FE-021, RF-FE-025 |
+| **Pre-cond.** | Sesión activa o pausada |
+
+**Pasos**
+1. `[CLIC]` en botón "Finalizar"
+
+**Esperado** — Aparece el StopFocusModal con los sliders de cognitiveLoad y happinessScore. El cronómetro queda suspendido.
+
+---
+
+### TC-FE-FT-008 — Abandon: cambiar tarea cierra timer sin modal
+
+| Campo      | Detalle |
+|------------|---------|
+| **Prioridad** | P2 Alto |
+| **Req.**      | RF-FE-021 |
+| **Pre-cond.** | Sesión activa |
+
+**Pasos**
+1. `[CLIC]` en botón "Cambiar tarea" (abandon)
+2. Verificar en BD
+
+**Esperado:**
+- FocusTimerView se cierra sin abrir StopFocusModal
+- La tarea queda con `status = PAUSED` en BD
+- No se crea registro en `task_logs`
+
+**Verificación BD:**
+```sql
+SELECT status, focus_elapsed_seconds FROM tasks WHERE task_id = :taskId;
+-- status = 'PAUSED', focus_elapsed_seconds > 0
+
+SELECT COUNT(*) FROM task_logs WHERE task_id = :taskId;
+-- Mismo count que antes del abandon (no aumentó)
+```
+
+---
+
+### TC-FE-FT-009 — Banner de nudge STOMP + dismiss
+
+| Campo      | Detalle |
+|------------|---------|
+| **Prioridad** | P2 Alto |
+| **Req.**      | RF-FE-022, RNF-FE-07 |
+| **Pre-cond.** | Sesión activa; umbrales de prueba configurados (nudge a 180s, auto-pause a 240s) |
+
+**Pasos**
+1. Mantener sesión activa sin pausar durante ≥ 180 segundos
+2. Observar el banner en FocusTimerView cuando llegue el mensaje STOMP
+3. `[CLIC]` en "Ignorar"
+
+**Esperado:**
+- Aparece banner de nudge dentro del modal con texto de aviso
+- El botón "Ignorar" hace desaparecer el banner
+- El cronómetro continúa en marcha
+
+**Notas:** En entorno de producción el umbral es 600s/10 min. Para pruebas usar umbrales reducidos.
+
+---
+
+### TC-FE-FT-010 — Título de pestaña se restaura al cerrar FocusTimerView
+
+| Campo      | Detalle |
+|------------|---------|
+| **Prioridad** | P3 Medio |
+| **Req.**      | RF-FE-021 |
+| **Pre-cond.** | FocusTimerView abierto con sesión activa o tras finalizar |
+
+**Pasos**
+1. Completar o abandonar la sesión
+2. Observar el título de la pestaña
+
+**Esperado** — El título vuelve a `MindFlow` (sin el prefijo ⏱ ni ⏸).
+
+---
+
+### TC-FE-FT-011 — Recuperación de sesión al recargar página
+
+| Campo      | Detalle |
+|------------|---------|
+| **Prioridad** | P2 Alto |
+| **Req.**      | RF-FE-024, RNF-FE-09 |
+| **Pre-cond.** | Sesión ACTIVE o PAUSED en Redis (de una sesión previa sin cerrar) |
+
+**Pasos**
+1. Con sesión activa, recargar la página (F5)
+2. Navegar al dashboard
+
+**Esperado** — FocusTimerView reaparece automáticamente con el elapsed correcto (accumulatedSeconds + tiempo transcurrido desde `startTime`). El estado (ACTIVE/PAUSED) y colores son coherentes.
+
+---
+
+### TC-FE-FT-012 — beforeunload: cerrar pestaña pausa la sesión en BD
+
+| Campo      | Detalle |
+|------------|---------|
+| **Prioridad** | P2 Alto |
+| **Req.**      | RF-FE-023 |
+| **Pre-cond.** | Sesión ACTIVE en curso; DevTools → Network abierto |
+
+**Pasos**
+1. Con sesión ACTIVE abrir DevTools → Network
+2. Cerrar la pestaña de MindFlow (o `window.close()` desde consola)
+3. Abrir nueva pestaña y verificar estado de la tarea en BD
+
+**Esperado:**
+- En DevTools se observa un request POST /focus/pause con `keepalive: true` justo antes de cerrar
+- En BD: `SELECT status FROM tasks WHERE task_id = :taskId` → `PAUSED`
+
+---
+
+## 14. Módulo STOP FOCUS MODAL — Cierre de Sesión (S13)
+
+### TC-FE-SFM-001 — Modal muestra sliders cognitiveLoad y happinessScore
+
+| Campo      | Detalle |
+|------------|---------|
+| **Prioridad** | P1 Crítico |
+| **Req.**      | US-10, RF-FE-025 |
+| **Pre-cond.** | FocusTimerView abierto; `[CLIC]` en "Finalizar" (TC-FE-FT-007) |
+
+**Esperado** — El modal muestra:
+- Slider cognitiveLoad (1–5) con etiquetas (Bajo / Medio / Alto o equivalente)
+- Slider happinessScore (1–5) con etiquetas
+- Campo opcional `interruptionNote` (textarea)
+- Botones "Guardar" y "Cancelar"
+
+---
+
+### TC-FE-SFM-002 — Guardar registra TaskLog y completa la tarea
+
+| Campo      | Detalle |
+|------------|---------|
+| **Prioridad** | P1 Crítico |
+| **Req.**      | US-10, RF-FE-025 |
+| **Pre-cond.** | StopFocusModal abierto; sliders en valores distintos de default |
+
+**Pasos**
+1. Ajustar cognitiveLoad a 4 y happinessScore a 3
+2. `[CLIC]` en "Guardar"
+3. Verificar en BD
+
+**Esperado:**
+- FocusTimerView y StopFocusModal se cierran
+- Caché de planning invalidado (tarea ya no aparece como IN_PROGRESS)
+- En BD:
+  ```sql
+  SELECT cognitive_load, happiness_score FROM task_logs
+  WHERE task_id = :taskId ORDER BY created_at DESC LIMIT 1;
+  -- cognitive_load = 4, happiness_score = 3
+
+  SELECT status FROM tasks WHERE task_id = :taskId;
+  -- COMPLETED
+  ```
+
+**Notas:** Técnica DevTools Network — verificar POST /focus/stop → 200, luego PATCH /tasks/{id}/status con `{status: "COMPLETED"}` → 200.
+
+---
+
+### TC-FE-SFM-003 — interruptionNote opcional: guardar sin rellenar no genera error
+
+| Campo      | Detalle |
+|------------|---------|
+| **Prioridad** | P2 Alto |
+| **Req.**      | RF-FE-025 |
+| **Pre-cond.** | StopFocusModal abierto |
+
+**Pasos**
+1. Dejar `interruptionNote` vacío
+2. `[CLIC]` en "Guardar"
+
+**Esperado** — La operación se completa sin error; `interruptionNote` se envía como `null` o string vacío.
+
+---
+
+### TC-FE-SFM-004 — Cancelar en StopFocusModal regresa al timer
+
+| Campo      | Detalle |
+|------------|---------|
+| **Prioridad** | P2 Alto |
+| **Req.**      | RF-FE-025 |
+| **Pre-cond.** | StopFocusModal abierto |
+
+**Pasos**
+1. `[CLIC]` en "Cancelar"
+
+**Esperado:**
+- StopFocusModal se cierra
+- FocusTimerView permanece visible con el cronómetro en el mismo estado (no crea TaskLog, no cambia status)
+
+---
+
+**Verificaciones adicionales v1.2 sobre SEMANAL (S13):**
+
+### TC-FE-WK-018 — DayColumn muestra tiempo estimado total del día *(v1.2)*
+
+| Campo      | Detalle |
+|------------|---------|
+| **Prioridad** | P3 Medio |
+| **Req.**      | RF-FE-026 |
+| **Pre-cond.** | Columna del día con tareas que tienen `estimatedMinutes` asignados |
+
+**Esperado** — La cabecera de la columna muestra `NN X/3  · Xh Xm` (p.ej. `NN 2/3  · 1h 30m`). Si ninguna tarea tiene tiempo estimado, muestra `NN 0/3` sin la parte de horas.
+
+---
+
+**Verificaciones adicionales v1.2 sobre E2E (S13):**
+
+### TC-FE-E2E-004 — Flujo completo: Smart Pick → Focus → Pausar → Reanudar → Finalizar → BD *(v1.2)*
+
+| Campo      | Detalle |
+|------------|---------|
+| **Prioridad** | P1 Crítico |
+| **Req.**      | RF-FE-020, RF-FE-021, RF-FE-025 |
+| **Pre-cond.** | Tarea planificada para hoy con estimatedMinutes > 0 |
+
+**Pasos**
+```
+1. [CLIC] "¿Qué hacer ahora?" → SmartPickPanel visible
+2. [CLIC] tarea de la lista → FocusTimerView abre, cronómetro arranca (fondo verde)
+3. Esperar 5 segundos → verificar que el cronómetro avanzó
+4. [CLIC] "Pausar" → fondo amarillo, cronómetro detenido
+5. [CLIC] "Reanudar" → fondo verde, cronómetro retoma
+6. [CLIC] "Finalizar" → StopFocusModal aparece
+7. Ajustar cognitiveLoad=3, happinessScore=4
+8. [CLIC] "Guardar"
+   → FocusTimerView y modal se cierran
+   → Dashboard visible nuevamente
+9. Verificar en BD:
+   SELECT status FROM tasks WHERE task_id = :taskId;
+   → COMPLETED
+
+   SELECT cognitive_load, happiness_score, duration_seconds
+   FROM task_logs WHERE task_id = :taskId ORDER BY created_at DESC LIMIT 1;
+   → cognitive_load=3, happiness_score=4, duration_seconds > 0
+```
+
+---
+
 ## Apéndice A — Mapa de casos por módulo
 
 | Módulo           | Total TC | P1 | P2 | P3 | P4 |
@@ -1788,14 +2246,17 @@ WHERE parent_task_id = <id_original>;
 | AUTH             | 12       | 7  | 5  | 0  | 0   |
 | QUICK-IN         | 7        | 4  | 3  | 0  | 0   |
 | INBOX            | 18       | 7  | 10 | 1  | 0   |
-| SEMANAL          | 17       | 2  | 10 | 5  | 0   |
+| SEMANAL          | 18       | 2  | 10 | 6  | 0   |
 | REZAGADAS        | 10       | 1  | 8  | 1  | 0   |
 | DARK MODE        | 5        | 0  | 0  | 5  | 0   |
 | RESPONSIVE       | 4        | 0  | 0  | 4  | 0   |
-| E2E              | 3        | 1  | 2  | 0  | 0   |
+| E2E              | 4        | 2  | 2  | 0  | 0   |
 | ENRIQUECIMIENTO  | 12       | 2  | 9  | 1  | 0   |
 | NN-LIMIT         | 3        | 1  | 2  | 0  | 0   |
-| **TOTAL**        | **91**   | **25** | **49** | **17** | **0** |
+| SMART PICK       | 6        | 2  | 3  | 1  | 0   |
+| FOCUS TIMER      | 12       | 5  | 6  | 1  | 0   |
+| STOP FOCUS MODAL | 4        | 2  | 2  | 0  | 0   |
+| **TOTAL**        | **115**  | **35** | **60** | **20** | **0** |
 
 ---
 
@@ -1852,6 +2313,6 @@ WHERE user_id = (SELECT user_id FROM users WHERE email = 'qc@mindflow.dev')
 
 ---
 
-*QC-003 Especificación de Casos de Prueba Frontend — MindFlow v1.1*  
-*91 casos cubriendo S9–S12: Auth, Quick-In, Inbox, Semanal, Rezagadas, Dark Mode, Responsive, E2E, Enriquecimiento, NN-Limit*  
-*Documento relacionado: QC-002 Especificación de Casos de Prueba API v1.1*
+*QC-003 Especificación de Casos de Prueba Frontend — MindFlow v1.2*  
+*115 casos cubriendo S9–S13: Auth, Quick-In, Inbox, Semanal, Rezagadas, Dark Mode, Responsive, E2E, Enriquecimiento, NN-Limit, Smart Pick, Focus Timer, Stop Focus Modal*  
+*Documento relacionado: QC-002 Especificación de Casos de Prueba API v1.2*

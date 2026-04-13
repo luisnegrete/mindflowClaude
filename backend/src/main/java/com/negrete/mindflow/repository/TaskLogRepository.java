@@ -50,6 +50,20 @@ public interface TaskLogRepository extends JpaRepository<TaskLog, Integer> {
             @Param("userId") Integer userId,
             @Param("since") ZonedDateTime since);
 
+    // Sesiones individuales con cognitiveLoad + happinessScore para scatter plot
+    @Query("""
+            SELECT tl FROM TaskLog tl
+            WHERE tl.userId = :userId
+              AND tl.startTime >= :since
+              AND tl.durationSeconds IS NOT NULL
+              AND tl.cognitiveLoad IS NOT NULL
+              AND tl.happinessScore IS NOT NULL
+            ORDER BY tl.startTime DESC
+            """)
+    List<TaskLog> findSessionsForScatter(
+            @Param("userId") Integer userId,
+            @Param("since") ZonedDateTime since);
+
     // Suma de focus de una semana específica (por tareas completadas esa semana)
     @Query("""
             SELECT COALESCE(SUM(tl.durationSeconds), 0) FROM TaskLog tl

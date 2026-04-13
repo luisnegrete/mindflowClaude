@@ -1,11 +1,13 @@
-# Documentación Técnica Backend — MindFlow v1.4
+# Documentación Técnica Backend — MindFlow v1.5
 
 **Proyecto:** MindFlow — Sistema de Soporte Cognitivo  
-**Versión:** 1.4  
+**Versión:** 1.5  
 **Autor:** José Luis Negrete  
 **Fecha:** Abril 2026  
 **Stack:** Java 17 · Spring Boot 3.3.5 · PostgreSQL 15 · Redis 7  
-**Migraciones activas:** `V1__initial_schema.sql` (schema completo + triggers) · `V2__seed_categories.sql` (8 categorías sistema) · `V3__overdue_tasks.sql` (campo parent_task_id + estado DEFERRED)
+**Migraciones activas:** `V1__initial_schema.sql` (schema completo + triggers) · `V2__seed_categories.sql` (8 categorías sistema) · `V3__overdue_tasks.sql` (campo parent_task_id + estado DEFERRED) · `V4__focus_elapsed_seconds.sql` (campo focus_elapsed_seconds en tasks)
+
+> **Cambios respecto a v1.4 (S13 — Focus Timer completo):** `Task.focusElapsedSeconds` nuevo campo para persistir tiempo de enfoque entre sesiones; `FocusSession.accumulatedSeconds` para cargarlo al reanudar. Transición `PAUSED → COMPLETED` habilitada en `TaskService`. `smartPick()` incluye siempre `IN_PROGRESS` y `PAUSED` sin restricción de fecha. `FocusTimerService`: `pause()` y `checkInactivity()` persisten `PAUSED` + `focus_elapsed_seconds` en PostgreSQL en `@Transactional`; `stop()` resetea `focus_elapsed_seconds = 0`; `getSession()` devuelve `Optional` → 204 cuando no hay sesión. Nuevo endpoint `POST /focus/abandon`. Migración V4 añadida.
 
 > **Cambios respecto a v1.3:** Agregado módulo de Categorías — entidad `Category`, repositorio `CategoryRepository`, DTO `CategoryResponse`, servicio `CategoryService` y controlador `CategoryController` con endpoint `GET /api/v1/categories`. No se requirió nueva migración Flyway (tabla `categories` ya existía desde V1).
 
@@ -117,7 +119,7 @@ backend/src/main/java/com/negrete/mindflow/
 │
 ├── entity/                           ← Entidades JPA (tablas)
 │   ├── User.java
-│   ├── Task.java                     ← v1.3: +parentTaskId
+│   ├── Task.java                     ← v1.3: +parentTaskId · v1.5: +focusElapsedSeconds
 │   ├── TaskStatus.java               ← v1.3: +DEFERRED
 │   ├── TaskLog.java
 │   ├── GamificationEvent.java
@@ -128,7 +130,7 @@ backend/src/main/java/com/negrete/mindflow/
 │
 ├── repository/                       ← Acceso a datos
 │   ├── UserRepository.java
-│   ├── TaskRepository.java           ← v1.3: +findOverdueTasks
+│   ├── TaskRepository.java           ← v1.3: +findOverdueTasks · v1.5: findCandidatesForSmartPick actualizado
 │   ├── TaskLogRepository.java
 │   ├── GamificationEventRepository.java
 │   ├── CategoryRepository.java       ← v1.4: nuevo
@@ -192,7 +194,8 @@ backend/src/main/java/com/negrete/mindflow/
 backend/src/main/resources/db/migration/
     ├── V1__initial_schema.sql
     ├── V2__seed_categories.sql
-    └── V3__overdue_tasks.sql         ← v1.3: nuevo
+    ├── V3__overdue_tasks.sql         ← v1.3: nuevo
+    └── V4__focus_elapsed_seconds.sql ← v1.5: nuevo
 ```
 
 ---
@@ -345,10 +348,13 @@ Mapea la tabla `tasks`. Es la entidad central del sistema.
 | `completedAt` | ZonedDateTime | Timestamp de completitud |
 | `createdAt` | ZonedDateTime | Timestamp de creación |
 | `parentTaskId` *(v1.3)* | Integer (nullable) | FK self-referencial — apunta a la tarea original al diferir |
+| `focusElapsedSeconds` *(v1.5)* | Integer (NOT NULL DEFAULT 0) | Tiempo acumulado de sesiones de enfoque anteriores — persiste entre pausas |
 
 > `planning_week` se asigna al planificar y nunca se sobreescribe. Es la base del análisis de Intención vs Realidad.
 
 > `parent_task_id` se establece al clonar una tarea rezagada. Permite trazar la cadena completa de diferimientos para analytics.
+
+> `focus_elapsed_seconds` se actualiza al pausar y al hacer auto-pause; se carga en `FocusSession.accumulatedSeconds` al iniciar una nueva sesión para preservar el tiempo acumulado entre interrupciones. Se resetea a 0 al hacer `stop()`.
 
 **Casos de uso:** US-01 (Quick-In), US-06 (No Negociables), US-09 (Modo Enfoque), US-25 (Retomar tarea rezagada)
 
@@ -359,8 +365,8 @@ Enum que modela la máquina de estados de una tarea.
 
 ```
 RAW → PENDING → IN_PROGRESS → COMPLETED
-                    ↕
-                  PAUSED
+                    ↕              ↑
+                  PAUSED ──────────┘
 
 Cualquier estado activo (PENDING/IN_PROGRESS/PAUSED) → DEFERRED
 ```
@@ -375,6 +381,8 @@ Cualquier estado activo (PENDING/IN_PROGRESS/PAUSED) → DEFERRED
 | `DEFERRED` *(v1.3)* | Tarea diferida — histórico intacto para analytics, no reactivable |
 
 Las transiciones válidas de `RAW/PENDING/IN_PROGRESS/PAUSED` se definen en `TaskService.VALID_TRANSITIONS`. La transición a `DEFERRED` la ejecuta exclusivamente `PlanningService.deferTask()` — no pasa por la máquina de estados de `TaskService`. Cualquier transición no permitida lanza `IllegalStateException` → HTTP 409.
+
+> **v1.5:** `PAUSED → COMPLETED` ahora está permitida (necesaria para finalizar una tarea que fue auto-pausada por inactividad — el frontend hace `POST /focus/stop` seguido de `PATCH /tasks/{id}/status COMPLETED` partiendo desde estado PAUSED).
 
 ---
 
@@ -488,7 +496,7 @@ Extiende `JpaRepository<Task, Integer>`. Contiene las queries más ricas del sis
 | `findByTaskIdAndUserUserId` | Verificación de ownership (seguridad) |
 | `countActiveByUserId` | Dashboard — tareas activas |
 | `findByUserUserIdAndPlanningWeek...` | Contenedor semanal |
-| `findCandidatesForSmartPick` | Smart Pick: PENDING sin fecha o con fecha ≤ hoy |
+| `findCandidatesForSmartPick` *(v1.5)* | Smart Pick: tareas `IN_PROGRESS` y `PAUSED` siempre (sin restricción de fecha) + `PENDING` con `targetDate ≤ hoy` o `targetDate IS NULL` |
 | `sumEstimatedMinutesForDate` | Carga proyectada del día |
 | `countByUserUserId` | Total tareas creadas (Analytics) |
 | `countByUserUserIdAndStatus` | Total completadas (Analytics) |
@@ -601,7 +609,7 @@ Servicio central de gestión de tareas. Implementa la máquina de estados y el o
 RAW         → { PENDING }
 PENDING     → { IN_PROGRESS, RAW }
 IN_PROGRESS → { PAUSED, COMPLETED }
-PAUSED      → { IN_PROGRESS }
+PAUSED      → { IN_PROGRESS, COMPLETED }  // v1.5: +COMPLETED
 COMPLETED   → { }  // estado terminal
 // DEFERRED no está en VALID_TRANSITIONS — lo gestiona PlanningService exclusivamente
 ```
@@ -620,7 +628,7 @@ Servicio de planificación semanal. Implementa el contenedor semanal, Smart Pick
 **Responsabilidades:**
 - `assignToWeek()` — asigna `planning_week` (primera vez, **inmutable**: lanza `IllegalStateException` → 409 si ya estaba asignada) y `targetDate`; promueve `RAW → PENDING`
 - `getWeeklyContainer()` — devuelve todas las tareas de una semana con métricas agregadas (total tareas, minutos estimados, count NN)
-- `smartPick()` — sugiere tareas PENDING candidatas para hoy sin superar `daily_capacity_min` (480 min default); los No Negociables siempre se incluyen
+- `smartPick()` *(v1.5)* — sugiere candidatas para hoy: **tareas `IN_PROGRESS` y `PAUSED` siempre incluidas** sin restricción de fecha (se muestran primero) + `PENDING` con `targetDate ≤ hoy` o `targetDate IS NULL`, sin superar `daily_capacity_min` (480 min default); los No Negociables siempre se incluyen
 - `getOverdueTasks()` *(v1.3)* — devuelve tareas PENDING/IN_PROGRESS/PAUSED con `planning_week < lunes actual`, ordenadas por semana ASC y No Negociables primero
 - `deferTask()` *(v1.3)* — transacción atómica: marca original como `DEFERRED` + crea clon `RAW` con `parentTaskId`
 
@@ -656,20 +664,32 @@ Transacción @Transactional:
 Servicio del timer de enfoque. Gestiona el ciclo de vida completo de una sesión en Redis.
 
 **Responsabilidades:**
-- `start()` — valida que no haya sesión activa, verifica estado de la tarea, crea `FocusSession` en Redis
-- `pause()` — registra `pausedAt`, cambia estado a `PAUSED`
-- `resume()` — acumula `totalPausedSeconds`, resetea `nudgeSentAt`
-- `stop()` — calcula duración real, crea `TaskLog` en PostgreSQL, actualiza estado de tarea, elimina sesión de Redis
-- `getSession()` — devuelve estado actual (para reconexión del cliente)
-- `heartbeat()` — actualiza `lastHeartbeat` y cancela nudge pendiente
-- `checkInactivity()` `@Scheduled(fixedRate=60000)` — itera sesiones activas en Redis; envía `NUDGE` a 10 min, `AUTO_PAUSE` a 12 min via WebSocket
+- `start()` — valida que no haya sesión activa; verifica estado de la tarea (no `COMPLETED`); promueve `RAW/PENDING/PAUSED → IN_PROGRESS`; **carga `task.focusElapsedSeconds` en `FocusSession.accumulatedSeconds`** para preservar tiempo acumulado de sesiones anteriores; crea `FocusSession` en Redis
+- `pause()` — registra `pausedAt`, cambia estado a `PAUSED`; **persiste `task.focusElapsedSeconds = elapsedSeconds()` y `task.status = PAUSED` en PostgreSQL** `@Transactional`
+- `resume()` — acumula `totalPausedSeconds`, resetea `nudgeSentAt`; restaura `task.status = IN_PROGRESS`
+- `stop()` — calcula duración real; crea `TaskLog` en PostgreSQL; **resetea `task.focusElapsedSeconds = 0`**; elimina sesión de Redis (la tarea pasa a `COMPLETED` mediante `PATCH /tasks/{id}/status` separado desde el frontend)
+- `abandon()` *(v1.5)* — descarta la sesión sin crear `TaskLog`; persiste `task.focusElapsedSeconds` y deja la tarea en `PAUSED`; usado por Smart Pick al cambiar de tarea
+- `getSession()` *(v1.5)* — devuelve `Optional<FocusSessionResponse>`: **`Optional.of(response)` si hay sesión activa, `Optional.empty()` si no** (el controller traduce esto a 200 o 204 — nunca lanza `EntityNotFoundException` → 404)
+- `heartbeat()` — actualiza `lastHeartbeat` y cancela nudge pendiente; solo se procesa si la sesión está `ACTIVE`
+- `checkInactivity()` `@Scheduled(fixedRate=60000)` `@Transactional` *(v1.5)* — itera sesiones activas en Redis; envía `NUDGE` STOMP a los **600 s** (10 min); a los **720 s** (12 min) ejecuta auto-pause: **actualiza Redis + persiste `task.status = PAUSED` y `task.focusElapsedSeconds` en PostgreSQL en la misma transacción**
+
+**Umbrales Smart-Nudge:**
+```
+NUDGE_THRESHOLD_SECONDS    = 600   // 10 minutos de inactividad
+AUTO_PAUSE_THRESHOLD_SECONDS = 720  // 12 minutos — auto-pause
+```
 
 **Cálculo de tiempo real:**
 ```
-elapsedSeconds = (ahora - startTime) - totalPausedSeconds
+elapsedSeconds = accumulatedSeconds + (ahora - startTime) - totalPausedSeconds
+// Si está pausada usa pausedAt como "ahora"
 ```
 
-**Casos de uso:** US-09 (Modo Enfoque), US-10 (Smart-Nudge), US-13 (registro esfuerzo + humor), RNF-03 (WebSocket <50ms), RNF-08 (timer persiste)
+**Regla abandon vs stop:**
+- `abandon` → sin `TaskLog`, tarea queda en `PAUSED` (continuación futura posible)
+- `stop` → registra `TaskLog` con `cognitiveLoad` + `happinessScore`; resetea `focusElapsedSeconds`; tarea pasa a `COMPLETED` via PATCH separado
+
+**Casos de uso:** US-09 (Modo Enfoque), US-10 (Smart-Nudge + auto-pause), US-13 (registro esfuerzo + humor), RNF-03 (WebSocket <50ms), RNF-08 (timer persiste), RNF-15 (auto-pause @Transactional), RNF-16 (GET session → 204)
 
 ---
 
@@ -776,8 +796,9 @@ Servicio de categorías del sistema.
 | POST | `/start` | Iniciar sesión de enfoque | 200 |
 | POST | `/pause` | Pausar sesión | 200 |
 | POST | `/resume` | Reanudar sesión | 200 |
-| POST | `/stop` | Detener + registrar esfuerzo | 200 |
-| GET | `/session` | Consultar sesión activa | 200 |
+| POST | `/stop` | Detener + registrar esfuerzo en `task_log` | 200 |
+| POST | `/abandon` *(v1.5)* | Descartar sesión sin `task_log` — tarea queda en `PAUSED` | 204 |
+| GET | `/session` *(v1.5)* | Consultar sesión activa — **200** si existe, **204** si no hay sesión | 200 / 204 |
 
 ---
 
@@ -849,15 +870,16 @@ Los DTOs usan **Java Records** — inmutables por defecto, sin boilerplate, y co
 | `TaskResponse` | Response | Todos los campos públicos de la tarea + `parentTaskId` *(v1.3)* + factory `from(Task)` |
 | `StatusUpdateRequest` | Request | `status` @NotNull |
 
-**`TaskResponse` — campos relevantes v1.3:**
+**`TaskResponse` — campos relevantes:**
 
 | Campo | Tipo | Descripción |
 |-------|------|-------------|
 | `taskId` | Integer | ID de la tarea |
 | `status` | String | Estado actual (incluye DEFERRED) |
-| `parentTaskId` | Integer\|null | ID de la tarea original si es un clon |
+| `parentTaskId` *(v1.3)* | Integer\|null | ID de la tarea original si es un clon |
 | `planningWeek` | LocalDate\|null | Semana planificada (null si RAW) |
 | `targetDate` | LocalDate\|null | Día específico asignado |
+| `focusElapsedSeconds` *(v1.5)* | Integer | Tiempo acumulado de enfoque — necesario para que el frontend cargue el cronómetro desde el valor correcto |
 
 ### DTOs de Category (`dto/category/`) *(v1.4)*
 
@@ -879,7 +901,7 @@ Los DTOs usan **Java Records** — inmutables por defecto, sin boilerplate, y co
 |-------|-----------|-------------|
 | `StartFocusRequest` | Request | `taskId` @NotNull |
 | `StopFocusRequest` | Request | `cognitiveLoad` @Min(1) @Max(5), `happinessScore` @Min(1) @Max(5), `interruptionNote` opcional |
-| `FocusSessionResponse` | Response | `status`, `elapsedSeconds`, `totalPausedSeconds` + factory `from(FocusSession)` |
+| `FocusSessionResponse` *(v1.5)* | Response | `taskId`, `status`, `elapsedSeconds` (incluye `accumulatedSeconds`), `totalPausedSeconds` + factory `from(FocusSession)` |
 | `NudgeMessage` | Evento WS | `type` (NUDGE / AUTO_PAUSE), `message`, `elapsedSeconds` |
 
 ### DTOs de Gamification y Analytics
@@ -906,14 +928,17 @@ Modelo POJO (no JPA) que se serializa como JSON en Redis.
 | `startTime` | `Instant` — inicio de la sesión |
 | `pausedAt` | `Instant` — momento en que se pausó |
 | `totalPausedSeconds` | Segundos acumulados en pausa |
+| `accumulatedSeconds` *(v1.5)* | `long` (default 0) — tiempo acumulado de sesiones anteriores, cargado desde `task.focusElapsedSeconds` al iniciar |
 | `lastHeartbeat` | Último latido del cliente |
 | `nudgeSentAt` | Momento en que se envió el nudge (evitar duplicados) |
 
-**Método calculado:**
+**Método calculado (v1.5):**
 ```java
-elapsedSeconds() = (now - startTime) - totalPausedSeconds
-// Si está pausada: (pausedAt - startTime) - totalPausedSeconds
+elapsedSeconds() = accumulatedSeconds + (now - startTime) - totalPausedSeconds
+// Si está pausada: accumulatedSeconds + (pausedAt - startTime) - totalPausedSeconds
 ```
+
+> El campo `accumulatedSeconds` es el puente entre sesiones: cuando se pausa, el tiempo total se guarda en `task.focus_elapsed_seconds`. Al iniciar la siguiente sesión, ese valor se carga aquí para que el cronómetro continúe desde donde se dejó.
 
 ---
 
@@ -965,6 +990,15 @@ ALTER TABLE tasks
 
 > **Idempotencia:** `ADD COLUMN IF NOT EXISTS` permite re-ejecutar la migración sin error en caso de necesitar repair manual en `flyway_schema_history`.
 
+### `V4__focus_elapsed_seconds.sql` *(v1.5)*
+```sql
+-- Persistencia del tiempo acumulado de enfoque entre sesiones
+ALTER TABLE tasks
+    ADD COLUMN focus_elapsed_seconds INTEGER NOT NULL DEFAULT 0;
+```
+
+> **Propósito:** Permite que el cronómetro del Focus Timer acumule tiempo entre sesiones. Al pausar, el tiempo transcurrido se guarda aquí. Al iniciar una nueva sesión sobre la misma tarea, este valor se carga en `FocusSession.accumulatedSeconds` para que el cronómetro continúe desde donde se dejó. Se resetea a 0 al hacer `stop()` (tarea completada).
+
 ---
 
 ## 14. Mapeo de Casos de Uso
@@ -977,21 +1011,24 @@ ALTER TABLE tasks
 | US-09: Modo Enfoque — inicio | `FocusTimerService.start()` | `FocusController` | POST `/focus/start` |
 | US-09: Modo Enfoque — pausa | `FocusTimerService.pause()` | `FocusController` | POST `/focus/pause` |
 | US-09: Modo Enfoque — reanudar | `FocusTimerService.resume()` | `FocusController` | POST `/focus/resume` |
+| US-09: Cambio de tarea en Smart Pick *(v1.5)* | `FocusTimerService.abandon()` | `FocusController` | POST `/focus/abandon` |
+| US-09: Recuperación de sesión *(v1.5)* | `FocusTimerService.getSession()` → Optional | `FocusController` | GET `/focus/session` → 200 / 204 |
 | US-10: Smart-Nudge (10 min) | `FocusTimerService.checkInactivity()` | `FocusWebSocketController` | WS `/user/queue/focus` |
-| US-10: Auto-pause (12 min) | `FocusTimerService.checkInactivity()` | — | WS push automático |
+| US-10: Auto-pause (12 min) + persistencia *(v1.5)* | `FocusTimerService.checkInactivity()` `@Transactional` | — | WS push + PostgreSQL sync |
 | US-13: Registro esfuerzo + humor | `FocusTimerService.stop()` | `FocusController` | POST `/focus/stop` |
 | US-24: Visualizar rezagadas *(v1.3)* | `PlanningService.getOverdueTasks()` | `PlanningController` | GET `/planning/overdue` |
 | US-25: Retomar rezagada *(v1.3)* | `PlanningService.deferTask()` | `PlanningController` | POST `/planning/tasks/{id}/defer` |
 | RNF-01: Quick-In <150ms | `TaskService.quickCreate()` | `TaskController` | POST `/tasks/quick` |
 | RNF-03: WebSocket <50ms | STOMP in-memory broker | `FocusWebSocketController` | WS |
 | RNF-05: JWT 1h + Refresh 7d | `JwtUtils` | `AuthController` | POST `/auth/login` |
-| RNF-08: Timer persiste sin cliente | `FocusSessionRepository` (Redis) | `FocusController` | GET `/focus/session` |
+| RNF-08: Timer persiste sin cliente | `FocusSessionRepository` (Redis) + `task.focusElapsedSeconds` | `FocusController` | GET `/focus/session` |
 | RNF-12: Defer <200ms *(v1.3)* | `PlanningService.deferTask()` | `PlanningController` | POST `/planning/tasks/{id}/defer` |
 | RNF-13: Atomicidad defer *(v1.3)* | `@Transactional` en `deferTask()` | — | — |
+| RNF-15: Auto-pause consistente Redis↔BD *(v1.5)* | `@Transactional` en `checkInactivity()` | — | — |
+| RNF-16: GET session → 204 sin 404 *(v1.5)* | `Optional` en `getSession()` | `FocusController` | GET `/focus/session` |
 | Dashboard Intención vs Realidad | `AnalyticsService.getWeeklyIntention()` | `AnalyticsController` | GET `/analytics/weekly` |
 | Índice de Flow | `AnalyticsService.getFlowIndex()` | `AnalyticsController` | GET `/analytics/flow-index` |
 | Gamificación — XP/nivel/streak | `GamificationService.onTaskCompleted()` | `GamificationController` | Automático (evento) |
-| Recuperación tras desconexión | `FocusTimerService.getSession()` | `FocusController` | GET `/focus/session` |
 
 ---
 
@@ -1022,14 +1059,30 @@ POST /auth/login
 Quick-In                         Enriquecer                    Planificar
 POST /tasks/quick [RAW]  →  PUT /tasks/{id} [RAW]  →  PUT /planning/tasks/{id}/week [PENDING]
                                                                ↓
-                                               Modo Enfoque
+                                         Smart Pick — GET /planning/smart-pick
+                                         (incluye PENDING + PAUSED + IN_PROGRESS)
+                                                               ↓
+                                              GET /focus/session (200 o 204)
+                                              Si hay sesión de otra tarea → POST /focus/abandon
+                                                               ↓
                                     POST /focus/start [IN_PROGRESS]
-                                               ↓
-                                    (heartbeats cada 30s)
-                                               ↓
-                                    POST /focus/stop → task_log persiste
+                                    (carga task.focusElapsedSeconds → accumulatedSeconds)
+                                                               ↓
+                                    (heartbeats cada 30s si pestaña activa)
+                                              ┌────────────────┴──────────────────┐
+                                         Pausa manual                        Auto-pause (12min)
+                                    POST /focus/pause                  checkInactivity() @Transactional
+                                    task → PAUSED                      task → PAUSED + focusElapsedSeconds
+                                    focusElapsedSeconds persiste        en misma tx Redis + PostgreSQL
+                                              └────────────────┬──────────────────┘
+                                                               ↓ (al reanudar)
+                                    POST /focus/resume [IN_PROGRESS]
+                                                               ↓
+                                    POST /focus/stop → task_log (cognitiveLoad + happinessScore)
+                                    focusElapsedSeconds = 0
                                                ↓
                                     PATCH /tasks/{id}/status COMPLETED
+                                    (válido desde IN_PROGRESS o PAUSED)
                                                ↓
                                     [AFTER_COMMIT] GamificationService
                                     → XP + nivel + streak
@@ -1089,7 +1142,12 @@ TaskService.updateStatus(COMPLETED)
 | **`duration_seconds` GENERATED** | Calculado en Java | PostgreSQL calcula automáticamente y garantiza consistencia |
 | **Trigger `fn_check_non_negotiable_limit`** | Validación solo en servicio | La BD es la última línea de defensa ante inserciones directas |
 | **CHECK constraint vs enum nativo** | `CREATE TYPE task_status AS ENUM` | Más fácil de evolucionar: `ALTER TYPE` en enums nativos requiere `pg_catalog` en versiones antiguas o `ADD VALUE` sin transacción |
+| **`focus_elapsed_seconds` en `tasks`** *(v1.5)* | Recalcular siempre desde `task_logs` | El recálculo requeriría una query de agregación en cada inicio de sesión. Un campo desnormalizado es O(1) y suficientemente confiable porque se actualiza en las mismas transacciones que pausan/abandonan |
+| **`abandon` separado de `stop`** *(v1.5)* | Un solo endpoint que decida internamente | Semántica diferente: `stop` siempre crea `task_log` y resetea elapsed; `abandon` es un descarte limpio. Separarlos hace el contrato de la API explícito y evita parámetros booleanos confusos |
+| **`getSession()` → `Optional` + 204** *(v1.5)* | Lanzar `EntityNotFoundException` → 404 | La ausencia de sesión es el estado normal (no un error). Retornar 404 genera ruido de errores en la consola del browser. El cliente distingue 200 (hay sesión) de 204 (no hay sesión) sin tratarlo como fallo |
+| **`@Transactional` en `checkInactivity()`** *(v1.5)* | Transacciones separadas para Redis y PostgreSQL | El auto-pause debe ser atómico: si falla la escritura en PostgreSQL, no se debe marcar como pausada en Redis ni enviar el nudge. La anotación garantiza que ambas escrituras sean parte del mismo contexto transaccional |
+| **`startLockRef` en el frontend** *(v1.5)* | Throttling de requests | React StrictMode invoca los effects dos veces en desarrollo. Un `useRef` como mutex (`startLockRef`) previene que el segundo llamado al `start()` genere un 409 simultáneo al primero, sin afectar el comportamiento en producción |
 
 ---
 
-*Documento generado como parte del desarrollo de MindFlow v1.3 — Fase 3 parcial (S9–S11 + overdue tasks completados).*
+*Documento actualizado como parte del desarrollo de MindFlow v1.5 — Fase 3 parcial (S9–S13 completados).*

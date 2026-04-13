@@ -3,7 +3,7 @@
 
 **Proyecto:** MindFlow — Sistema de Soporte Cognitivo  
 **Documento:** Propuesta de Roadmap  
-**Versión:** 1.1  
+**Versión:** 1.2  
 **Autor:** José Luis Negrete  
 **Fecha:** Abril 2026  
 **Estado:** Activo
@@ -14,6 +14,7 @@
 
 1. [Roadmap de Acción — Una sola persona, perfil backend](#1-roadmap-de-acción--una-sola-persona-perfil-backend)
 2. [Cómo Usar el AI en Cada Fase — La Guía Práctica](#2-cómo-usar-el-ai-en-cada-fase--la-guía-práctica)
+3. [Historial de Revisiones](#historial-de-revisiones)
 
 ---
 
@@ -74,7 +75,7 @@ A continuación el mapa de las cuatro fases, seguido del calendario detallado se
 | **S10** | **Quick-In + Inbox** — Input con Optimistic UI, lista de tareas RAW, swipe to delete, autofocus en mobile | ChatGPT | Captura de tarea aparece en Inbox en menos de 1 segundo |
 | **S11** | **Contenedor semanal + Drag & Drop** — dnd-kit, columnas por día, No Negociables resaltados, contador NN | ChatGPT | Mover tareas entre días con Drag & Drop sincronizado al backend |
 | **S12** | **Enriquecimiento de Tarea (US-03)** — Panel/modal de edición desde Inbox: categoría, prioridad, esfuerzo estimado, descripción; autosave al editar | ChatGPT + Claude | Tarea en Inbox editable con todos los campos; cambios persistidos en backend |
-| **S13** | **Modo Enfoque + Focus Timer + Smart Pick (US-07)** — Botón "Sugerirme qué hacer ahora" (`GET /planning/smart-pick`), Web Worker para el timer, UI minimalista, cambio de favicon/título, Smart-Nudge popup a los 10 min | ChatGPT + Claude | Smart Pick sugiere tarea; timer corre en background; pop-up de inactividad aparece a los 10 minutos |
+| **S13** | **Modo Enfoque + Smart Pick** — Smart Pick muestra candidatas del día (PENDING) + siempre IN_PROGRESS/PAUSED; barra de capacidad diaria. Focus Timer: cronómetro en **Web Worker** (preciso en background), título de pestaña `⏱ MM:SS / ⏸ Pausado`. Smart-Nudge vía STOMP WebSocket a los 10 min + polling fallback cada 30 s en pestaña oculta + notificación nativa del OS. Auto-pause a los 12 min: persiste `task.status = PAUSED` + `focus_elapsed_seconds` en PostgreSQL dentro de `@Transactional`. Cierre de pestaña: `beforeunload` con `fetch keepalive`. Recuperación de sesión Redis al re-entrar al timer. Modal de cierre con cognitive_load + happiness_score. Transición PAUSED→COMPLETED habilitada. `GET /focus/session` devuelve 204 en lugar de 404. `POST /focus/abandon` para cambio de tarea sin registrar TaskLog | ChatGPT + Claude | Focus Timer funcional end-to-end: timer preciso en background, nudge + auto-pause con persistencia en BD, Smart Pick con sesión recuperable |
 | **S14** | **Dashboard de Analytics** — Recharts: tiempo estimado vs real, distribución por categoría, scatter cognitivo/felicidad | ChatGPT | 3 gráficos con datos reales del backend |
 | **S15** | **Gamificación en UI** — Barra XP animada (Framer Motion), confetti, badges, streak counter en header | ChatGPT | Flujo completo: completar tarea → puntos → animación → nivel |
 
@@ -130,9 +131,9 @@ Con experiencia básica en Docker, la **semana 16** puede ser la más frustrante
 |---------|-------|-------|---------|
 | 1.0 | Marzo 2026 | José Luis Negrete | Versión inicial — 17 semanas, 4 fases, ~125h totales |
 | 1.1 | Abril 2026 | José Luis Negrete | S12 agregado: Enriquecimiento de Tarea (US-03); S12–S14 renumerados a S13–S15; Fase 4 pasa a S16–S18; total 18 semanas, ~130h |
-| 1.2 | Abril 2026 | José Luis Negrete | S13 ampliado: Smart Pick (US-07) integrado al sprint de Modo Enfoque; backend ya disponible desde S5 |
+| 1.2 | Abril 2026 | José Luis Negrete | S13 actualizado con entregables reales del sprint: Smart Pick (PAUSED/IN_PROGRESS siempre visibles, barra de capacidad), Web Worker timer, título de pestaña, Smart-Nudge STOMP + polling fallback + notificación OS, auto-pause `@Transactional` con persistencia en BD, `beforeunload keepalive`, recuperación de sesión Redis, modal cognitive_load/happiness_score, transición PAUSED→COMPLETED, `GET /session → 204`, `POST /abandon` |
 
 ---
 
-*Propuesta de Roadmap — MindFlow v1.1*  
+*Propuesta de Roadmap — MindFlow v1.2*  
 *Autor: José Luis Negrete · Abril 2026*

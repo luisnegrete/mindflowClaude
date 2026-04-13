@@ -1,11 +1,11 @@
-# Documentación Técnica Frontend — MindFlow v1.1
+# Documentación Técnica Frontend — MindFlow v1.2
 
 **Proyecto:** MindFlow — Sistema de Soporte Cognitivo  
-**Versión:** 1.1  
+**Versión:** 1.2  
 **Autor:** José Luis Negrete  
 **Fecha:** Abril 2026  
-**Stack:** Next.js 14 (App Router) · TypeScript · Tailwind CSS · TanStack Query · Zustand · dnd-kit · axios · js-cookie  
-**Sprints cubiertos:** S9 (setup), S10 (Quick-In + Inbox), S11 (Contenedor Semanal + Tareas Rezagadas), S12 (Enriquecimiento de Tarea)
+**Stack:** Next.js 14 (App Router) · TypeScript · Tailwind CSS · TanStack Query · Zustand · dnd-kit · axios · js-cookie · @stomp/stompjs · sockjs-client  
+**Sprints cubiertos:** S9 (setup), S10 (Quick-In + Inbox), S11 (Contenedor Semanal + Tareas Rezagadas), S12 (Enriquecimiento de Tarea), S13 (Modo Enfoque + Smart Pick)
 
 ---
 
@@ -26,11 +26,12 @@
 13. [Módulo Semanal](#13-módulo-semanal)
 14. [Módulo Tareas Rezagadas](#14-módulo-tareas-rezagadas)
 15. [Módulo Enriquecimiento de Tarea — S12](#15-módulo-enriquecimiento-de-tarea--s12)
-16. [Hooks de Datos](#16-hooks-de-datos)
-17. [Drag and Drop — Arquitectura](#17-drag-and-drop--arquitectura)
-18. [Reglas de Negocio en Frontend](#18-reglas-de-negocio-en-frontend)
-19. [Patrones de TanStack Query](#19-patrones-de-tanstack-query)
-20. [Decisiones de Diseño](#20-decisiones-de-diseño)
+16. [Módulo Focus Timer — S13](#16-módulo-focus-timer--s13)
+17. [Hooks de Datos](#17-hooks-de-datos)
+18. [Drag and Drop — Arquitectura](#18-drag-and-drop--arquitectura)
+19. [Reglas de Negocio en Frontend](#19-reglas-de-negocio-en-frontend)
+20. [Patrones de TanStack Query](#20-patrones-de-tanstack-query)
+21. [Decisiones de Diseño](#21-decisiones-de-diseño)
 
 ---
 
@@ -62,8 +63,10 @@ El frontend de MindFlow es una Single Page Application construida con Next.js 14
 | dnd-kit | 6+ | Drag & Drop accesible, soporte touch y pointer |
 | axios | 1+ | Cliente HTTP con interceptores para JWT y refresh automático |
 | js-cookie | 3+ | Gestión de cookies JWT en el cliente |
-| Framer Motion | (S14) | Animaciones — XP bar, confetti (pendiente) |
-| Recharts | (S13) | Gráficos de analytics (pendiente) |
+| @stomp/stompjs | 7+ | Cliente STOMP para WebSocket — recibe nudges del backend (S13) |
+| sockjs-client | 1+ | Fallback de transporte cuando WebSocket nativo no está disponible (S13) |
+| Framer Motion | (S15) | Animaciones — XP bar, confetti (pendiente) |
+| Recharts | (S14) | Gráficos de analytics (pendiente) |
 
 ---
 
@@ -93,11 +96,15 @@ frontend/
 │   │   ├── InboxList.tsx             ← Lista de tareas RAW
 │   │   ├── InboxCard.tsx             ← Tarjeta individual: drag, swipe, planificar, editar, eliminar
 │   │   └── TaskEditPanel.tsx         ← Panel flotante de edición (S12): título, desc, prioridad, categoría, minutos, NN
-│   └── weekly/                       ← Módulo semanal
-│       ├── WeeklyContainer.tsx       ← Contenedor: navegación ←/→, botón Hoy, 7 columnas
-│       ├── DayColumn.tsx             ← Columna de un día: droppable, regla días pasados, nnCount
-│       ├── WeeklyTaskCard.tsx        ← Tarjeta en semana: handle separado, click título → edición flotante
-│       └── OverdueTasks.tsx          ← Sección ámbar de tareas rezagadas
+│   ├── weekly/                       ← Módulo semanal
+│   │   ├── WeeklyContainer.tsx       ← Contenedor: navegación ←/→, botón Hoy, 7 columnas
+│   │   ├── DayColumn.tsx             ← Columna de un día: droppable, regla días pasados, nnCount + minutos estimados
+│   │   ├── WeeklyTaskCard.tsx        ← Tarjeta en semana: handle separado, click título → edición flotante
+│   │   └── OverdueTasks.tsx          ← Sección ámbar de tareas rezagadas
+│   └── focus/                        ← Módulo de ejecución y enfoque (S13)
+│       ├── SmartPickPanel.tsx        ← Lista de sugerencias del día con barra de capacidad
+│       ├── FocusTimerView.tsx        ← Modal del timer: cronómetro, controles, nudge banner
+│       └── StopFocusModal.tsx        ← Modal de cierre: cognitiveLoad, happinessScore, interruptionNote
 │
 ├── hooks/                            ← React hooks de datos (TanStack Query)
 │   ├── useInbox.ts                   ← Query: tareas RAW
@@ -108,7 +115,9 @@ frontend/
 │   ├── useDeferTask.ts               ← Mutation: diferir tarea rezagada (Optimistic UI)
 │   ├── useOverdueTasks.ts            ← Query: tareas rezagadas de semanas anteriores
 │   ├── useUpdateTask.ts              ← Mutation: actualizar campos de tarea (S12, Optimistic UI)
-│   └── useCategories.ts              ← Query: lista de categorías del sistema (S12, staleTime: Infinity)
+│   ├── useCategories.ts              ← Query: lista de categorías del sistema (S12, staleTime: Infinity)
+│   ├── useFocusTimer.ts              ← Hook maestro del Focus Timer: sesión, cronómetro, STOMP, polling (S13)
+│   └── useSmartPick.ts               ← Query: sugerencias Smart Pick del día (S13)
 │
 ├── lib/
 │   ├── types.ts                      ← Tipos TypeScript: DTOs, enums
@@ -251,12 +260,13 @@ interface TaskResponse {
   priority: Priority | null;
   isNonNegotiable: boolean;
   estimatedMinutes: number;
-  targetDate: string | null;      // YYYY-MM-DD local
+  targetDate: string | null;        // YYYY-MM-DD local
   categoryId: number | null;
   rawData: Record<string, unknown> | null;
-  createdAt: string;              // ISO 8601
+  createdAt: string;                // ISO 8601
   completedAt: string | null;
-  parentTaskId: number | null;    // FK a tarea original al diferir
+  parentTaskId: number | null;      // FK a tarea original al diferir
+  focusElapsedSeconds: number;      // S13: tiempo acumulado de enfoque (para cargar cronómetro)
 }
 
 interface QuickTaskRequest { title: string; rawData?: Record<string, unknown>; }
@@ -299,6 +309,32 @@ interface CategoryResponse {
   categoryId: number;
   name: string;
   colorCode: string;  // hex, e.g. "#3B82F6"
+}
+```
+
+### Focus (S13)
+
+```typescript
+// Estado de la sesión de enfoque en Redis, devuelto por GET /focus/session
+interface FocusSessionResponse {
+  taskId: number;
+  status: 'ACTIVE' | 'PAUSED' | 'COMPLETED';
+  elapsedSeconds: number;       // incluye accumulatedSeconds del backend
+  totalPausedSeconds: number;
+}
+
+// Payload del modal de cierre de tarea
+interface StopFocusRequest {
+  cognitiveLoad: number;        // 1–5
+  happinessScore: number;       // 1–5
+  interruptionNote?: string;
+}
+
+// Mensaje recibido vía WebSocket STOMP en /user/queue/focus
+interface NudgeMessage {
+  type: 'NUDGE' | 'AUTO_PAUSE';
+  message: string;
+  elapsedSeconds: number;
 }
 ```
 
@@ -445,16 +481,30 @@ assignToWeek({ taskId, weekDate: targetWeek, targetDate })
 - `nnWarning: string | null` — mensaje de límite NN para el overlay top-center
 - Usa `useQueryClient()` para leer `WeeklyContainerResponse` del cache sin refetch
 
+**Estado adicional (S13):**
+- `showSmartPick: boolean` — controla visibilidad del panel Smart Pick
+- `focusTask: TaskResponse | null` — tarea seleccionada para Focus Timer (null = timer cerrado)
+
+**Integraciones S13:**
+- Botón **"¿Qué hacer ahora?"** — abre `SmartPickPanel` como overlay (`showSmartPick = true`)
+- `SmartPickPanel` llama `onSelect(task)` → cierra el panel, abre `FocusTimerView` con la tarea elegida
+- `FocusTimerView` llama `onClose()` → `focusTask = null`, invalida caches de planning
+
 **Layout:**
 ```
 Header
 DndContext
   main
     Saludo (username, nivel, XP)
-    OverdueTasks       ← visible solo si hay rezagadas
-    QuickInBar         ← captura rápida
-    InboxList          ← tareas RAW
-    WeeklyContainer    ← 7 columnas + navegación
+    Botón "¿Qué hacer ahora?"    ← S13: abre SmartPickPanel
+    OverdueTasks                 ← visible solo si hay rezagadas
+    QuickInBar                   ← captura rápida
+    InboxList                    ← tareas RAW
+    WeeklyContainer              ← 7 columnas + navegación
+
+Overlays (fuera del flujo normal):
+  SmartPickPanel                 ← S13: modal sobre todo
+  FocusTimerView                 ← S13: modal sobre todo
 ```
 
 ---
@@ -731,7 +781,221 @@ data: {
 
 ---
 
-## 16. Hooks de Datos
+## 16. Módulo Focus Timer — S13
+
+Sprint 13 añade el motor de ejecución: Smart Pick para elegir qué hacer ahora, y Focus Timer para ejecutarlo con protección de atención integrada.
+
+---
+
+### `SmartPickPanel.tsx`
+
+Overlay modal que lista las tareas candidatas para hoy y permite iniciar el Modo Enfoque.
+
+**Props:**
+| Prop | Tipo | Descripción |
+|------|------|-------------|
+| `onSelect` | `(task: TaskResponse) => void` | Callback al elegir una tarea — cierra el panel y abre el timer |
+| `onClose` | `() => void` | Callback al cerrar sin elegir |
+
+**Contenido:**
+- Barra de capacidad diaria visual: `minutesAlreadyPlanned / dailyCapacityMinutes` con barra de progreso (azul → naranja → rojo según porcentaje)
+- Lista de candidatas ordenadas: **IN_PROGRESS y PAUSED siempre al frente** (con su fondo de color correspondiente), luego PENDING
+- Chip de estado coloreado por `status`: verde para `IN_PROGRESS`, amarillo para `PAUSED`, gris para `PENDING`
+- Tiempo estimado a la derecha de cada tarjeta
+- Al hacer clic en una tarea: llama `onSelect(task)`
+
+**Query key:** `['planning', 'smart-pick']` — invalidada por `FocusTimerView` al cerrar la sesión
+
+---
+
+### `FocusTimerView.tsx`
+
+Modal de pantalla completa del Modo Enfoque. Se monta sobre todo el dashboard y gestiona el ciclo de vida completo de la sesión.
+
+**Props:**
+| Prop | Tipo | Descripción |
+|------|------|-------------|
+| `task` | `TaskResponse` | Tarea en foco |
+| `onClose` | `() => void` | Callback al salir del modo enfoque |
+
+**Estado visual por `session.status`:**
+| Estado | Fondo del modal | Punto de estado |
+|--------|----------------|----------------|
+| `ACTIVE` | `bg-green-50` / `dark:bg-green-950/40` | Verde animado (`animate-pulse`) |
+| `PAUSED` | `bg-yellow-50` / `dark:bg-yellow-950/40` | Amarillo estático |
+| Sin sesión | Blanco / gris | Gris (iniciando) |
+
+**Comportamientos clave:**
+
+1. **Inicio automático:** `useEffect` con `start(task)` al montar — `startLockRef` evita doble invocación en React StrictMode
+2. **Título de pestaña en tiempo real:**
+   - Sesión `ACTIVE` → `⏱ MM:SS — MindFlow`
+   - Sesión `PAUSED` → `⏸ Pausado — MindFlow`
+   - Al desmontar: restaura el título original
+3. **Auto-pause al cerrar pestaña:** listener `beforeunload` llama `POST /focus/pause` con `fetch(url, { keepalive: true })` — garantiza que el request se complete aunque la página esté descargando
+4. **Polling de caché al cerrar:** `onClose` e `invalidateQueries` sobre `['planning', 'week']` y `['planning', 'smart-pick']` para evitar datos stale en el dashboard
+
+**Controles:**
+- Sesión `ACTIVE` → botón **Pausar** + botón **Finalizar Tarea**
+- Sesión `PAUSED` → botón **Continuar** + botón **Finalizar Tarea**
+- Sin sesión + sin error → botón **Cancelar**
+- Sin sesión + con error → botones **Reintentar** + **Cerrar**
+
+**Confirmación de cierre (mientras ACTIVE):**
+- Botón X muestra overlay de confirmación: "¿Cerrar el modo enfoque?"
+- Dos opciones: "Continuar trabajando" o "Pausar y cerrar"
+- Si está PAUSED: cierra directamente sin confirmación
+
+**Flujo `finishTask(req)`:**
+```typescript
+await stop(req)                                      // POST /focus/stop
+await apiClient.patch(`/tasks/${taskId}/status`, { status: 'COMPLETED' }) // PATCH
+queryClient.invalidateQueries(['planning', 'week'])
+queryClient.invalidateQueries(['planning', 'smart-pick'])
+onClose()
+```
+
+---
+
+### `StopFocusModal.tsx`
+
+Overlay de finalización de tarea con feedback de carga cognitiva y satisfacción.
+
+**Props:**
+| Prop | Tipo | Descripción |
+|------|------|-------------|
+| `isPending` | `boolean` | Deshabilita controles durante la petición |
+| `onConfirm` | `(req: StopFocusRequest) => void` | Envía datos del feedback |
+| `onSkip` | `() => void` | Omite el feedback con valores por defecto (3, 3) |
+
+**Campos:**
+- `cognitiveLoad` (1–5): selector de carga cognitiva con chips numerados
+- `happinessScore` (1–5): selector de satisfacción con chips numerados
+- `interruptionNote` (texto libre, opcional): nota de interrupciones
+- Botón "Omitir" → `onSkip({ cognitiveLoad: 3, happinessScore: 3 })`
+
+---
+
+### `useFocusTimer.ts` — Hook Maestro
+
+El hook más complejo del frontend. Centraliza toda la lógica del Focus Timer.
+
+**Estado expuesto:**
+```typescript
+{
+  session: FocusSessionResponse | null,  // sesión activa en Redis
+  localElapsed: number,                   // segundos mostrados (tick local)
+  isPending: boolean,
+  nudge: NudgeMessage | null,
+  error: string | null,
+}
+```
+
+**Funciones expuestas:**
+| Función | Descripción |
+|---------|-------------|
+| `start(task)` | Verifica sesión existente, abandona si es otra tarea, inicia nueva |
+| `pause()` | `POST /focus/pause` |
+| `resume()` | `POST /focus/resume` |
+| `stop(req)` | `POST /focus/stop` con StopFocusRequest |
+| `dismissNudge()` | Limpia el nudge del estado local |
+
+**Flujo de `start(task)` — sin 409:**
+```
+1. startLockRef.current = true  (mutex contra StrictMode)
+2. GET /focus/session (validateStatus: 200 | 204)
+   → 200: hay sesión existente
+     → misma tarea: adoptSession()  (no crea nueva)
+     → otra tarea: POST /focus/abandon → POST /focus/start
+   → 204: no hay sesión → POST /focus/start directamente
+3. adoptSession(task, data):
+   - setState(session, localElapsed desde data.elapsedSeconds)
+   - startTick(data.elapsedSeconds)
+   - requestNotificationPermission()
+   - connectStomp()
+4. startLockRef.current = false
+```
+
+**Web Worker — Precision Timer:**
+```typescript
+// El ticker corre en un Web Worker inline (Blob + createObjectURL)
+// para no verse afectado por el throttling de setTimeout en pestañas en background
+function startTick(fromSeconds: number) {
+  const workerBody = `
+    self.onmessage = function(e) {
+      var elapsed = e.data;
+      setInterval(function() { elapsed += 1; self.postMessage(elapsed); }, 1000);
+    };
+  `;
+  const blob = new Blob([workerBody], { type: 'text/javascript' });
+  const worker = new Worker(URL.createObjectURL(blob));
+  worker.onmessage = (e) => setState(s => ({ ...s, localElapsed: e.data }));
+  worker.postMessage(fromSeconds);
+  workerRef.current = worker;
+}
+```
+
+**STOMP WebSocket:**
+```typescript
+connectStomp():
+  client = new Client({ webSocketFactory: () => new SockJS('/ws') })
+  subscribe('/user/queue/focus', (msg) => {
+    const nudge: NudgeMessage = JSON.parse(msg.body)
+    setState(s => ({ ...s, nudge }))
+    if (nudge.type === 'AUTO_PAUSE') {
+      // sincroniza estado local con lo que hizo el backend
+      setState(s => ({ ...s, session: { ...s.session, status: 'PAUSED' } }))
+    }
+    showSystemNotification(nudge.message)
+  })
+```
+
+**Heartbeat (cada 30s, condicional):**
+```typescript
+// Solo envía si la pestaña está en foco Y el usuario ha interactuado recientemente
+condition: document.hasFocus() && (Date.now() - lastInteractionRef.current < 60_000)
+// Listeners de actividad: mousemove, keydown, click, touchstart → actualizan lastInteractionRef
+```
+
+**Polling de respaldo (cuando pestaña pierde foco):**
+```typescript
+// window.blur → activa setInterval de 30s
+// Llama GET /focus/session para detectar auto-pause del backend
+// si session.status === 'PAUSED' → sincroniza estado local
+// window.focus → desactiva el polling
+```
+
+**Notificaciones del sistema:**
+```typescript
+showSystemNotification(message):
+  if (Notification.permission === 'default') Notification.requestPermission()
+  if (Notification.permission === 'granted') new Notification('MindFlow', { body: message })
+```
+
+**Cleanup al desmontar:**
+```typescript
+return () => {
+  workerRef.current?.terminate()  // detiene el Web Worker
+  stompClient?.deactivate()       // cierra la conexión STOMP
+  clearInterval(pollIntervalRef)  // detiene el polling
+}
+```
+
+---
+
+### `useSmartPick.ts`
+
+```typescript
+queryKey: ['planning', 'smart-pick']
+queryFn: GET /planning/smart-pick
+// Devuelve SmartPickResponse:
+// { dailyCapacityMinutes, minutesAlreadyPlanned, minutesAvailable, tasks: TaskResponse[] }
+// tasks incluye: IN_PROGRESS + PAUSED (siempre) + PENDING con targetDate ≤ hoy
+```
+
+---
+
+## 17. Hooks de Datos — Query Keys
 
 Todos los hooks siguen el mismo patrón: encapsulan la llamada a la API y la llave de caché, dejando a los componentes completamente desacoplados de axios.
 
@@ -743,6 +1007,7 @@ Todos los hooks siguen el mismo patrón: encapsulan la llamada a la API y la lla
 | `weeklyQueryKey(weekDate)` | `['planning', 'week', weekDate]` | `useWeeklyContainer.ts` |
 | `OVERDUE_QUERY_KEY` | `['planning', 'overdue']` | `useDeferTask.ts` |
 | `CATEGORIES_QUERY_KEY` | `['categories']` | `useCategories.ts` |
+| `SMART_PICK_QUERY_KEY` *(S13)* | `['planning', 'smart-pick']` | `useSmartPick.ts` |
 
 ---
 
@@ -869,7 +1134,7 @@ Query sin invalidación. Las categorías son datos del sistema fijos (seed en BD
 
 ---
 
-## 17. Drag and Drop — Arquitectura
+## 18. Drag and Drop — Arquitectura
 
 ### Un solo DndContext
 El `DndContext` vive en `dashboard/page.tsx`. `WeeklyContainer` y `DayColumn` **no tienen su propio contexto** — todos comparten el mismo. Esto es necesario porque el drag cruza límites de componentes (de InboxCard a DayColumn).
@@ -902,7 +1167,7 @@ El `DndContext` vive en `dashboard/page.tsx`. `WeeklyContainer` y `DayColumn` **
 
 ---
 
-## 18. Reglas de Negocio en Frontend
+## 19. Reglas de Negocio en Frontend
 
 | Regla | Implementación | Archivo |
 |-------|---------------|---------|
@@ -921,10 +1186,18 @@ El `DndContext` vive en `dashboard/page.tsx`. `WeeklyContainer` y `DayColumn` **
 | **Límite NN en panel de edición (S12)** | Toggle NN deshabilitado si `nnLimitReached && !task.isNonNegotiable` | `TaskEditPanel.tsx` |
 | **`targetDate` se preserva en edición (S12)** | `TaskUpdateRequest` incluye siempre `targetDate: task.targetDate` | `TaskEditPanel.tsx` |
 | **Título de tarea es editable desde el panel (S12)** | Campo obligatorio; botón Guardar deshabilitado si vacío | `TaskEditPanel.tsx` |
+| **Smart Pick muestra IN_PROGRESS/PAUSED siempre (S13)** | La API devuelve esas tareas sin filtro de fecha; el panel las muestra al frente con fondo de color | `SmartPickPanel.tsx` |
+| **Timer inicia automáticamente al abrir FocusTimerView (S13)** | `useEffect` llama `start(task)` al montar; `startLockRef` evita doble llamado en StrictMode | `FocusTimerView.tsx`, `useFocusTimer.ts` |
+| **Auto-pause al cerrar pestaña (S13)** | `beforeunload` → `fetch(/focus/pause, { keepalive: true })` — persiste aunque la página descargue | `FocusTimerView.tsx` |
+| **Cronómetro continúa desde tiempo acumulado (S13)** | `start()` carga `task.focusElapsedSeconds` → backend lo pone en `accumulatedSeconds` → `FocusSessionResponse.elapsedSeconds` ya lo incluye | `useFocusTimer.ts` |
+| **Detección de auto-pause con polling (S13)** | `window.blur` → polling GET /focus/session cada 30 s para detectar PAUSED si el mensaje STOMP se perdió | `useFocusTimer.ts` |
+| **Heartbeat solo si pestaña activa y con interacción reciente (S13)** | `document.hasFocus() && idleMs < 60_000` — evita mantener sesiones vivas en pestañas olvidadas | `useFocusTimer.ts` |
+| **Finalizar tarea requiere dos requests (S13)** | `POST /focus/stop` (crea task_log) + `PATCH /tasks/{id}/status COMPLETED` — separados por diseño del backend | `FocusTimerView.tsx` |
+| **Cambio de tarea abandona la sesión previa (S13)** | `start()` detecta sesión de otra tarea → `POST /focus/abandon` antes de `POST /focus/start` — sin 409 | `useFocusTimer.ts` |
 
 ---
 
-## 19. Patrones de TanStack Query
+## 20. Patrones de TanStack Query
 
 ### Optimistic UI — Patrón estándar
 Todos los hooks de mutación siguen este mismo patrón de tres fases:
@@ -959,7 +1232,7 @@ Los datos se consideran frescos durante 60 segundos. El refetch automático ocur
 
 ---
 
-## 20. Decisiones de Diseño
+## 21. Decisiones de Diseño
 
 | Decisión | Alternativa considerada | Motivo |
 |----------|------------------------|--------|
@@ -980,7 +1253,15 @@ Los datos se consideran frescos durante 60 segundos. El refetch automático ocur
 | **`staleTime: Infinity` en `useCategories` (S12)** | `staleTime` por defecto (60s) | Las 8 categorías son datos del sistema hardcodeados en BD; nunca cambian en runtime |
 | **Validación NN desde cache local (S12)** | Request al servidor antes de asignar | Evita latencia perceptible en una operación que el usuario siente como inmediata; el cache de TanStack Query ya tiene los datos actuales |
 | **Modal de incompletos inline sobre el panel (S12)** | Alert nativo o toast externo | Mantiene el contexto; el usuario ve exactamente qué le falta sin perder el estado del formulario |
+| **Web Worker para el cronómetro (S13)** | `setInterval` en el hilo principal | Los navegadores throttlan `setTimeout`/`setInterval` a ≥1s (a veces mucho más) cuando la pestaña está en background. El Worker corre en un thread separado sin ese throttling, manteniendo el contador preciso |
+| **Web Worker inline vía Blob (S13)** | Archivo `worker.ts` separado | En Next.js App Router un archivo Worker separado requiere configuración especial de `next.config.js`. El Blob inline es autocontenido y funciona sin cambios de configuración |
+| **`startLockRef` como mutex (S13)** | Throttling de requests | React StrictMode invoca los effects dos veces en desarrollo (`useEffect` → cleanup → `useEffect`). Un `useRef` booleano es O(1), síncrono y no causa re-renders innecesarios. Throttling con `setTimeout` introduciría latencia perceptible |
+| **GET /session primero, no POST directo (S13)** | POST y absorber 409 | Con StrictMode, dos POSTs simultáneos inevitablemente provocan 409/404 en cascada. Verificar primero con GET es idempotente — el segundo efecto ve la sesión ya creada y la adopta sin error |
+| **`fetch` con `keepalive: true` en `beforeunload` (S13)** | axios o XMLHttpRequest | Los navegadores cancelan las requests pendientes al descargar la página. `keepalive: true` en la Fetch API garantiza que la petición llegue al servidor aunque la página ya no exista. axios/XHR no tienen este mecanismo |
+| **Polling de respaldo en `window.blur` (S13)** | Solo STOMP | Los mensajes WebSocket pueden perderse si la conexión se cierra mientras la pestaña está en background. El polling cada 30 s actúa como red de seguridad, permitiendo que el frontend sincronice el auto-pause del backend aunque el mensaje STOMP no haya llegado |
+| **`document.title` para el cronómetro (S13)** | Favicon dinámico | Cambiar el favicon requiere canvas + URL.createObjectURL y no funciona en todos los navegadores. `document.title` es universalmente soportado y suficiente para el caso de uso |
+| **`abandon` vs `stop` — separación conceptual (S13)** | Un solo endpoint con flag | `abandon` no crea `TaskLog` — es una cancelación limpia sin registro. `stop` registra la sesión en analytics. Si se usara un flag, la API perdería semántica clara y el backend necesitaría lógica condicional adicional |
 
 ---
 
-*Documento actualizado — MindFlow v1.1 — Fase 3 parcial (S9–S12 completados).*
+*Documento actualizado — MindFlow v1.2 — Fase 3 parcial (S9–S13 completados).*

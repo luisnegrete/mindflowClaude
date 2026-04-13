@@ -24,6 +24,12 @@ export default function Header() {
         <div className="flex items-center gap-3">
           {_hasHydrated && isAuthenticated && user && (
             <>
+              <Link
+                href="/analytics"
+                className="text-sm text-gray-500 dark:text-gray-400 hover:text-blue-600 dark:hover:text-blue-400 transition-colors"
+              >
+                Insights
+              </Link>
               <span className="text-sm text-gray-500 dark:text-gray-400">{user.username}</span>
               <button
                 onClick={handleLogout}
