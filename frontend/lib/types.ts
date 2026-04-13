@@ -119,6 +119,48 @@ export interface NudgeMessage {
   elapsedSeconds: number;
 }
 
+// Analytics
+export interface ProductivitySummaryResponse {
+  totalTasksCreated: number;
+  totalTasksCompleted: number;
+  completionRate: number;
+  totalFocusMinutes: number;
+  currentStreak: number;
+  currentLevel: number;
+  experiencePoints: number;
+}
+
+export interface WeeklyIntentionResponse {
+  weekStart: string;
+  weekEnd: string;
+  planned: number;
+  completed: number;
+  fulfillmentRate: number;
+  totalPlannedMinutes: number;
+  totalFocusMinutes: number;
+}
+
+export interface FlowIndexResponse {
+  flowIndex: number;
+  avgFocusMinutes: number;
+  avgHappinessScore: number;
+  totalSessionsAnalyzed: number;
+}
+
+export interface CategoryAnalyticsResponse {
+  categoryId: number;
+  name: string;
+  colorCode: string;
+  tasksCompleted: number;
+  totalFocusMinutes: number;
+}
+
+export interface SessionDataPoint {
+  focusMinutes: number;
+  cognitiveLoad: number;
+  happinessScore: number;
+}
+
 // API error shape from Spring Boot
 export interface ApiError {
   timestamp: string;

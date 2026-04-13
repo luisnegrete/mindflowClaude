@@ -140,6 +140,20 @@ public interface TaskRepository extends JpaRepository<Task, Integer> {
                         @Param("userId") Integer userId,
                         @Param("planningWeek") LocalDate planningWeek);
 
+        // Tareas COMPLETED agrupadas por categoría para analytics (native query)
+        @Query(nativeQuery = true, value = """
+                        SELECT t.category_id,
+                               COUNT(DISTINCT t.task_id)            AS tasks_completed,
+                               COALESCE(SUM(tl.duration_seconds), 0) AS total_focus_seconds
+                        FROM tasks t
+                        LEFT JOIN task_logs tl ON tl.task_id = t.task_id
+                        WHERE t.user_id = :userId
+                          AND t.status = 'COMPLETED'
+                          AND t.category_id IS NOT NULL
+                        GROUP BY t.category_id
+                        """)
+        List<Object[]> countCompletedByCategoryForUser(@Param("userId") Integer userId);
+
         // Tareas rezagadas: PENDING, IN_PROGRESS o PAUSED de semanas anteriores
         @Query("""
                         SELECT t FROM Task t

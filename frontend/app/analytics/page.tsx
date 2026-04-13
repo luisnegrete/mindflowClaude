@@ -1,0 +1,88 @@
+'use client';
+
+import Header from '@/components/ui/Header';
+import SummaryCards from '@/components/analytics/SummaryCards';
+import WeeklyChart from '@/components/analytics/WeeklyChart';
+import CategoryChart from '@/components/analytics/CategoryChart';
+import FlowScatter from '@/components/analytics/FlowScatter';
+import {
+  useAnalyticsSummary,
+  useLast4Weeks,
+  useFlowIndex,
+  useCategoryAnalytics,
+  useFocusSessions,
+} from '@/hooks/useAnalytics';
+
+function Section({ title, children }: { title: string; children: React.ReactNode }) {
+  return (
+    <section>
+      <h2 className="text-sm font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400 mb-3">
+        {title}
+      </h2>
+      <div className="rounded-2xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-900 p-5">
+        {children}
+      </div>
+    </section>
+  );
+}
+
+function Skeleton({ h = 'h-48' }: { h?: string }) {
+  return <div className={`${h} rounded-xl bg-gray-100 dark:bg-gray-800 animate-pulse`} />;
+}
+
+export default function AnalyticsPage() {
+  const summary = useAnalyticsSummary();
+  const { weeks, isLoading: weeksLoading } = useLast4Weeks();
+  const flowIndex = useFlowIndex();
+  const categories = useCategoryAnalytics();
+  const sessions = useFocusSessions();
+
+  return (
+    <div className="min-h-screen bg-gray-50 dark:bg-gray-950">
+      <Header />
+
+      <main className="max-w-5xl mx-auto px-4 py-6 space-y-6">
+        {/* Título */}
+        <div>
+          <h1 className="text-xl font-bold text-gray-900 dark:text-gray-100">
+            Dashboard de Analíticas
+          </h1>
+          <p className="text-sm text-gray-500 dark:text-gray-400 mt-0.5">
+            Resumen de tu productividad e índice de flow
+          </p>
+        </div>
+
+        {/* KPI Cards */}
+        {summary.isLoading ? (
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+            {[1, 2, 3, 4].map((i) => <Skeleton key={i} h="h-24" />)}
+          </div>
+        ) : summary.data ? (
+          <SummaryCards data={summary.data} />
+        ) : null}
+
+        {/* Gráfico semanal */}
+        <Section title="Intención vs Realidad — Últimas 4 semanas">
+          {weeksLoading ? <Skeleton h="h-96" /> : <WeeklyChart weeks={weeks} />}
+        </Section>
+
+        {/* Categorías + Flow en grid de 2 columnas */}
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+          <Section title="Distribución por categoría">
+            {categories.isLoading
+              ? <Skeleton h="h-64" />
+              : <CategoryChart data={categories.data ?? []} />}
+          </Section>
+
+          <Section title="Flow Index — Cognitivo vs Bienestar">
+            {flowIndex.isLoading || sessions.isLoading
+              ? <Skeleton h="h-64" />
+              : flowIndex.data && sessions.data
+              ? <FlowScatter sessions={sessions.data} flowIndex={flowIndex.data} />
+              : null}
+          </Section>
+        </div>
+      </main>
+    </div>
+  );
+}
