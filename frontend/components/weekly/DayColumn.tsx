@@ -19,7 +19,7 @@ export default function DayColumn({ date, tasks, weekDate }: Props) {
   const DAILY_CAPACITY = 480;
   const totalMinutes = tasks.reduce((sum, t) => {
     const mins = t.status === 'COMPLETED'
-      ? (t.focusElapsedSeconds > 0 ? Math.ceil(t.focusElapsedSeconds / 60) : (t.estimatedMinutes ?? 0))
+      ? (t.focusElapsedSeconds > 0 ? Math.round(t.focusElapsedSeconds / 60) : (t.estimatedMinutes ?? 0))
       : (t.estimatedMinutes ?? 0);
     return sum + mins;
   }, 0);

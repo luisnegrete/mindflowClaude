@@ -6,6 +6,7 @@ import { TaskResponse, StopFocusRequest } from '@/lib/types';
 import { apiClient, getAccessToken } from '@/lib/axios';
 import { useFocusTimer } from '@/hooks/useFocusTimer';
 import { useCategories } from '@/hooks/useCategories';
+import { INBOX_QUERY_KEY } from '@/hooks/useInbox';
 import StopFocusModal from './StopFocusModal';
 
 const PRIORITY_META: Record<string, { label: string; className: string }> = {
@@ -46,6 +47,7 @@ export default function FocusTimerView({ task, onClose }: Props) {
     if (session) {
       queryClient.invalidateQueries({ queryKey: ['planning', 'week'] });
       queryClient.invalidateQueries({ queryKey: ['planning', 'smart-pick'] });
+      queryClient.invalidateQueries({ queryKey: INBOX_QUERY_KEY });
     }
   }, [session?.status]); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -103,6 +105,7 @@ export default function FocusTimerView({ task, onClose }: Props) {
     await apiClient.patch(`/tasks/${task.taskId}/status`, { status: 'COMPLETED' });
     queryClient.invalidateQueries({ queryKey: ['planning', 'week'] });
     queryClient.invalidateQueries({ queryKey: ['planning', 'smart-pick'] });
+    queryClient.invalidateQueries({ queryKey: INBOX_QUERY_KEY });
     setShowStop(false);
     onClose();
   }
@@ -152,6 +155,7 @@ export default function FocusTimerView({ task, onClose }: Props) {
                     if (isPaused) {
                       queryClient.invalidateQueries({ queryKey: ['planning', 'week'] });
                       queryClient.invalidateQueries({ queryKey: ['planning', 'smart-pick'] });
+                      queryClient.invalidateQueries({ queryKey: INBOX_QUERY_KEY });
                       onClose();
                     } else {
                       setShowCloseConfirm(true);
@@ -381,6 +385,7 @@ export default function FocusTimerView({ task, onClose }: Props) {
                     if (isActive) await pause();
                     queryClient.invalidateQueries({ queryKey: ['planning', 'week'] });
                     queryClient.invalidateQueries({ queryKey: ['planning', 'smart-pick'] });
+                    queryClient.invalidateQueries({ queryKey: INBOX_QUERY_KEY });
                     setShowCloseConfirm(false);
                     onClose();
                   }}

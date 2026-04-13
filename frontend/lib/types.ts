@@ -148,7 +148,7 @@ export interface FlowIndexResponse {
 }
 
 export interface CategoryAnalyticsResponse {
-  categoryId: number;
+  categoryId: number | null;
   name: string;
   colorCode: string;
   tasksCompleted: number;
@@ -159,6 +159,23 @@ export interface SessionDataPoint {
   focusMinutes: number;
   cognitiveLoad: number;
   happinessScore: number;
+}
+
+// Gamification
+export interface GamificationRecentEvent {
+  eventType: 'TASK_COMPLETED' | 'LEVEL_UP' | 'LEVEL_DOWN' | 'STREAK_INCREMENT' | 'STREAK_RESET' | 'XP_PENALTY' | 'STREAK_FREEZE_USED' | 'BADGE_UNLOCKED';
+  pointsEarned: number;
+  createdAt: string;
+}
+
+export interface GamificationSummaryResponse {
+  level: number;
+  levelLabel: string;
+  experiencePoints: number;
+  xpForNextLevel: number;
+  xpProgress: number;
+  streakCount: number;
+  recentEvents: GamificationRecentEvent[];
 }
 
 // API error shape from Spring Boot

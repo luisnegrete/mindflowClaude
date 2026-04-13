@@ -1,7 +1,9 @@
 import { useState, useRef, useCallback, useEffect } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
 import { Client as StompClient } from '@stomp/stompjs';
 import { apiClient, getAccessToken } from '@/lib/axios';
 import { FocusSessionResponse, NudgeMessage, StopFocusRequest, TaskResponse } from '@/lib/types';
+import { GAMIFICATION_QUERY_KEY } from './useGamification';
 
 interface FocusState {
   task: TaskResponse | null;
@@ -13,6 +15,7 @@ interface FocusState {
 }
 
 export function useFocusTimer() {
+  const queryClient = useQueryClient();
   const [state, setState] = useState<FocusState>({
     task: null,
     session: null,
@@ -355,10 +358,15 @@ export function useFocusTimer() {
       clearTick();
       disconnectStomp();
       setState({ task: null, session: null, localElapsed: 0, isPending: false, nudge: null, error: null });
+      // El backend procesa gamificación en AFTER_COMMIT (transacción separada).
+      // Esperamos 800ms para que la segunda transacción termine antes de refrescar.
+      setTimeout(() => {
+        queryClient.invalidateQueries({ queryKey: GAMIFICATION_QUERY_KEY });
+      }, 800);
     } catch {
       setState((s) => ({ ...s, isPending: false }));
     }
-  }, []);
+  }, [queryClient]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const dismissNudge = useCallback(() => {
     setState((s) => ({ ...s, nudge: null }));

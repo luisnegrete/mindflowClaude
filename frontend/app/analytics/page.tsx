@@ -13,13 +13,13 @@ import {
   useFocusSessions,
 } from '@/hooks/useAnalytics';
 
-function Section({ title, children }: { title: string; children: React.ReactNode }) {
+function Section({ title, children, stretch }: { title: string; children: React.ReactNode; stretch?: boolean }) {
   return (
-    <section>
+    <section className={stretch ? 'h-full flex flex-col' : undefined}>
       <h2 className="text-sm font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400 mb-3">
         {title}
       </h2>
-      <div className="rounded-2xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-900 p-5">
+      <div className={`rounded-2xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-900 p-5${stretch ? ' flex-1 flex flex-col' : ''}`}>
         {children}
       </div>
     </section>
@@ -68,7 +68,7 @@ export default function AnalyticsPage() {
 
         {/* Categorías + Flow en grid de 2 columnas */}
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-          <Section title="Calidad de Enfoque — Cognitivo vs Bienestar">
+          <Section title="Calidad de Enfoque — Cognitivo vs Bienestar" stretch>
             {flowIndex.isLoading || sessions.isLoading
               ? <Skeleton h="h-64" />
               : flowIndex.data && sessions.data
@@ -76,7 +76,7 @@ export default function AnalyticsPage() {
               : null}
           </Section>
 
-          <Section title="Distribución por categoría">
+          <Section title="Distribución por categoría" stretch>
             {categories.isLoading
               ? <Skeleton h="h-64" />
               : <CategoryChart data={categories.data ?? []} />}

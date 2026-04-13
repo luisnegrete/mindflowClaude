@@ -15,8 +15,10 @@ import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.DayOfWeek;
 import java.time.LocalDate;
 import java.time.ZonedDateTime;
+import java.time.temporal.TemporalAdjusters;
 import java.util.EnumSet;
 import java.util.List;
 import java.util.Map;
@@ -169,6 +171,16 @@ public class TaskService {
 
         if (target == TaskStatus.COMPLETED) {
             task.setCompletedAt(ZonedDateTime.now());
+
+            // Si la tarea no tiene fecha asignada (fue tomada desde inbox sin pasar por
+            // assignToWeek), fijarla al día de hoy para que aparezca en el DayColumn.
+            if (task.getTargetDate() == null) {
+                LocalDate today = LocalDate.now();
+                task.setTargetDate(today);
+                if (task.getPlanningWeek() == null) {
+                    task.setPlanningWeek(today.with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY)));
+                }
+            }
 
             eventPublisher.publishEvent(new com.negrete.mindflow.event.TaskCompletedEvent(
                     this,

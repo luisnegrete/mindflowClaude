@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import {
   DndContext,
   DragEndEvent,
@@ -15,9 +15,13 @@ import QuickInBar from '@/components/inbox/QuickInBar';
 import InboxList from '@/components/inbox/InboxList';
 import WeeklyContainer from '@/components/weekly/WeeklyContainer';
 import OverdueTasks from '@/components/weekly/OverdueTasks';
+import XpBar from '@/components/gamification/XpBar';
+import LevelUpModal from '@/components/gamification/LevelUpModal';
+import LevelDownModal from '@/components/gamification/LevelDownModal';
 import { useAuthStore } from '@/store/authStore';
 import { useAssignToWeek } from '@/hooks/useAssignToWeek';
 import { weeklyQueryKey } from '@/hooks/useWeeklyContainer';
+import { useGamification } from '@/hooks/useGamification';
 import { getMondayOf, toISODate, formatDayLabel, formatMinutes } from '@/lib/dates';
 import { TaskResponse, WeeklyContainerResponse } from '@/lib/types';
 import SmartPickPanel from '@/components/focus/SmartPickPanel';
@@ -33,6 +37,36 @@ export default function DashboardPage() {
   const [nnWarning, setNnWarning] = useState<string | null>(null);
   const [smartPickOpen, setSmartPickOpen] = useState(false);
   const [focusTask, setFocusTask] = useState<TaskResponse | null>(null);
+  const [levelUpData, setLevelUpData] = useState<{ level: number; levelLabel: string } | null>(null);
+  const [levelDownData, setLevelDownData] = useState<{ level: number; levelLabel: string } | null>(null);
+  const [streakBroken, setStreakBroken] = useState(false);
+
+  const { data: gamification } = useGamification();
+  const prevLevelRef = useRef<number | null>(null);
+  const prevStreakRef = useRef<number | null>(null);
+
+  // Detectar cambios de nivel y racha rota
+  useEffect(() => {
+    if (!gamification) return;
+    const prev = prevLevelRef.current;
+    if (prev !== null) {
+      if (gamification.level > prev) {
+        setLevelUpData({ level: gamification.level, levelLabel: gamification.levelLabel });
+      } else if (gamification.level < prev) {
+        setLevelDownData({ level: gamification.level, levelLabel: gamification.levelLabel });
+      }
+    }
+    prevLevelRef.current = gamification.level;
+  }, [gamification?.level]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  useEffect(() => {
+    if (!gamification) return;
+    const prev = prevStreakRef.current;
+    if (prev !== null && prev > 1 && gamification.streakCount === 1) {
+      setStreakBroken(true);
+    }
+    prevStreakRef.current = gamification.streakCount;
+  }, [gamification?.streakCount]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const sensors = useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: 8 } }),
@@ -115,15 +149,10 @@ export default function DashboardPage() {
         <main className="flex-1 max-w-6xl mx-auto w-full px-4 py-8 space-y-8">
 
           {/* Saludo + botón Smart Pick */}
-          <div className="flex items-center justify-between gap-4">
-            <div>
-              <h1 className="text-2xl font-bold mb-1">
-                {hasHydrated ? `Hola, ${user?.username} 👋` : 'Cargando…'}
-              </h1>
-              <p className="text-gray-500 dark:text-gray-400">
-                {hasHydrated && `Nivel ${user?.level} · ${user?.experiencePoints} XP`}
-              </p>
-            </div>
+          <div className="flex items-start justify-between gap-4">
+            <h1 className="text-2xl font-bold">
+              {hasHydrated ? `Hola, ${user?.username} 👋` : 'Cargando…'}
+            </h1>
             <button
               onClick={() => setSmartPickOpen(true)}
               className="shrink-0 flex items-center gap-2 rounded-xl bg-blue-600 hover:bg-blue-700 active:bg-blue-800 text-white text-sm font-medium px-4 py-2.5 transition-colors shadow-sm"
@@ -134,6 +163,27 @@ export default function DashboardPage() {
               ¿Qué hago ahora?
             </button>
           </div>
+
+          {/* Barra de XP */}
+          {gamification && <XpBar data={gamification} />}
+
+          {/* Banner racha rota */}
+          {streakBroken && (
+            <div className="flex items-center justify-between gap-3 rounded-xl border border-orange-200 dark:border-orange-800 bg-orange-50 dark:bg-orange-950/40 px-4 py-3">
+              <div className="flex items-center gap-2 text-sm text-orange-700 dark:text-orange-300">
+                <span className="text-base">💔</span>
+                <span className="font-medium">Racha rota</span>
+                <span className="text-orange-500 dark:text-orange-400">— perdiste 10 XP. ¡Hoy es un nuevo comienzo!</span>
+              </div>
+              <button
+                onClick={() => setStreakBroken(false)}
+                className="text-orange-400 hover:text-orange-600 dark:hover:text-orange-200 transition-colors text-lg leading-none"
+                aria-label="Cerrar"
+              >
+                ×
+              </button>
+            </div>
+          )}
 
           {/* Tareas rezagadas de semanas anteriores */}
           <OverdueTasks />
@@ -177,6 +227,24 @@ export default function DashboardPage() {
             setFocusTask(task);
           }}
           onClose={() => setSmartPickOpen(false)}
+        />
+      )}
+
+      {/* Modal de subida de nivel */}
+      {levelUpData && (
+        <LevelUpModal
+          level={levelUpData.level}
+          levelLabel={levelUpData.levelLabel}
+          onClose={() => setLevelUpData(null)}
+        />
+      )}
+
+      {/* Modal de bajada de nivel */}
+      {levelDownData && (
+        <LevelDownModal
+          level={levelDownData.level}
+          levelLabel={levelDownData.levelLabel}
+          onClose={() => setLevelDownData(null)}
         />
       )}
     </div>

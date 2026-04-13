@@ -25,3 +25,9 @@ body {
     text-wrap: balance;
   }
 }
+
+/* Eliminar el focus ring del navegador en todos los elementos SVG de Recharts */
+.recharts-wrapper svg:focus,
+.recharts-wrapper svg *:focus {
+  outline: none;
+}

@@ -48,6 +48,7 @@ export default function WeeklyChart({ weeks }: Props) {
             <XAxis dataKey="semana" tick={{ fontSize: 11 }} />
             <YAxis tick={{ fontSize: 11 }} allowDecimals={false} />
             <Tooltip
+              cursor={false}
               content={({ active, payload, label }) => {
                 if (!active || !payload?.length) return null;
                 return (
@@ -89,6 +90,7 @@ export default function WeeklyChart({ weeks }: Props) {
             <XAxis dataKey="semana" tick={{ fontSize: 11 }} />
             <YAxis tick={{ fontSize: 11 }} />
             <Tooltip
+              cursor={false}
               content={({ active, payload, label }) => {
                 if (!active || !payload?.length) return null;
                 return (

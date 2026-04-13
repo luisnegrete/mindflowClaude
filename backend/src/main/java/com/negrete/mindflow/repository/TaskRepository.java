@@ -23,9 +23,9 @@ import java.util.Optional;
  * - findByUserUserIdAndPlanningWeekOrderByIsNonNegotiableDescPriorityAsc:
  * Obtiene tareas de la semana de planificación, ordenadas por no negociable y
  * prioridad.
- * - findCandidatesForSmartPick: Obtiene tareas candidatas para Smart Pick, sin
- * target_date o con target_date <= hoy, estado PENDING, ordenadas por no
- * negociable, prioridad y fecha de creación.
+ * - findCandidatesForSmartPick: Obtiene tareas candidatas para Smart Pick con
+ * grupos de prioridad: (1) hoy, (2) IN_PROGRESS/PAUSED, (3) inbox, (4) rezagadas.
+ * Dentro de cada grupo: NN primero, HIGH→MEDIUM→LOW, luego createdAt.
  * - sumActualMinutesCompletedForDate: Minutos reales de tareas COMPLETED hoy
  * (focus_elapsed_seconds/60 si disponible, else estimated_minutes).
  * - sumEstimatedMinutesActiveForDate: Minutos estimados de tareas activas hoy
@@ -68,21 +68,42 @@ public interface TaskRepository extends JpaRepository<Task, Integer> {
         List<Task> findByUserUserIdAndPlanningWeekOrderByIsNonNegotiableDescPriorityAsc(
                         Integer userId, LocalDate planningWeek);
 
-        // Tareas candidatas para Smart Pick:
-        // - PENDING: sin targetDate o con targetDate <= hoy
-        // - IN_PROGRESS / PAUSED: siempre incluidas (el usuario debe poder retomarlas)
+        // Tareas candidatas para Smart Pick — grupos de prioridad:
+        //   1. Planificadas para hoy (PENDING, targetDate = hoy)
+        //   2. En curso o pausadas (IN_PROGRESS / PAUSED)
+        //   3. Inbox (RAW sin planningWeek, o PENDING sin targetDate)
+        //   4. Rezagadas (PENDING, targetDate < hoy)
+        // Dentro de cada grupo: NN primero, luego HIGH→MEDIUM→LOW, luego createdAt.
         @Query("""
                         SELECT t FROM Task t
                         WHERE t.user.userId = :userId
-                          AND t.status IN ('PENDING', 'IN_PROGRESS', 'PAUSED')
                           AND (
                             t.status IN ('IN_PROGRESS', 'PAUSED')
-                            OR t.targetDate IS NULL
-                            OR t.targetDate <= :today
+                            OR (t.status = 'PENDING' AND (t.targetDate IS NULL OR t.targetDate <= :today))
+                            OR (t.status = 'RAW' AND t.targetDate IS NULL AND t.planningWeek IS NULL)
                           )
-                        ORDER BY t.isNonNegotiable DESC, t.priority ASC, t.createdAt ASC
+                        ORDER BY
+                          CASE
+                            WHEN t.targetDate = :today AND t.status = 'PENDING'     THEN 1
+                            WHEN t.status IN ('IN_PROGRESS', 'PAUSED')              THEN 2
+                            WHEN t.targetDate IS NULL                               THEN 3
+                            ELSE 4
+                          END ASC,
+                          t.isNonNegotiable DESC,
+                          t.priority ASC,
+                          t.createdAt ASC
                         """)
         List<Task> findCandidatesForSmartPick(@Param("userId") Integer userId, @Param("today") LocalDate today);
+
+        // Minutos planificados para una fecha: suma de estimated_minutes de TODAS las tareas
+        // del día (cualquier estado). Usado por Smart Pick para saber cuánto del día
+        // ya está comprometido según el plan, sin importar tiempo real invertido.
+        @Query("""
+                        SELECT COALESCE(SUM(t.estimatedMinutes), 0) FROM Task t
+                        WHERE t.user.userId = :userId
+                          AND t.targetDate = :date
+                        """)
+        int sumEstimatedMinutesAllForDate(@Param("userId") Integer userId, @Param("date") LocalDate date);
 
         // Minutos consumidos por tareas COMPLETED hoy:
         // usa tiempo real (focusElapsedSeconds/60) si está disponible,
@@ -90,7 +111,7 @@ public interface TaskRepository extends JpaRepository<Task, Integer> {
         @Query("""
                         SELECT COALESCE(SUM(
                             CASE WHEN t.focusElapsedSeconds > 0
-                                 THEN t.focusElapsedSeconds / 60
+                                 THEN ROUND(t.focusElapsedSeconds / 60.0)
                                  ELSE COALESCE(t.estimatedMinutes, 0)
                             END
                         ), 0) FROM Task t
@@ -149,7 +170,6 @@ public interface TaskRepository extends JpaRepository<Task, Integer> {
                         LEFT JOIN task_logs tl ON tl.task_id = t.task_id
                         WHERE t.user_id = :userId
                           AND t.status = 'COMPLETED'
-                          AND t.category_id IS NOT NULL
                         GROUP BY t.category_id
                         """)
         List<Object[]> countCompletedByCategoryForUser(@Param("userId") Integer userId);
@@ -177,4 +197,16 @@ public interface TaskRepository extends JpaRepository<Task, Integer> {
         long countNonNegotiableForDate(
                         @Param("userId") Integer userId,
                         @Param("date") LocalDate date);
+
+        // Scheduler de penalizaciones: devuelve [userId, taskCount] de usuarios
+        // con tareas No Negociables sin completar en la fecha indicada.
+        @Query("""
+                        SELECT t.user.userId, COUNT(t)
+                        FROM Task t
+                        WHERE t.isNonNegotiable = true
+                          AND t.targetDate = :date
+                          AND t.status <> com.negrete.mindflow.entity.TaskStatus.COMPLETED
+                        GROUP BY t.user.userId
+                        """)
+        List<Object[]> findUsersWithIncompleteNonNegotiableTasks(@Param("date") LocalDate date);
 }
