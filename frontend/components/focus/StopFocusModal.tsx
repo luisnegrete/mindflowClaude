@@ -76,7 +76,11 @@ export default function StopFocusModal({ isPending, onConfirm, onSkip }: Props) 
               );
             })}
           </div>
-          <p className="mt-1 text-xs text-center text-gray-400 dark:text-gray-500 h-4">
+          <div className="flex justify-between mt-1 px-0.5">
+            <span className="text-xs text-gray-400 dark:text-gray-500">Fácil</span>
+            <span className="text-xs text-gray-400 dark:text-gray-500">Difícil</span>
+          </div>
+          <p className="mt-0.5 text-xs text-center text-gray-400 dark:text-gray-500 h-4">
             {cognitiveLoad !== null ? COGNITIVE_LABELS[cognitiveLoad - 1] : ''}
           </p>
         </div>

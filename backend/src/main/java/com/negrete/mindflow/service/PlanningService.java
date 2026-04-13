@@ -172,25 +172,35 @@ public class PlanningService {
         User user = resolveUser(email);
         LocalDate today = LocalDate.now();
 
-        // Capacidad comprometida = tiempo real de tareas ya completadas
-        // + tiempo estimado de tareas que aún están pendientes/activas.
-        // Esto permite liberar capacidad cuando el usuario termina tareas más rápido
-        // de lo estimado.
+        // Capacidad comprometida = tiempo real de tareas COMPLETED + estimado de tareas activas.
+        // Mismo criterio que DayColumn: libera capacidad cuando las tareas terminan
+        // más rápido de lo estimado, manteniéndolo consistente con lo que ve el usuario.
         int completedMinutes = taskRepository.sumActualMinutesCompletedForDate(user.getUserId(), today);
         int activeMinutes    = taskRepository.sumEstimatedMinutesActiveForDate(user.getUserId(), today);
         int alreadyPlanned   = completedMinutes + activeMinutes;
         int available = Math.max(0, DEFAULT_DAILY_CAPACITY_MIN - alreadyPlanned);
 
-        // Orden correcto: NN primero, luego HIGH → MEDIUM → LOW → sin prioridad,
-        // luego por fecha de creación. Se ordena en Java porque ORDER BY priority ASC
-        // es alfabético (HIGH, LOW, MEDIUM) y no respeta el orden de negocio.
+        // Grupos de prioridad:
+        //   1 = planificadas para hoy (PENDING + targetDate = hoy)
+        //   2 = activas (IN_PROGRESS / PAUSED)
+        //   3 = inbox (targetDate nulo)
+        //   4 = rezagadas (targetDate < hoy)
+        // Dentro de cada grupo: NN primero, HIGH→MEDIUM→LOW→sin prioridad, luego createdAt.
+        // Se ordena en Java porque ORDER BY priority ASC en SQL es alfabético
+        // (HIGH, LOW, MEDIUM) y no respeta el orden de negocio.
         Map<String, Integer> priorityRank = Map.of("HIGH", 1, "MEDIUM", 2, "LOW", 3);
 
         List<Task> candidates = taskRepository
                 .findCandidatesForSmartPick(user.getUserId(), today)
                 .stream()
                 .sorted(Comparator
-                        .comparing(Task::getIsNonNegotiable, Comparator.reverseOrder())
+                        .comparingInt((Task t) -> {
+                            if (today.equals(t.getTargetDate()) && t.getStatus() == TaskStatus.PENDING) return 1;
+                            if (t.getStatus() == TaskStatus.IN_PROGRESS || t.getStatus() == TaskStatus.PAUSED) return 2;
+                            if (t.getTargetDate() == null) return 3;
+                            return 4; // rezagadas
+                        })
+                        .thenComparing(Task::getIsNonNegotiable, Comparator.reverseOrder())
                         .thenComparingInt(t -> t.getPriority() != null
                                 ? priorityRank.getOrDefault(t.getPriority().name(), 4)
                                 : 4)
@@ -201,7 +211,6 @@ public class PlanningService {
         // Las tareas con targetDate = hoy ya están contadas en alreadyPlanned,
         // por lo que no se suman a accumulated (evita doble conteo).
         List<TaskResponse> suggestions = new ArrayList<>();
-        int accumulated = 0;
 
         for (Task candidate : candidates) {
             int estimated = candidate.getEstimatedMinutes() != null
@@ -211,15 +220,13 @@ public class PlanningService {
             boolean alreadyPlannedToday = today.equals(candidate.getTargetDate());
             boolean isActive = candidate.getStatus() == TaskStatus.IN_PROGRESS
                     || candidate.getStatus() == TaskStatus.PAUSED;
+            // Sin tiempo estimado: se incluye para que el usuario lo asigne en el panel
+            boolean hasNoEstimate = estimated == 0;
+            // Con tiempo estimado: solo si cabe en la capacidad disponible del día
+            boolean fitsCapacity = estimated <= available;
 
-            // Siempre incluye: No Negociables, tareas ya comprometidas para hoy,
-            // y tareas en curso o pausadas (el usuario debe poder retomarlas)
-            if (candidate.getIsNonNegotiable() || alreadyPlannedToday || isActive
-                    || accumulated + estimated <= available) {
+            if (alreadyPlannedToday || isActive || hasNoEstimate || fitsCapacity) {
                 suggestions.add(TaskResponse.from(candidate));
-                if (!alreadyPlannedToday && !isActive) {
-                    accumulated += estimated;
-                }
             }
         }
 

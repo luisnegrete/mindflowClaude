@@ -14,5 +14,7 @@ public enum GamificationEventType {
     STREAK_RESET,
     STREAK_FREEZE_USED,
     LEVEL_UP,
+    LEVEL_DOWN,
+    XP_PENALTY,
     BADGE_UNLOCKED
 }

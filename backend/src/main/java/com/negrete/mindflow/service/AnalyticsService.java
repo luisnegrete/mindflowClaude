@@ -144,10 +144,10 @@ public class AnalyticsService {
 
         return rows.stream()
                 .map(row -> {
-                    Integer categoryId = ((Number) row[0]).intValue();
+                    Integer categoryId = row[0] != null ? ((Number) row[0]).intValue() : null;
                     long tasksCompleted = ((Number) row[1]).longValue();
                     long focusSeconds = ((Number) row[2]).longValue();
-                    Category cat = categoryMap.get(categoryId);
+                    Category cat = categoryId != null ? categoryMap.get(categoryId) : null;
                     String name = cat != null ? cat.getName() : "Sin categoría";
                     String color = cat != null ? cat.getColorCode() : "#94a3b8";
                     return new CategoryAnalyticsResponse(

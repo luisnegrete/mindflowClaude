@@ -4,10 +4,12 @@ import Link from 'next/link';
 import DarkModeToggle from './DarkModeToggle';
 import { useAuthStore } from '@/store/authStore';
 import { useRouter } from 'next/navigation';
+import { useGamification } from '@/hooks/useGamification';
 
 export default function Header() {
   const { user, isAuthenticated, _hasHydrated, logout } = useAuthStore();
   const router = useRouter();
+  const { data: gamification } = useGamification();
 
   function handleLogout() {
     logout();
@@ -30,6 +32,14 @@ export default function Header() {
               >
                 Insights
               </Link>
+              {gamification && gamification.streakCount > 0 && (
+                <span
+                  title={`Racha: ${gamification.streakCount} ${gamification.streakCount === 1 ? 'día' : 'días'} consecutivos`}
+                  className="flex items-center gap-1 rounded-full bg-orange-50 dark:bg-orange-950/40 border border-orange-200 dark:border-orange-800 px-2 py-0.5 text-xs font-semibold text-orange-600 dark:text-orange-400"
+                >
+                  🔥 {gamification.streakCount}
+                </span>
+              )}
               <span className="text-sm text-gray-500 dark:text-gray-400">{user.username}</span>
               <button
                 onClick={handleLogout}
