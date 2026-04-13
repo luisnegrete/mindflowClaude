@@ -1,15 +1,15 @@
 # QC-BE-003 — Matriz de Trazabilidad
-## MindFlow API v1.2
+## MindFlow API v1.3
 
 | Campo        | Valor                                              |
 |-------------|----------------------------------------------------|
 | Documento   | QC-BE-003                                          |
-| Versión     | 1.2                                                |
-| Fecha       | 2026-04-08                                         |
+| Versión     | 1.3                                                |
+| Fecha       | 2026-04-11                                         |
 | Autor       | José Luis Negrete                                  |
-| Proyecto    | MindFlow API — Backend Sprints S1–S11              |
-| Referencia  | QC-BE-001 Plan de Pruebas v1.3                     |
-|             | QC-BE-002 Especificación de Casos de Prueba v1.1   |
+| Proyecto    | MindFlow API — Backend Sprints S1–S13              |
+| Referencia  | QC-BE-001 Plan de Pruebas v1.4                     |
+|             | QC-BE-002 Especificación de Casos de Prueba v1.2   |
 
 ---
 
@@ -20,6 +20,7 @@
 | 1.0     | 2026-04-06 | Versión inicial — sprints S1–S8, 61 TCs, 18 RF, 6 RNF                                       |
 | 1.1     | 2026-04-06 | Alineación con QC-BE-002 v1.1 (prefijos TC-TASK-, TC-ANLT-); corrección menor de totales     |
 | 1.2     | 2026-04-08 | +RF-019 y RF-020 (Tareas Rezagadas, Sprint S11); +TC-TASK-019, TC-PLAN-008→TC-PLAN-023, TC-E2E-003; total 80 TCs |
+| 1.3     | 2026-04-11 | S13 Focus Timer: +RF-021/022/023/024 y +RNF-08/09; TC-FOCUS-010 corregido (204); +TC-FOCUS-011/012/013, TC-TASK-020, TC-PLAN-024; GAP-002 parcialmente mitigado; total 85 TCs, 24 RF, 9 RNF |
 
 ---
 
@@ -45,7 +46,7 @@ Este documento establece la trazabilidad bidireccional entre los requisitos del 
 - Analizar el **impacto de un defecto**: dado un TC fallido, saber qué requisitos están en riesgo.
 - Demostrar al stakeholder la **completitud del plan de pruebas**.
 
-**Alcance**: Sprints S1–S11 del backend. No incluye frontend ni pruebas WebSocket automatizadas (requieren infraestructura adicional; ver GAP-002).
+**Alcance**: Sprints S1–S13 del backend. No incluye frontend ni pruebas WebSocket automatizadas completas (requieren infraestructura adicional; ver GAP-002).
 
 ---
 
@@ -75,6 +76,10 @@ Este documento establece la trazabilidad bidireccional entre los requisitos del 
 | RF-018 | Resumen semanal: tareas planificadas vs completadas (Intention vs Reality)        | S8     | Analytics    |
 | RF-019 | Listar tareas rezagadas: tareas PENDING/IN_PROGRESS/PAUSED de semanas anteriores ordenadas por `planningWeek` ASC, `isNonNegotiable` DESC | S11 | Planning |
 | RF-020 | Diferir tarea rezagada: clonar como RAW + marcar original como DEFERRED + establecer `parentTaskId`; operación atómica (@Transactional) | S11 | Planning |
+| RF-021 | Abandonar sesión de enfoque (`POST /focus/abandon`): elimina sesión de Redis sin crear `TaskLog`; tarea queda en estado PAUSED | S13 | Focus |
+| RF-022 | Persistencia de tiempo acumulado de enfoque: `focus_elapsed_seconds` en PostgreSQL persiste entre sesiones; cargado como `accumulatedSeconds` al iniciar nueva sesión; reseteado a 0 tras `stop()` | S13 | Focus |
+| RF-023 | Transición PAUSED → COMPLETED habilitada en la máquina de estados de tareas (necesaria para completar tras auto-pause) | S13 | Tasks |
+| RF-024 | Smart Pick incluye siempre tareas IN_PROGRESS y PAUSED sin restricción de fecha; solo PENDING respeta `targetDate ≤ hoy` | S13 | Planning |
 
 ### 2.2 Requisitos No Funcionales (RNF)
 
@@ -87,6 +92,8 @@ Este documento establece la trazabilidad bidireccional entre los requisitos del 
 | RNF-05 | Aislamiento de datos por usuario; no se accede a datos ajenos | S1    | Seguridad    |
 | RNF-06 | Endpoint de salud público accesible sin autenticación        | S1     | Operaciones  |
 | RNF-07 | Atomicidad en operaciones multi-paso: defer es todo-o-nada   | S11    | Integridad   |
+| RNF-08 | Auto-pause por inactividad es `@Transactional`: persiste `PAUSED` + `focus_elapsed_seconds` en PostgreSQL atómicamente (Redis + BD consistentes) | S13 | Integridad |
+| RNF-09 | `GET /focus/session` sin sesión activa devuelve 204 No Content (no 404); permite al cliente distinguir "sin sesión" de "error" | S13 | Contratos |
 
 ---
 
@@ -103,13 +110,13 @@ Este documento establece la trazabilidad bidireccional entre los requisitos del 
 | RF-004 | Crear tarea completa; límite 3 NN/día                  | TC-TASK-004, TC-TASK-013, TC-E2E-002                                                                 | 2  | 3         |
 | RF-005 | Listar y obtener tareas propias                        | TC-TASK-005, TC-TASK-006, TC-TASK-007, TC-TASK-017                                                   | 4  | 4         |
 | RF-006 | Actualizar tarea; inmutabilidad COMPLETED              | TC-TASK-008, TC-TASK-015                                                                             | 0  | 2         |
-| RF-007 | Máquina de estados + DEFERRED restringido              | TC-TASK-009, TC-TASK-010, TC-TASK-011, TC-TASK-012, TC-TASK-016, TC-TASK-019, TC-E2E-001             | 6  | 7         |
+| RF-007 | Máquina de estados + DEFERRED restringido              | TC-TASK-009, TC-TASK-010, TC-TASK-011, TC-TASK-012, TC-TASK-016, TC-TASK-019, TC-TASK-020, TC-E2E-001 | 6 | 8        |
 | RF-008 | Eliminar tarea                                         | TC-TASK-014                                                                                          | 0  | 1         |
 | RF-009 | Planificación semanal / `planningWeek` inmutable       | TC-PLAN-001, TC-PLAN-002, TC-PLAN-003, TC-PLAN-004, TC-PLAN-005, TC-PLAN-006, TC-E2E-001             | 1  | 7         |
-| RF-010 | Smart Pick                                             | TC-PLAN-007, TC-E2E-001                                                                              | 1  | 2         |
-| RF-011 | Temporizador: start/pause/resume/stop                  | TC-FOCUS-001, TC-FOCUS-002, TC-FOCUS-003, TC-FOCUS-004, TC-FOCUS-005, TC-FOCUS-006, TC-FOCUS-007, TC-FOCUS-009, TC-FOCUS-010, TC-E2E-002 | 0 | 10 |
+| RF-010 | Smart Pick                                             | TC-PLAN-007, TC-PLAN-024, TC-E2E-001                                                                 | 1  | 3         |
+| RF-011 | Temporizador: start/pause/resume/stop/abandon          | TC-FOCUS-001, TC-FOCUS-002, TC-FOCUS-003, TC-FOCUS-004, TC-FOCUS-005, TC-FOCUS-006, TC-FOCUS-007, TC-FOCUS-009, TC-FOCUS-010, TC-FOCUS-011, TC-FOCUS-013, TC-E2E-002 | 0 | 12 |
 | RF-012 | TaskLog con cognitiveLoad y happinessScore             | TC-FOCUS-007, TC-FOCUS-008, TC-E2E-002                                                              | 0  | 3         |
-| RF-013 | Smart-Nudge y auto-pausa (WebSocket)                   | _(fuera del alcance — ver GAP-002)_                                                                  | 0  | 0         |
+| RF-013 | Smart-Nudge y auto-pausa (WebSocket)                   | TC-FOCUS-012 _(parcial: verifica auto-pause @Transactional; Smart-Nudge STOMP fuera de alcance Bruno — ver GAP-002)_ | 0 | 1 |
 | RF-014 | XP al completar tarea; evento gamification_events      | TC-GAMIF-001, TC-GAMIF-002, TC-GAMIF-003, TC-GAMIF-005, TC-E2E-001, TC-E2E-002                      | 1  | 6         |
 | RF-015 | Progresión de nivel                                    | TC-GAMIF-006                                                                                         | 0  | 1         |
 | RF-016 | Racha diaria                                           | TC-GAMIF-004, TC-E2E-001                                                                             | 1  | 2         |
@@ -117,6 +124,10 @@ Este documento establece la trazabilidad bidireccional entre los requisitos del 
 | RF-018 | Resumen semanal Intention vs Reality                   | TC-ANLT-003, TC-E2E-001                                                                              | 1  | 2         |
 | RF-019 | Listar tareas rezagadas                                | TC-PLAN-008, TC-PLAN-009, TC-PLAN-010, TC-PLAN-022, TC-E2E-003                                      | 5  | 5         |
 | RF-020 | Diferir tarea rezagada (clonar/DEFERRED/parentTaskId)  | TC-TASK-018, TC-PLAN-011, TC-PLAN-012, TC-PLAN-013, TC-PLAN-014, TC-PLAN-015, TC-PLAN-016, TC-PLAN-017, TC-PLAN-018, TC-PLAN-019, TC-PLAN-020, TC-PLAN-021, TC-PLAN-023, TC-E2E-003 | 10 | 14 |
+| RF-021 | Abandon: elimina sesión sin TaskLog; tarea queda PAUSED | TC-FOCUS-011                                                                                        | 0  | 1         |
+| RF-022 | Persistencia focus_elapsed_seconds / accumulatedSeconds | TC-FOCUS-012, TC-FOCUS-013                                                                          | 0  | 2         |
+| RF-023 | Transición PAUSED → COMPLETED habilitada               | TC-TASK-020                                                                                          | 0  | 1         |
+| RF-024 | Smart Pick incluye IN_PROGRESS/PAUSED sin restricción  | TC-PLAN-024                                                                                          | 0  | 1         |
 
 ---
 
@@ -125,12 +136,14 @@ Este documento establece la trazabilidad bidireccional entre los requisitos del 
 | Req.   | Descripción (resumen)                        | TCs asociados                                                              | P1 | Total TCs  |
 |--------|----------------------------------------------|----------------------------------------------------------------------------|----|------------|
 | RNF-01 | Quick-In < 150 ms                            | TC-TASK-001 _(validar `responseTime < 150` en Bruno)_                      | 1  | 1          |
-| RNF-02 | Versionado `/api/v1/`                        | Implícito en todos los TCs (URL base usa `/api/v1/`)                       | —  | 80 (todos) |
+| RNF-02 | Versionado `/api/v1/`                        | Implícito en todos los TCs (URL base usa `/api/v1/`)                       | —  | 85 (todos) |
 | RNF-03 | Swagger UI disponible                        | _(smoke test manual: `GET /swagger-ui.html` → 200)_                        | —  | 1 manual   |
 | RNF-04 | Bean Validation en endpoints                 | TC-AUTH-004, TC-AUTH-005, TC-TASK-003, TC-TASK-013, TC-FOCUS-008, TC-PLAN-004 | 3 | 6        |
 | RNF-05 | Aislamiento de datos por usuario             | TC-TASK-007, TC-PLAN-010, TC-PLAN-016, TC-SEC-001, TC-SEC-002, TC-SEC-003 | 5  | 6          |
 | RNF-06 | Endpoint de salud público                    | TC-SEC-004                                                                 | 1  | 1          |
 | RNF-07 | Atomicidad defer (todo-o-nada)               | TC-PLAN-020, TC-E2E-003                                                    | 2  | 2          |
+| RNF-08 | Auto-pause @Transactional (Redis + BD atómico) | TC-FOCUS-012                                                             | 0  | 1          |
+| RNF-09 | GET /session → 204 sin sesión activa         | TC-FOCUS-010                                                               | 0  | 1          |
 
 ---
 
@@ -178,6 +191,7 @@ Este documento establece la trazabilidad bidireccional entre los requisitos del 
 | TC-TASK-017  | Obtener tarea inexistente → 404                    | RF-005                  |
 | TC-TASK-018  | GET /tasks?status=RAW — DEFERRED excluido; clones con `parentTaskId` | RF-020, RF-005 |
 | TC-TASK-019  | PATCH status DEFERRED directo → 409                | RF-007, RF-020          |
+| TC-TASK-020  | Transición PAUSED → COMPLETED → 200 OK *(v1.3)*   | RF-007, RF-023          |
 
 ### Módulo PLANNING
 
@@ -206,6 +220,7 @@ Este documento establece la trazabilidad bidireccional entre los requisitos del 
 | TC-PLAN-021  | Clon aparece en GET /tasks?status=RAW                 | RF-020, RF-005           |
 | TC-PLAN-022  | Original no aparece en GET /planning/overdue          | RF-019, RF-020           |
 | TC-PLAN-023  | Diferimiento de segundo nivel (cadena multi-nivel)    | RF-020                   |
+| TC-PLAN-024  | Smart Pick incluye IN_PROGRESS/PAUSED sin restricción fecha *(v1.3)* | RF-010, RF-024 |
 
 ### Módulo FOCUS
 
@@ -220,7 +235,10 @@ Este documento establece la trazabilidad bidireccional entre los requisitos del 
 | TC-FOCUS-007   | Stop válido — verifica task_log en BD         | RF-011, RF-012          |
 | TC-FOCUS-008   | cognitiveLoad fuera de rango → 400            | RF-012, RNF-04          |
 | TC-FOCUS-009   | Tarea pasa a IN_PROGRESS tras stop            | RF-011, RF-007          |
-| TC-FOCUS-010   | Consultar sesión sin sesión activa → 404      | RF-011                  |
+| TC-FOCUS-010   | Consultar sesión sin sesión activa → 204 *(corregido v1.3)* | RF-011, RNF-09 |
+| TC-FOCUS-011   | Abandon → 204; sin TaskLog; tarea PAUSED *(v1.3)*   | RF-011, RF-021          |
+| TC-FOCUS-012   | Pause persiste elapsed + PAUSED en PostgreSQL *(v1.3)* | RF-022, RNF-08       |
+| TC-FOCUS-013   | Start carga accumulatedSeconds de sesión anterior *(v1.3)* | RF-011, RF-022    |
 
 ### Módulo GAMIFICATION
 
@@ -273,13 +291,13 @@ Este documento establece la trazabilidad bidireccional entre los requisitos del 
 | RF-004 | 3           | 2      | ✅ Cubierto                    |
 | RF-005 | 4           | 4      | ✅ Cubierto                    |
 | RF-006 | 2           | 0      | ⚠️ Solo P2 — ver GAP-001       |
-| RF-007 | 7           | 6      | ✅ Cubierto                    |
+| RF-007 | 8           | 6      | ✅ Cubierto                    |
 | RF-008 | 1           | 0      | ⚠️ Solo P2 — ver GAP-001       |
 | RF-009 | 7           | 1      | ✅ Cubierto (E2E P1)           |
-| RF-010 | 2           | 1      | ✅ Cubierto (E2E P1)           |
-| RF-011 | 10          | 0      | ⚠️ Solo P2 (por diseño QC-BE-001) |
+| RF-010 | 3           | 1      | ✅ Cubierto (E2E P1)           |
+| RF-011 | 12          | 0      | ⚠️ Solo P2 (por diseño QC-BE-001) |
 | RF-012 | 3           | 0      | ⚠️ Solo P2 (por diseño QC-BE-001) |
-| RF-013 | 0           | 0      | ❌ Sin cobertura — ver GAP-002  |
+| RF-013 | 1           | 0      | ⚠️ Parcial — auto-pause verificado (TC-FOCUS-012 P2); Smart-Nudge STOMP fuera alcance — ver GAP-002 |
 | RF-014 | 6           | 1      | ✅ Cubierto (E2E P1)           |
 | RF-015 | 1           | 0      | ⚠️ Solo P3 — ver GAP-003       |
 | RF-016 | 2           | 1      | ✅ Cubierto (E2E P1)           |
@@ -287,38 +305,45 @@ Este documento establece la trazabilidad bidireccional entre los requisitos del 
 | RF-018 | 2           | 1      | ✅ Cubierto (E2E P1)           |
 | RF-019 | 5           | 5      | ✅ Cubierto                    |
 | RF-020 | 14          | 10     | ✅ Cubierto                    |
+| RF-021 | 1           | 0      | ⚠️ Solo P2 (S13, por diseño)  |
+| RF-022 | 2           | 0      | ⚠️ Solo P2 (S13, por diseño)  |
+| RF-023 | 1           | 0      | ⚠️ Solo P2 (S13, por diseño)  |
+| RF-024 | 1           | 0      | ⚠️ Solo P2 (S13, por diseño)  |
 
-**Resumen RF**: 13 de 20 requisitos tienen cobertura P1 directa. 6 tienen cobertura solo P2/P3. 1 sin cobertura (RF-013, WebSocket fuera del alcance de la colección Bruno).
+**Resumen RF**: 13 de 24 requisitos tienen cobertura P1 directa. 10 tienen cobertura solo P2/P3. 1 con cobertura parcial (RF-013: auto-pause @Transactional verificado, Smart-Nudge STOMP pendiente). 0 sin cobertura.
 
 ### 6.2 Cobertura por requisito no funcional
 
 | Req.   | TCs totales | Estado de cobertura                               |
 |--------|-------------|---------------------------------------------------|
 | RNF-01 | 1           | ✅ Cubierto (validación `responseTime` Bruno)     |
-| RNF-02 | 80 (todos)  | ✅ Implícito en toda la suite                     |
+| RNF-02 | 85 (todos)  | ✅ Implícito en toda la suite                     |
 | RNF-03 | 1 manual    | ⚠️ Smoke test manual (sin .bru automatizado)     |
 | RNF-04 | 6           | ✅ Cubierto                                       |
 | RNF-05 | 6           | ✅ Cubierto (incluye TCs de overdue isolation)    |
 | RNF-06 | 1           | ✅ Cubierto (TC-SEC-004 P1)                       |
 | RNF-07 | 2           | ✅ Cubierto (TC-PLAN-020 + TC-E2E-003)            |
+| RNF-08 | 1           | ⚠️ Solo P2 — TC-FOCUS-012 (S13)                  |
+| RNF-09 | 1           | ⚠️ Solo P2 — TC-FOCUS-010 corregido (S13)        |
 
 ### 6.3 Resumen global de cobertura
 
 ```
-Total requisitos RF:          20
-  Con cobertura P1:           13  (65%)
-  Solo P2–P3:                  6  (30%)
-  Sin cobertura:               1   (5%)  — RF-013 (WebSocket, fuera alcance)
-
-Total requisitos RNF:          7
-  Con cobertura explícita:     6  (86%)
-  Implícita en todos los TC:   1  (14%)
+Total requisitos RF:          24
+  Con cobertura P1:           13  (54%)
+  Solo P2–P3:                 10  (42%)
+  Parcial:                     1   (4%)  — RF-013 (auto-pause cubierto; Smart-Nudge STOMP fuera alcance)
   Sin cobertura:               0   (0%)
 
-Total casos de prueba:        80
-  Prioridad P1:               38  (48%)
-  Prioridad P2:               33  (41%)
-  Prioridad P3:                9  (11%)
+Total requisitos RNF:          9
+  Con cobertura explícita:     8  (89%)
+  Implícita en todos los TC:   1  (11%)
+  Sin cobertura:               0   (0%)
+
+Total casos de prueba:        85
+  Prioridad P1:               32  (38%)
+  Prioridad P2:               46  (54%)
+  Prioridad P3:                7   (8%)
 ```
 
 ---
@@ -336,13 +361,15 @@ Total casos de prueba:        80
 
 ---
 
-### GAP-002 — RF-013 (Smart-Nudge WebSocket) sin cobertura
+### GAP-002 — RF-013 (Smart-Nudge WebSocket) — cobertura parcial desde S13
 
 | Campo          | Detalle |
 |----------------|---------|
 | **Requisito**  | RF-013 — Smart-Nudge a 10 min y auto-pausa a 12 min |
-| **Gap**        | 0 TCs en la colección Bruno; la naturaleza asíncrona/temporal y la dependencia de WebSocket STOMP lo excluyen del alcance declarado en QC-BE-001 §3.2 |
-| **Riesgo**     | Medio — es una característica diferenciadora del producto |
+| **Gap original** | 0 TCs en la colección Bruno; la naturaleza asíncrona/temporal y la dependencia de WebSocket STOMP lo excluían del alcance declarado en QC-BE-001 §3.2 |
+| **Mitigación parcial (S13)** | TC-FOCUS-012 verifica que `POST /focus/pause` persiste `status=PAUSED` + `focus_elapsed_seconds` en PostgreSQL dentro de una sola transacción (`@Transactional`), validando la atomicidad del auto-pause. Umbrales reducidos a 180s/240s para pruebas manuales. |
+| **Gap residual** | El Smart-Nudge STOMP (envío del mensaje al canal `/user/queue/focus` a los 600s) sigue sin cobertura automatizada en Bruno |
+| **Riesgo**     | Bajo-Medio — la parte de persistencia está cubierta; queda pendiente la entrega del mensaje WebSocket en sí |
 | **Acción**     | Implementar test de integración de WebSocket con `MockitoMockWebServer` o prueba manual documentada; crear TC-FOCUS-WS-001 en suite separada |
 
 ---
@@ -489,6 +516,23 @@ Total casos de prueba:        80
 
 ---
 
+### Sprint S13 — Focus Timer completo
+
+| Requisito | TCs nuevos / corregidos                                                                      |
+|-----------|----------------------------------------------------------------------------------------------|
+| RF-021    | TC-FOCUS-011 (abandon)                                                                       |
+| RF-022    | TC-FOCUS-012 (elapsed persistencia), TC-FOCUS-013 (accumulated seconds)                     |
+| RF-023    | TC-TASK-020 (PAUSED→COMPLETED)                                                               |
+| RF-024    | TC-PLAN-024 (Smart Pick PAUSED/IN_PROGRESS)                                                  |
+| RNF-08    | TC-FOCUS-012 _(también cubre RNF-08)_                                                        |
+| RNF-09    | TC-FOCUS-010 _(corrección: 204 en lugar de 404)_                                             |
+
+**TCs nuevos S13**: 5 (TC-FOCUS-011/012/013, TC-TASK-020, TC-PLAN-024) + 1 corrección (TC-FOCUS-010) | + regresión S11 (34) = **39 en ejecución**
+
+> **Nota**: TC-TASK-020 debe incluirse en regresión de S4 en adelante (máquina de estados de tareas).
+
+---
+
 ### Resumen de esfuerzo de pruebas por sprint
 
 | Sprint | TCs nuevos    | TCs regresión (sprint anterior) | Total ejecución |
@@ -500,9 +544,10 @@ Total casos de prueba:        80
 | S7     | 6             | 10                              | 16              |
 | S8     | 6 + 2 E2E     | 6                               | 14              |
 | S11    | 19 + 1 E2E    | 14                              | 34              |
+| S13    | 5             | 34                              | 39              |
 
-> **Nota**: En entrega final (S11) se recomienda ejecutar la suite completa de **80 TCs**.
+> **Nota**: En entrega final (S13) se recomienda ejecutar la suite completa de **85 TCs**.
 
 ---
 
-*Documento QC-BE-003 v1.2 — Actualizado para Sprint S11 (Tareas Rezagadas). Agrega RF-019 y RF-020, RNF-07, 19 nuevos TCs (TC-TASK-018/019, TC-PLAN-008→TC-PLAN-023, TC-E2E-003). Total 80 TCs. Ver QC-BE-001 v1.3 para el plan de pruebas y QC-BE-002 v1.1 para los pasos detallados.*
+*Documento QC-BE-003 v1.3 — Actualizado para Sprint S13 (Focus Timer completo). Agrega RF-021/022/023/024, RNF-08/09, 5 nuevos TCs (TC-FOCUS-011/012/013, TC-TASK-020, TC-PLAN-024), corrección TC-FOCUS-010 (204). GAP-002 parcialmente mitigado. Total 85 TCs, 24 RF, 9 RNF. Ver QC-BE-001 v1.4 para el plan de pruebas y QC-BE-002 v1.2 para los pasos detallados.*

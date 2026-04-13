@@ -1,14 +1,16 @@
 # QC-002 — Especificación de Casos de Prueba
-## MindFlow API v1.1
+## MindFlow API v1.2
 
 | Campo        | Valor                                          |
 |-------------|------------------------------------------------|
 | Documento   | QC-002                                         |
-| Versión     | 1.1                                            |
-| Fecha       | 2026-04-08                                     |
+| Versión     | 1.2                                            |
+| Fecha       | 2026-04-11                                     |
 | Autor       | José Luis Negrete                              |
-| Proyecto    | MindFlow API — Backend S1–S11                  |
-| Referencia  | QC-001 Plan de Pruebas v1.3                    |
+| Proyecto    | MindFlow API — Backend S1–S13                  |
+| Referencia  | QC-001 Plan de Pruebas v1.4                    |
+
+> **Cambios respecto a v1.1 (S13 — Focus Timer completo):** TC-FOCUS-010 corregido (204 No Content, no 404), TC-FOCUS-011 abandon sin TaskLog, TC-FOCUS-012 persistencia elapsed en BD, TC-FOCUS-013 accumulated seconds en inicio; TC-TASK-020 (PAUSED→COMPLETED válida); TC-PLAN-024 (Smart Pick incluye PAUSED/IN_PROGRESS sin restricción de fecha). Total: 89 casos (+6 vs v1.1).
 
 > **Cambios respecto a v1.0:** Agrega TC-TASK-018/019 (DEFERRED en filtros y bloqueo de transición manual), TC-PLAN-008 a TC-PLAN-023 (tareas rezagadas completo), TC-E2E-003 (flujo de diferimiento). Total: 83 casos (+21 vs v1.0).
 
@@ -889,6 +891,36 @@ HTTP 409 Conflict
 
 ---
 
+### TC-TASK-020 — Transición válida: PAUSED → COMPLETED *(v1.2)*
+
+| Campo      | Detalle |
+|------------|---------|
+| **Prioridad** | P2 Alto |
+| **Req.**      | RF-023 |
+| **Pre-cond.** | Tarea en estado PAUSED (p.ej. resultado de auto-pause o `POST /focus/pause`) |
+
+**Motivo** — Habilitado en S13 para permitir completar una tarea después de un auto-pause sin necesidad de reanudar el timer. Antes de S13 esta transición devolvía 409.
+
+**Endpoint** — `PATCH /api/v1/tasks/{taskId}/status`
+
+**Datos de entrada**
+```json
+{ "status": "COMPLETED" }
+```
+
+**Resultado esperado**
+```
+HTTP 200 OK
+{
+  "taskId": <taskId>,
+  "status": "COMPLETED"
+}
+```
+
+**Verificación adicional** — `GET /api/v1/tasks/{taskId}` → `status: "COMPLETED"`.
+
+---
+
 ## 4. Módulo PLANNING
 
 ### TC-PLAN-001 — Asignar tarea a semana de planificación (primera vez)
@@ -1497,6 +1529,46 @@ Resultado esperado: 3 filas (raíz→clon→nieto), con estados DEFERRED, DEFERR
 
 ---
 
+### TC-PLAN-024 — Smart Pick incluye tareas PAUSED e IN_PROGRESS sin restricción de fecha *(v1.2)*
+
+| Campo      | Detalle |
+|------------|---------|
+| **Prioridad** | P2 Alto |
+| **Req.**      | RF-024 |
+| **Pre-cond.** | Existen tareas con status IN_PROGRESS y PAUSED cuyo `targetDate` es anterior a hoy o está en una semana pasada |
+
+**Motivo** — En S13, `findCandidatesForSmartPick` fue actualizado para incluir tareas IN_PROGRESS y PAUSED **siempre**, independientemente de `targetDate`. Solo las tareas PENDING respetan la restricción `targetDate ≤ hoy`.
+
+**Endpoint** — `GET /api/v1/planning/smart-pick`
+
+**Resultado esperado**
+```
+HTTP 200 OK
+[
+  { "taskId": <id_in_progress>, "status": "IN_PROGRESS", ... },
+  { "taskId": <id_paused>,      "status": "PAUSED",      ... },
+  ...
+]
+```
+
+El array **debe contener** las tareas IN_PROGRESS y PAUSED independientemente de su `targetDate`.
+
+**Preparación de datos (si se requieren tareas con fecha pasada):**
+```sql
+-- Tarea IN_PROGRESS con targetDate antigua
+INSERT INTO tasks (user_id, title, status, target_date, planning_week, created_at)
+VALUES (
+  (SELECT user_id FROM users WHERE email = 'test@mindflow.dev'),
+  'Tarea IN_PROGRESS fecha pasada [SMART-PICK]',
+  'IN_PROGRESS',
+  (CURRENT_DATE - INTERVAL '14 days')::DATE,
+  (DATE_TRUNC('week', CURRENT_DATE) - INTERVAL '14 days')::DATE,
+  NOW()
+);
+```
+
+---
+
 ## 5. Módulo FOCUS
 
 ### TC-FOCUS-001 — Iniciar sesión de enfoque en tarea PENDING
@@ -1718,24 +1790,113 @@ La sesión transiciona la tarea a IN_PROGRESS al iniciar. Tras el stop, permanec
 
 ---
 
-### TC-FOCUS-010 — Consultar sesión sin sesión activa → 404
+### TC-FOCUS-010 — Consultar sesión sin sesión activa → 204 No Content *(corregido v1.2)*
 
 | Campo      | Detalle |
 |------------|---------|
 | **Prioridad** | P2 Alto |
-| **Req.**      | RF-011 |
+| **Req.**      | RF-011, RNF-09 |
 | **Pre-cond.** | No existe sesión activa en Redis para el usuario |
 
 **Endpoint** — `GET /api/v1/focus/session`
 
 **Resultado esperado**
 ```
-HTTP 404 Not Found
+HTTP 204 No Content
+(sin cuerpo)
+```
+
+**Nota** — Corregido en S13: el endpoint devuelve 204 (no 404) cuando no hay sesión activa. Esto permite al frontend distinguir "sin sesión" de "error" sin manejar excepciones.
+
+---
+
+### TC-FOCUS-011 — Abandon abandona sesión sin crear TaskLog *(v1.2)*
+
+| Campo      | Detalle |
+|------------|---------|
+| **Prioridad** | P2 Alto |
+| **Req.**      | RF-021 |
+| **Pre-cond.** | Sesión activa o pausada en Redis para el usuario; tarea en estado IN_PROGRESS o PAUSED |
+
+**Endpoint** — `POST /api/v1/focus/abandon`
+
+**Resultado esperado**
+```
+HTTP 204 No Content
+(sin cuerpo)
+```
+
+**Verificaciones post-ejecución**
+1. `GET /api/v1/focus/session` → 204 (sesión eliminada de Redis)
+2. `GET /api/v1/tasks/{taskId}` → `status: "PAUSED"` (tarea queda en PAUSED, no COMPLETED)
+3. BD — `SELECT COUNT(*) FROM task_logs WHERE task_id = :taskId` → misma cantidad que antes del abandon (no se creó registro)
+
+---
+
+### TC-FOCUS-012 — Pause persiste focus_elapsed_seconds y PAUSED en PostgreSQL *(v1.2)*
+
+| Campo      | Detalle |
+|------------|---------|
+| **Prioridad** | P2 Alto |
+| **Req.**      | RF-022, RNF-08 |
+| **Pre-cond.** | Sesión activa (TC-FOCUS-001 ejecutado); al menos 5 segundos transcurridos |
+
+**Endpoint** — `POST /api/v1/focus/pause`
+
+**Resultado esperado**
+```
+HTTP 200 OK
 {
-  "status": 404,
-  "detail": "No hay sesión de enfoque activa."
+  "taskId": <taskId>,
+  "status": "PAUSED",
+  ...
 }
 ```
+
+**Verificación en BD (integridad):**
+```sql
+SELECT status, focus_elapsed_seconds
+FROM tasks
+WHERE task_id = :taskId;
+```
+
+Resultado esperado:
+- `status = 'PAUSED'`
+- `focus_elapsed_seconds > 0` (tiempo de la sesión persistido)
+
+**Nota** — Verifica que `checkInactivity()` y `pause()` son `@Transactional`: la tarea en PostgreSQL debe reflejar PAUSED + elapsed aunque Redis se limpie.
+
+---
+
+### TC-FOCUS-013 — Start carga accumulated seconds de sesión anterior *(v1.2)*
+
+| Campo      | Detalle |
+|------------|---------|
+| **Prioridad** | P2 Alto |
+| **Req.**      | RF-022 |
+| **Pre-cond.** | Tarea con `focus_elapsed_seconds > 0` en BD (resultado de TC-FOCUS-012 o auto-pause anterior) |
+
+**Endpoint** — `POST /api/v1/focus/start`
+
+**Datos de entrada**
+```json
+{
+  "taskId": <taskId>
+}
+```
+
+**Resultado esperado**
+```
+HTTP 200 OK
+{
+  "taskId": <taskId>,
+  "status": "ACTIVE",
+  "elapsedSeconds": <valor_mayor_que_cero>,
+  "totalPausedSeconds": 0
+}
+```
+
+`elapsedSeconds` en la respuesta debe ser ≥ al `focus_elapsed_seconds` guardado en BD, reflejando el tiempo acumulado de sesiones anteriores cargado en `FocusSession.accumulatedSeconds`.
 
 ---
 
@@ -2098,14 +2259,14 @@ HTTP 200 OK
 | Módulo         | Total TC | P1 | P2 | P3 | P4 |
 |----------------|----------|----|----|----|-----|
 | AUTH           | 11       | 11 | 0  | 0  | 0  |
-| TASKS          | 19       | 16 | 3  | 0  | 0  |
-| PLANNING       | 23       | 0  | 21 | 2  | 0  |
-| FOCUS          | 10       | 0  | 10 | 0  | 0  |
+| TASKS          | 20       | 16 | 4  | 0  | 0  |
+| PLANNING       | 24       | 0  | 22 | 2  | 0  |
+| FOCUS          | 13       | 0  | 13 | 0  | 0  |
 | GAMIFICATION   | 6        | 0  | 5  | 1  | 0  |
 | ANALYTICS      | 4        | 0  | 0  | 4  | 0  |
 | SECURITY       | 4        | 4  | 0  | 0  | 0  |
 | E2E            | 3        | 1  | 2  | 0  | 0  |
-| **TOTAL**      | **80**   | **32** | **41** | **7** | **0** |
+| **TOTAL**      | **85**   | **32** | **46** | **7** | **0** |
 
 ---
 
@@ -2153,13 +2314,18 @@ TC-AUTH-001
                     └── TC-PLAN-013 (defer PAUSED)
                     └── TC-PLAN-023 (segundo nivel)
                     └── TC-E2E-003 (flujo defer)
-TC-AUTH-010 (token expirado)  — independiente
-TC-AUTH-011 (sin token)       — independiente
-TC-SEC-004  (health check)    — independiente
-TC-TASK-019 (defer manual)    — requiere tarea PENDING
-TC-PLAN-014 (defer no-rezagada) — requiere tarea semana actual
-TC-PLAN-015 (defer COMPLETED)   — requiere tarea COMPLETED
+TC-AUTH-010 (token expirado)    — independiente
+TC-AUTH-011 (sin token)         — independiente
+TC-SEC-004  (health check)      — independiente
+TC-TASK-019 (defer manual)      — requiere tarea PENDING
+TC-TASK-020 (PAUSED→COMPLETED)  — requiere tarea PAUSED (resultado de TC-FOCUS-004 o auto-pause)
+TC-PLAN-014 (defer no-rezagada)  — requiere tarea semana actual
+TC-PLAN-015 (defer COMPLETED)    — requiere tarea COMPLETED
 TC-PLAN-016 (defer otro usuario) — requiere dos usuarios
+TC-PLAN-024 (Smart Pick PAUSED/IN_PROGRESS) — requiere tareas con esos estados en BD
+TC-FOCUS-011 (abandon)          — requiere sesión activa (TC-FOCUS-001)
+TC-FOCUS-012 (elapsed persist)  — requiere sesión activa ≥5s (TC-FOCUS-001)
+TC-FOCUS-013 (accumulated sec)  — requiere foco_elapsed_seconds>0 en BD (resultado TC-FOCUS-012)
 ```
 
 ---
@@ -2218,6 +2384,6 @@ ORDER BY created_at;
 
 ---
 
-*QC-002 Especificación de Casos de Prueba — MindFlow API v1.1*  
-*+21 casos respecto a v1.0: TC-TASK-018/019, TC-PLAN-008 a TC-PLAN-023, TC-E2E-003*  
+*QC-002 Especificación de Casos de Prueba — MindFlow API v1.2*  
+*+6 casos respecto a v1.1 (S13): TC-FOCUS-010 corregido, TC-FOCUS-011/012/013, TC-TASK-020, TC-PLAN-024*  
 *Documento relacionado: QC-003 Especificación de Casos de Prueba — Frontend v1.0*

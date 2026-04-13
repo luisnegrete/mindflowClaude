@@ -1,12 +1,14 @@
 # QC-001 — Plan de Pruebas  
-## MindFlow API v1.3
+## MindFlow API v1.4
 
 **Proyecto:** MindFlow — Sistema de Soporte Cognitivo  
 **Documento:** QC-001 Plan de Pruebas  
-**Versión:** 1.3  
+**Versión:** 1.4  
 **Autor:** José Luis Negrete  
 **Fecha:** Abril 2026  
 **Estado:** Activo
+
+> **Cambios respecto a v1.3 (S13 — Focus Timer completo):** Módulo Focus Timer ampliado — TC-FOCUS-010 actualizado (GET /session devuelve 204 no 404), 3 nuevos TCs de Focus (TC-FOCUS-011 abandon, TC-FOCUS-012 persistencia elapsed, TC-FOCUS-013 accumulated seconds), 1 nuevo TC de Tasks (TC-TASK-020 PAUSED→COMPLETED válida), 1 nuevo TC de Planning (TC-PLAN-024 Smart Pick incluye PAUSED/IN_PROGRESS). Total: 85 casos. Flyway actualizado a 4 migraciones. Referencias actualizadas a v1.5/v1.4/v1.2.
 
 > **Cambios respecto a v1.0:** Módulo Planning ampliado con 8 casos nuevos (tareas rezagadas: `GET /planning/overdue`, `POST /planning/tasks/{id}/defer`), nuevo flujo E2E de diferimiento, métricas actualizadas a 25 endpoints, referencias actualizadas a documentos v1.3.
 
@@ -44,23 +46,24 @@ MindFlow es un sistema de soporte cognitivo compuesto por los siguientes módulo
 | Auth | S3 | 3 |
 | Task Service | S4 | 7 |
 | Planning Service | S5 + S11 | 5 (+2 tareas rezagadas) |
-| Focus Timer | S6 | 5 + WebSocket |
+| Focus Timer | S6 + S13 | 6 + WebSocket (+ `POST /abandon` S13) |
 | Gamification Service | S7 | 1 |
 | Analytics Service | S8 | 3 |
+| Category Service | S12 | 1 |
 | Health | S1 | 1 |
 
-**Total endpoints REST:** 25  
+**Total endpoints REST:** 27  
 **Total WebSocket:** 1 canal bidireccional (`/ws`)
 
 ### 1.3 Referencias
 
 | Documento | Versión |
 |-----------|---------|
-| Product Requirements Document PRD - MindFlow v1.3.md | 1.3 |
-| Propuesta MindFlow v1.3.md | 1.3 |
-| Propuesta Roadmap v1.0.md | 1.0 |
-| Documentacion Tecnica Backend - MindFlow v1.3.md | 1.3 |
-| Migraciones Flyway: V1, V2, V3 | — |
+| Product Requirements Document PRD - MindFlow v1.3.md | 1.4 |
+| Propuesta MindFlow v1.3.md | 1.4 |
+| Propuesta Roadmap v1.1.md | 1.2 |
+| Documentacion Tecnica Backend - MindFlow v1.3.md | 1.5 |
+| Migraciones Flyway: V1, V2, V3, V4 | — |
 
 ---
 
@@ -82,7 +85,7 @@ MindFlow es un sistema de soporte cognitivo compuesto por los siguientes módulo
 
 | Métrica | Objetivo |
 |---------|----------|
-| Cobertura de endpoints | 100% (25/25 endpoints probados) |
+| Cobertura de endpoints | 100% (27/27 endpoints probados) |
 | Casos de prueba PASS | ≥ 95% |
 | Casos de reglas de negocio PASS | 100% |
 | Casos de seguridad PASS | 100% |
@@ -217,6 +220,12 @@ Verifican secuencias completas de operaciones que cruzan múltiples módulos.
 | TC-TASK-018 | Listar tareas filtrando por `status=RAW` — no incluye DEFERRED | P2 | Regla negocio |
 | TC-TASK-019 | Transición manual a DEFERRED via PATCH /status → 409 (DEFERRED no está en VALID_TRANSITIONS) | P2 | Regla negocio |
 
+**Verificaciones adicionales v1.4 sobre TASK (S13):**
+
+| TC ID | Caso | Prioridad | Tipo |
+|-------|------|-----------|------|
+| TC-TASK-020 | Transición válida: PAUSED → COMPLETED — debe devolver 200 (habilitada en S13 para finalizar tarea tras auto-pause) | P2 | Regla negocio |
+
 ---
 
 ### 5.3 Módulo PLANNING — 15 casos de prueba
@@ -229,7 +238,7 @@ Verifican secuencias completas de operaciones que cruzan múltiples módulos.
 | TC-PLAN-004 | targetDate fuera de la semana → 400 | P2 | Validación |
 | TC-PLAN-005 | Contenedor semanal con tareas planificadas | P2 | Funcional |
 | TC-PLAN-006 | Contenedor semanal vacío (semana sin tareas) | P3 | Funcional |
-| TC-PLAN-007 | Smart Pick respeta capacidad diaria | P2 | Funcional |
+| TC-PLAN-007 | Smart Pick respeta capacidad diaria (solo PENDING con targetDate ≤ hoy) | P2 | Funcional |
 | TC-PLAN-008 | GET /planning/overdue con tareas rezagadas existentes | P2 | Funcional |
 | TC-PLAN-009 | GET /planning/overdue sin tareas rezagadas → array vacío | P3 | Funcional |
 | TC-PLAN-010 | GET /planning/overdue solo devuelve tareas del usuario autenticado | P2 | Seguridad |
@@ -247,9 +256,15 @@ Verifican secuencias completas de operaciones que cruzan múltiples módulos.
 | TC-PLAN-022 | GET /planning/overdue — tarea original (DEFERRED) ya no aparece en la lista | P2 | Regla negocio |
 | TC-PLAN-023 | POST defer — diferir un clon (segundo nivel): parentTaskId correcto en nieto | P3 | Regla negocio |
 
+**Verificaciones adicionales v1.4 sobre PLANNING (S13):**
+
+| TC ID | Caso | Prioridad | Tipo |
+|-------|------|-----------|------|
+| TC-PLAN-024 | GET /planning/smart-pick — tareas con status IN_PROGRESS y PAUSED siempre aparecen en la lista sin restricción de fecha | P2 | Regla negocio |
+
 ---
 
-### 5.4 Módulo FOCUS TIMER — 10 casos de prueba
+### 5.4 Módulo FOCUS TIMER — 13 casos de prueba
 
 | TC ID | Caso | Prioridad | Tipo |
 |-------|------|-----------|------|
@@ -262,7 +277,15 @@ Verifican secuencias completas de operaciones que cruzan múltiples módulos.
 | TC-FOCUS-007 | Stop con esfuerzo válido — verifica task_log en BD | P2 | Funcional |
 | TC-FOCUS-008 | Stop con cognitiveLoad fuera de rango → 400 | P2 | Validación |
 | TC-FOCUS-009 | Tarea pasa a IN_PROGRESS tras stop | P2 | Regla negocio |
-| TC-FOCUS-010 | Consultar sesión sin sesión activa → 404 | P2 | Error |
+| TC-FOCUS-010 | Consultar sesión sin sesión activa → **204 No Content** (no 404) | P2 | Error |
+
+**Verificaciones adicionales v1.4 sobre FOCUS TIMER (S13):**
+
+| TC ID | Caso | Prioridad | Tipo |
+|-------|------|-----------|------|
+| TC-FOCUS-011 | `POST /focus/abandon` — abandona sesión sin crear TaskLog; tarea queda en status PAUSED → 204 | P2 | Funcional |
+| TC-FOCUS-012 | `POST /focus/pause` — persiste `focus_elapsed_seconds` y `status = PAUSED` en PostgreSQL (verificar via BD) | P2 | Integridad BD |
+| TC-FOCUS-013 | `POST /focus/start` en tarea con `focusElapsedSeconds > 0` — `elapsedSeconds` en la respuesta incluye el tiempo acumulado de sesiones anteriores | P2 | Regla negocio |
 
 ---
 
@@ -339,14 +362,14 @@ Precondición: tener o simular una tarea con planning_week anterior al lunes act
 | Módulo | Casos de prueba | Cambio vs v1.0 |
 |--------|----------------|----------------|
 | Auth | 11 | — |
-| Tasks | 19 | +2 (DEFERRED en filtros y transición manual) |
-| Planning | 23 | +16 (tareas rezagadas completo) |
-| Focus Timer | 10 | — |
+| Tasks | 20 | +3 (DEFERRED en filtros, transición manual, PAUSED→COMPLETED) |
+| Planning | 24 | +17 (tareas rezagadas completo + Smart Pick PAUSED/IN_PROGRESS) |
+| Focus Timer | 13 | +3 (abandon, elapsed persistencia, accumulated seconds; TC-FOCUS-010 corregido a 204) |
 | Gamification | 6 | — |
 | Analytics | 4 | — |
 | Seguridad transversal | 4 | — |
 | End-to-End | 3 | +1 (E2E diferimiento) |
-| **TOTAL** | **80** | **+25 vs v1.0** |
+| **TOTAL** | **85** | **+30 vs v1.0** |
 
 ---
 
@@ -369,9 +392,9 @@ docker-compose up -d
 # Verificar que la API responde
 curl http://localhost:8080/api/v1/health
 
-# Verificar que Flyway aplicó las 3 migraciones (incluyendo V3)
+# Verificar que Flyway aplicó las 4 migraciones (incluyendo V4)
 # En los logs del servidor buscar:
-# "Successfully applied 3 migrations to schema "public""
+# "Successfully applied 4 migrations to schema "public""
 ```
 
 **Preparación de datos para pruebas de rezagadas (TC-PLAN-008 a TC-PLAN-023, TC-E2E-003):**
@@ -473,7 +496,7 @@ SELECT * FROM lineage ORDER BY nivel;
 - [ ] El servidor Spring Boot arranca sin errores (`INFO Started MindflowApiApplication`)
 - [ ] Docker Compose está corriendo (PostgreSQL + Redis con healthcheck OK)
 - [ ] `GET /api/v1/health` responde `200 OK`
-- [ ] Flyway ejecutó las **3 migraciones** sin errores (verificar en logs: V1, V2, V3)
+- [ ] Flyway ejecutó las **4 migraciones** sin errores (verificar en logs: V1, V2, V3, V4)
 - [ ] La colección Bruno está actualizada con los nuevos endpoints (defer, overdue)
 - [ ] El ambiente Bruno está configurado con `baseUrl` correcto
 - [ ] Existen tareas con `planning_week` anterior al lunes actual para los TCs de rezagadas
@@ -534,10 +557,10 @@ Detectado → Reportado (GitHub Issue) → Asignado → En corrección
 | Tests de gamificación dependen de completar tareas (TC-TASK-011) | Alta | Medio | La colección Bruno ejecuta los módulos en orden secuencial |
 | Estado de Redis no limpio entre ejecuciones (sesión Focus activa) | Media | Medio | Agregar TC de cleanup al inicio: `POST /focus/stop` si hay sesión activa |
 | Trigger de BD para NN limit puede fallar si los datos no coinciden | Baja | Alto | Crear usuario nuevo por sesión para evitar contaminación de datos |
-| Smart-Nudge (10 min) no puede probarse en tiempo real | Alta | Bajo | Fuera del alcance — verificación por inspección de código y logs |
+| Smart-Nudge y auto-pause (umbrales 600s/720s en prod) no pueden probarse en tiempo real | Alta | Bajo | Parcialmente mitigado en S13: umbrales reducidos a 180s/240s para pruebas; auto-pause @Transactional verificable via TC-FOCUS-012 (persistencia en BD) |
 | Tests de rezagadas requieren tareas con planning_week en el pasado | Alta | Medio | Preparar datos via inserción SQL directa (ver §6.1 Opción A) |
 | Verificación de atomicidad del defer difícil de simular sin mock de BD | Media | Alto | Probar indirectamente: verificar que AMBOS registros (original y clon) tienen el estado correcto tras operación exitosa |
-| Migración V3 fallida bloquea arranque (flyway_schema_history con success=false) | Baja | Alto | Repair manual: `DELETE FROM flyway_schema_history WHERE version='3' AND success=false` |
+| Migración V3/V4 fallida bloquea arranque (flyway_schema_history con success=false) | Baja | Alto | Repair manual: `DELETE FROM flyway_schema_history WHERE version IN ('3','4') AND success=false` |
 
 ---
 
@@ -545,7 +568,7 @@ Detectado → Reportado (GitHub Issue) → Asignado → En corrección
 
 | Documento | ID | Estado |
 |-----------|-----|--------|
-| Plan de Pruebas API | QC-001 | ✅ Este documento (v1.3) |
+| Plan de Pruebas API | QC-001 | ✅ Este documento (v1.4) |
 | Plan de Pruebas Frontend | QC-002 | ✅ Generado (v1.0) |
 | Casos de Prueba detallados | QC-003 | Pendiente |
 | Colección Bruno | `bruno/` | Pendiente |
@@ -570,8 +593,9 @@ Detectado → Reportado (GitHub Issue) → Asignado → En corrección
 |---------|-------|-------|---------|
 | 1.0 | Abril 2026 | José Luis Negrete | Versión inicial — cubre S3–S8 (API REST completa, 55 casos) |
 | 1.3 | Abril 2026 | José Luis Negrete | Agrega Tareas Rezagadas (S11): TC-PLAN-008 a TC-PLAN-023, TC-TASK-018/019, TC-E2E-003, consultas SQL de verificación, riesgo de V3 migration. Total: 80 casos |
+| 1.4 | Abril 2026 | José Luis Negrete | S13 Focus Timer: TC-FOCUS-010 corregido (204 no 404), TC-FOCUS-011 abandon, TC-FOCUS-012 persistencia elapsed en BD, TC-FOCUS-013 accumulated seconds; TC-TASK-020 PAUSED→COMPLETED; TC-PLAN-024 Smart Pick PAUSED/IN_PROGRESS. Flyway a 4 migraciones. Riesgo Smart-Nudge parcialmente mitigado. Total: 85 casos |
 
 ---
 
-*QC-001 Plan de Pruebas — MindFlow API v1.3*  
+*QC-001 Plan de Pruebas — MindFlow API v1.4*  
 *Documento relacionado: QC-002 Plan de Pruebas Frontend v1.0*

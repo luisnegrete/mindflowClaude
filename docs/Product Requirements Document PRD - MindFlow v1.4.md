@@ -1,9 +1,9 @@
 # Product Requirements Document — PRD
-## MindFlow v1.3
+## MindFlow v1.4
 
 **Proyecto:** MindFlow — Sistema de Soporte Cognitivo  
 **Documento:** Product Requirements Document  
-**Versión:** 1.3  
+**Versión:** 1.4  
 **Autor:** José Luis Negrete  
 **Fecha:** Abril 2026  
 **Estado:** Activo
@@ -42,7 +42,7 @@ En MindFlow, las épicas están diseñadas para seguir el flujo cognitivo del us
 | `RAW` | Captura rápida recién ingresada, sin metadatos | → `PENDING` |
 | `PENDING` | Planificada para una semana específica | → `IN_PROGRESS` |
 | `IN_PROGRESS` | En ejecución activa en el Focus Timer | → `PAUSED`, → `COMPLETED` |
-| `PAUSED` | Pausada durante el Modo Enfoque | → `IN_PROGRESS` |
+| `PAUSED` | Pausada durante el Modo Enfoque (manual o auto-pause) | → `IN_PROGRESS`, → `COMPLETED` |
 | `COMPLETED` | Finalizada — **estado inmutable** | — |
 | `DEFERRED` | No concluida al cierre de semana — preservada para analytics | — (el clon vuelve a `RAW`) |
 
@@ -66,13 +66,13 @@ En MindFlow, las épicas están diseñadas para seguir el flujo cognitivo del us
 
 **Objetivo:** Asegurar que el usuario no solo planee, sino que ejecute, proporcionando herramientas que protejan su atención.
 
-- **Caso de Uso 06: Activación de Modo Enfoque**
+- **Caso de Uso 06: Smart Pick + Activación de Modo Enfoque**
   - **Actor:** Usuario.
-  - **Flujo:** El usuario inicia el timer de una tarea. La interfaz oculta menús, notificaciones y otras tareas, dejando solo la información necesaria para la actividad actual.
+  - **Flujo:** El usuario abre Smart Pick ("¿Qué hacer ahora?"). El sistema muestra tareas candidatas para el día (PENDING con fecha ≤ hoy, más todas las IN_PROGRESS y PAUSED sin restricción de fecha) con barra de capacidad diaria. El usuario selecciona una tarea; el sistema verifica si hay sesión previa en Redis, la abandona si es distinta, e inicia la nueva sesión cargando el `accumulatedSeconds` desde `focus_elapsed_seconds` de la tarea. La interfaz entra en Modo Enfoque mostrando solo título, cronómetro y controles. La tarea pasa a `IN_PROGRESS` automáticamente.
 
 - **Caso de Uso 07: Detección de Abandono (Smart-Nudge)**
   - **Actor:** Sistema.
-  - **Flujo:** El sistema detecta que el timer está corriendo pero no hay actividad en la pestaña por 10 minutos (600 segundos). Dispara una notificación preguntando si el usuario sigue en la tarea. Si no hay respuesta en 2 minutos adicionales, el timer se pausa automáticamente.
+  - **Flujo:** El sistema detecta que el timer está activo pero no llega heartbeat desde el frontend en **10 minutos** (600 s). Dispara un nudge vía WebSocket STOMP al usuario ("¿Sigues ahí?"). Si transcurren **2 minutos adicionales** sin heartbeat (12 min totales, 720 s), el sistema ejecuta el auto-pause: cambia `session.status = PAUSED` en Redis, persiste `task.status = PAUSED` y `task.focus_elapsed_seconds` en PostgreSQL en la misma transacción `@Transactional`. Además de la notificación STOMP, el frontend tiene un **polling de respaldo** activo cada 30 s cuando la pestaña está en background para detectar el auto-pause aunque el mensaje STOMP se haya perdido. Si el permiso de notificaciones del sistema está concedido, se muestra también una notificación nativa del OS.
 
 ### 1.4 Épica 4: Trazabilidad Inteligente y Analytics
 
@@ -169,7 +169,7 @@ El objetivo es permitir que el usuario organice su semana basándose en su capac
 |----|--------------------|-----------------------|-----------|
 | US-05 | Contenedor Semanal con 7 Columnas | 1. Visualizar las 7 columnas (lun–dom) con las tareas de la semana en curso. 2. Permitir arrastrar tareas del Inbox a una columna de día (Inbox → Semana). 3. Días anteriores al día actual están visualmente atenuados y no aceptan drop. 4. Botón "Hoy" visible al navegar a semanas distintas a la actual. | Alta |
 | US-06 | Los "3 No Negociables" | 1. Limitar `is_non_negotiable = true` a 3 tareas por `user_id` + `target_date`. 2. Mostrar contador visual por columna de día (ej. "2 NN"). 3. Alerta suave si el usuario intenta agregar una cuarta tarea. | Crítica |
-| US-07 | Sugerencia de Tarea (Smart Pick) | 1. Botón "Sugerirme qué hacer ahora". 2. Algoritmo elige basándose en: Prioridad Alta + capacidad disponible del día. | Media |
+| US-07 | Sugerencia de Tarea (Smart Pick) | 1. Botón "Sugerirme qué hacer ahora". 2. Algoritmo muestra: tareas PENDING con `target_date ≤ hoy` + **todas las IN_PROGRESS y PAUSED sin restricción de fecha** (siempre al frente). 3. Barra de capacidad diaria visual (minutos estimados vs. disponibles). 4. Prioridad Alta y No Negociables aparecen primero. 5. Si ya hay una sesión activa en Redis para otra tarea, se abandona automáticamente al iniciar la nueva. | Media |
 | US-08 | Re-planificación en Lote | 1. Seleccionar múltiples tareas para cambiarles la categoría. 2. Botón para "Limpiar día" (usa mecanismo de diferimiento para las no completadas). 3. Historial de cambios para deshacer (Undo). | Baja |
 
 #### 2.2.1 Especificaciones Técnicas (Planning Engine)
@@ -204,21 +204,31 @@ El objetivo es reducir el ruido visual y proteger el "Estado de Flow" del usuari
 
 | ID | Historia de Usuario | Criterios de Aceptación | Prioridad |
 |----|--------------------|-----------------------|-----------|
-| US-09 | Activación de Modo Enfoque | 1. Al dar "Play", la UI oculta el backlog y otras tareas. 2. Mostrar solo: Título, Timer gigante y botón de pausa. 3. Cambiar el favicon o título de la pestaña para mostrar el tiempo. | Crítica |
-| US-10 | Detección de Inactividad (Smart-Nudge) | 1. Si no hay movimiento de mouse o teclado en 10 min, mostrar pop-up. 2. El pop-up debe preguntar: "¿Sigues aquí?" o "¿Te dispersaste?". 3. Si no hay respuesta en 2 min, pausar el timer automáticamente. | Alta |
+| US-09 | Activación de Modo Enfoque | 1. Al dar "Play", la UI entra en Modo Enfoque (modal de pantalla completa). 2. Mostrar solo: Título, Timer gigante y controles (pausar / finalizar). 3. El título de la pestaña del navegador muestra `⏱ MM:SS — MindFlow` mientras la sesión está activa, y `⏸ Pausado — MindFlow` cuando está pausada. 4. El cronómetro corre en un **Web Worker** independiente para mantener precisión cuando la pestaña está en background. 5. Al cerrar la pestaña o navegar fuera (`beforeunload`), el sistema pausa automáticamente la sesión vía `fetch` con `keepalive: true`. | Crítica |
+| US-10 | Detección de Inactividad (Smart-Nudge) | 1. Si el timer está activo pero no llega heartbeat en **10 min (600 s)**, el backend envía nudge vía **WebSocket STOMP** con mensaje "¿Sigues ahí?". 2. El frontend también tiene un **polling de respaldo** cada 30 s cuando la pestaña está en background para detectar el auto-pause aunque el mensaje STOMP se haya perdido. 3. Si transcurren **2 min adicionales** sin heartbeat (12 min totales, 720 s), el backend ejecuta auto-pause: persiste `task.status = PAUSED` y `task.focus_elapsed_seconds` en PostgreSQL en la misma transacción `@Transactional`. 4. Si el permiso de notificaciones del OS está concedido, se muestra además una **notificación nativa del sistema operativo**. | Alta |
 | US-11 | Gestión de Interrupciones Rápidas | 1. Botón "Fui interrumpido" que pausa el timer y pide una etiqueta breve (ej. "Llamada", "Urgencia"). 2. Al reanudar, mostrar el tiempo total de interrupción. | Media |
 | US-12 | Cierre de Tarea con Feedback de Carga | 1. Al marcar "Completada", abrir modal de "Carga Cognitiva" (1-5). 2. El registro es opcional — el usuario puede omitirlo. 3. Mostrar mensaje de felicitación breve. | Alta |
 
 #### 2.3.1 Especificaciones Técnicas (Focus-Engine)
 
-**A. Backend (Java 17 + WebSockets)**
-- **WebSocket Controller (STOMP):** Mantener una conexión abierta con el cliente. Si la conexión se cierra inesperadamente (cierre de pestaña), el backend registra la hora de desconexión como una "pausa forzada".
-- **Service Heartbeat:** Un servicio que verifica cada minuto si el timer sigue activo y envía una señal de "Check-in" al frontend.
-- **Estado en Redis:** El estado del timer se persiste en Redis para que, ante reconexión, el usuario retome exactamente donde estaba.
+**A. Backend (Java 17 + WebSockets + Redis)**
+- **Endpoints REST:**
+  - `POST /api/v1/focus/start` — inicia sesión (carga `accumulatedSeconds` desde `task.focus_elapsed_seconds`)
+  - `POST /api/v1/focus/pause` — pausa activa; persiste `focus_elapsed_seconds` en PostgreSQL
+  - `POST /api/v1/focus/resume` — reanuda; restaura tarea a `IN_PROGRESS`
+  - `POST /api/v1/focus/stop` — detiene y crea `task_log` con `cognitive_load` y `happiness_score`
+  - `POST /api/v1/focus/abandon` — descarta la sesión actual sin crear `task_log` (usado por Smart Pick al cambiar de tarea)
+  - `POST /api/v1/focus/heartbeat` — actualiza `lastHeartbeat` en Redis; resetea `nudgeSentAt`
+  - `GET /api/v1/focus/session` — devuelve `200 + FocusSessionResponse` si hay sesión activa; `204 No Content` si no hay ninguna (sin lanzar 404)
+- **Estado en Redis (`FocusSession`):** `userId`, `taskId`, `status (ACTIVE|PAUSED|COMPLETED)`, `startTime`, `lastHeartbeat`, `accumulatedSeconds`, `totalPausedSeconds`, `pausedAt`, `nudgeSentAt`
+- **Smart-Nudge Scheduler (`@Scheduled`, `@Transactional`):** Corre cada 60 s. Si `now − lastHeartbeat ≥ 600 s` y `nudgeSentAt == null`, envía nudge STOMP. Si `now − lastHeartbeat ≥ 720 s`, ejecuta auto-pause: actualiza Redis + persiste `task.status = PAUSED` + `task.focus_elapsed_seconds` en PostgreSQL en la misma transacción.
+- **Condición de heartbeat:** El frontend envía heartbeat solo si `document.hasFocus() && idleMs < 60_000` — evita mantener sesiones vivas en pestañas olvidadas.
 
 **B. Frontend (Next.js + Web Workers)**
-- **Precision Timer:** El cronómetro se ejecuta en un **Web Worker** — garantiza precisión aunque la pestaña esté en segundo plano.
-- **State Persistence (Local Storage):** Estado del timer guardado localmente cada 5 segundos como fallback ante refrescos accidentales.
+- **Precision Timer (Web Worker):** El cronómetro corre en un **Web Worker** creado inline via `Blob + URL.createObjectURL`. No le afecta el throttling de `setTimeout` en pestañas en background.
+- **Polling de respaldo:** Cuando la pestaña pierde foco (`window.blur`), el hook `useFocusTimer` activa un `setInterval` de 30 s que llama a `GET /focus/session` para detectar auto-pauses iniciados por el backend aunque el mensaje STOMP no haya llegado.
+- **Auto-pause en cierre de pestaña:** Listener `beforeunload` envía `POST /focus/pause` con `fetch(..., { keepalive: true })` para garantizar que la petición se complete aunque la página esté descargando.
+- **Recuperación de sesión:** Al montar `FocusTimerView`, el hook verifica primero si hay sesión activa via `GET /focus/session (200|204)`. Si la sesión es de la misma tarea, la adopta; si es de otra, llama `POST /focus/abandon` antes de crear la nueva. Un `useRef` (`startLockRef`) previene invocaciones concurrentes causadas por React StrictMode.
 
 #### 2.3.2 Caso de Uso: La Trampa de la Distracción
 
@@ -370,9 +380,11 @@ Esta sección define los atributos de calidad del sistema. En un entorno de "Cer
 | ID | Requerimiento | Detalle |
 |----|--------------|---------|
 | RNF-07 | Uptime del Sistema | Disponibilidad del **99.9%** (SLA empresarial). |
-| RNF-08 | Tolerancia a Fallos del Cronómetro | Si el frontend se cierra, el backend mantiene el estado del timer basándose en el último heartbeat. |
+| RNF-08 | Tolerancia a Fallos del Cronómetro | Si el frontend se cierra, el backend mantiene el estado del timer basándose en el último heartbeat. El frontend envía heartbeat solo si `document.hasFocus() && idleMs < 60_000` para evitar sesiones fantasma. |
 | RNF-09 | Respaldos Automáticos | Copias de seguridad incrementales cada **6 horas** en zona distinta a producción. |
 | RNF-13 | Atomicidad del Diferimiento | La operación de diferir debe ejecutarse en una sola transacción — si falla la creación del clon, el original no se marca como `DEFERRED`. No puede haber un `DEFERRED` sin su clon correspondiente. |
+| RNF-15 | Consistencia del Auto-Pause | Cuando el scheduler dispara un auto-pause por inactividad, debe persistir `task.status = PAUSED` y `task.focus_elapsed_seconds` en PostgreSQL **en la misma transacción `@Transactional`** que actualiza Redis. No se acepta un estado PAUSED en Redis con la tarea aún en `IN_PROGRESS` en la base de datos. |
+| RNF-16 | Respuesta de Sesión Vacía | `GET /api/v1/focus/session` retorna `204 No Content` cuando no existe sesión activa — nunca `404`. Esto evita ruido de errores en la consola del browser y simplifica el manejo en el cliente. |
 
 ### 3.4 Escalabilidad y Mantenibilidad
 
@@ -392,9 +404,11 @@ Para concluir el documento, resumimos por qué MindFlow es la inversión correct
 
 2. **Productividad Humana:** A diferencia de Jira o Trello, MindFlow entiende la psicología del usuario disperso, priorizando la **Carga Cognitiva** y la **Felicidad** sobre la métrica fría de horas trabajadas.
 
-3. **Sistema Motivacional:** La gamificación integrada convierte la disciplina en un juego, eliminando la ansiedad que suele producir una lista de tareas interminable.
+3. **Ejecución Inteligente (Smart Pick):** El motor de sugerencia activa no solo muestra qué tareas están pendientes — detecta las IN_PROGRESS y PAUSED y las prioriza automáticamente. Cambiar de tarea nunca deja sesiones huérfanas: el sistema abandona la anterior antes de arrancar la nueva, con recuperación completa del tiempo acumulado.
 
-4. **Continuidad sin Culpa:** El mecanismo de diferimiento con trazabilidad cierra el ciclo de vida completo de una tarea. Las semanas imperfectas no generan deuda oculta — generan datos. El usuario aprende de sus patrones, no los ignora ni los borra.
+4. **Sistema Motivacional:** La gamificación integrada convierte la disciplina en un juego, eliminando la ansiedad que suele producir una lista de tareas interminable.
+
+5. **Continuidad sin Culpa:** El mecanismo de diferimiento con trazabilidad cierra el ciclo de vida completo de una tarea. Las semanas imperfectas no generan deuda oculta — generan datos. El usuario aprende de sus patrones, no los ignora ni los borra.
 
 ---
 
@@ -404,8 +418,9 @@ Para concluir el documento, resumimos por qué MindFlow es la inversión correct
 |---------|-------|-------|---------|
 | 1.2 | Marzo 2026 | José Luis Negrete | Versión inicial — Épicas 1–5, US-01 a US-23, RNF-01 a RNF-11 |
 | 1.3 | Abril 2026 | José Luis Negrete | Épica 6 nueva (Gestión de Tareas Rezagadas) con CU-14, CU-15, US-24, US-25, US-26; estado `DEFERRED` en máquina de estados (§1.1); US-05 actualizada con días bloqueados y botón "Hoy"; US-14 actualizada con métrica de diferimiento; US-18 nueva (Análisis de Diferimiento); especificaciones técnicas del Planning Engine actualizadas (inmutabilidad `planning_week`, endpoints `/defer` y `/overdue`); RNF-12 (tiempo respuesta defer), RNF-13 (atomicidad), RNF-14 (integridad trazabilidad); §4 punto 4 agregado |
+| 1.4 | Abril 2026 | José Luis Negrete | S13 Focus Timer — máquina de estados actualizada (PAUSED → COMPLETED); CU-06 reescrito con flujo completo de Smart Pick + recuperación de sesión Redis; CU-07 reescrito con umbrales exactos 600 s (nudge) / 720 s (auto-pause), STOMP + polling de respaldo + notificaciones nativas del OS; US-07 expandido (Smart Pick: IN_PROGRESS/PAUSED siempre visibles, barra de capacidad, abandono automático de sesión previa); US-09 expandido (título de pestaña ⏱/⏸, Web Worker, beforeunload keepalive); US-10 expandido (STOMP + polling fallback, umbrales exactos, notificación OS, `@Transactional` en auto-pause); §2.3.1 reescrita con todos los endpoints REST del Focus-Engine, estructura Redis, condición de heartbeat, Web Worker, polling de respaldo, recuperación de sesión y startLockRef; RNF-08 actualizado (condición heartbeat); RNF-15 nuevo (consistencia auto-pause Redis↔PostgreSQL); RNF-16 nuevo (GET /session → 204 en lugar de 404); §4 punto 3 nuevo (Smart Pick como pilar de valor) |
 
 ---
 
-*Product Requirements Document — MindFlow v1.3*  
+*Product Requirements Document — MindFlow v1.4*  
 *Autor: José Luis Negrete · Abril 2026*

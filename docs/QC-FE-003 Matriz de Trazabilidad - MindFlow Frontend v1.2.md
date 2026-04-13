@@ -1,16 +1,16 @@
 # QC-FE-003 — Matriz de Trazabilidad
-## MindFlow Frontend v1.1
+## MindFlow Frontend v1.2
 
 | Campo        | Valor                                              |
 |-------------|----------------------------------------------------|
 | Documento   | QC-FE-003                                          |
-| Versión     | 1.1                                                |
-| Fecha       | 2026-04-09                                         |
+| Versión     | 1.2                                                |
+| Fecha       | 2026-04-11                                         |
 | Autor       | José Luis Negrete                                  |
-| Proyecto    | MindFlow Frontend — Sprints S9–S12                 |
-| Referencia  | QC-FE-001 Plan de Pruebas Frontend v1.1            |
-|             | QC-FE-002 Especificación de Casos de Prueba Frontend v1.1 |
-|             | Documentación Técnica Frontend MindFlow v1.1       |
+| Proyecto    | MindFlow Frontend — Sprints S9–S13                 |
+| Referencia  | QC-FE-001 Plan de Pruebas Frontend v1.2            |
+|             | QC-FE-002 Especificación de Casos de Prueba Frontend v1.2 |
+|             | Documentación Técnica Frontend MindFlow v1.2       |
 
 ---
 
@@ -36,7 +36,7 @@ Este documento establece la trazabilidad bidireccional entre los requisitos de l
 - Analizar el **impacto de un defecto**: dado un TC fallido, saber qué requisitos están en riesgo.
 - Demostrar al stakeholder la **completitud del plan de pruebas frontend**.
 
-**Alcance**: Sprints S9 (Quick-In + Inbox), S10 (Inbox mejorado + swipe-to-delete), S11 (Contenedor Semanal + Tareas Rezagadas), S12 (Enriquecimiento de Tarea — edición completa + límite No Negociables). Incluye autenticación frontend (consumo de API Auth), dark mode y comportamiento responsive. No incluye pruebas de accesibilidad (WCAG) ni pruebas de performance Lighthouse (fuera de alcance v1.1; ver GAP-FE-004).
+**Alcance**: Sprints S9 (Quick-In + Inbox), S10 (Inbox mejorado + swipe-to-delete), S11 (Contenedor Semanal + Tareas Rezagadas), S12 (Enriquecimiento de Tarea — edición completa + límite No Negociables), S13 (Modo Enfoque — Smart Pick, Focus Timer con Web Worker y STOMP WebSocket, Stop Focus Modal). Incluye autenticación frontend, dark mode y comportamiento responsive. No incluye pruebas de accesibilidad (WCAG) ni pruebas de performance Lighthouse (fuera de alcance v1.2; ver GAP-FE-004).
 
 ---
 
@@ -65,6 +65,13 @@ Este documento establece la trazabilidad bidireccional entre los requisitos de l
 | RF-FE-017 | Diseño responsive: funcional en 320 px–1440 px sin overflow horizontal                             | S9–S11 | UI Global   |
 | RF-FE-018 | Panel de edición de tarea (TaskEditPanel): editar título, descripción, prioridad, tiempo estimado, categoría, toggle NN; overlay flotante en Inbox y cards de día | S12 | Enriquecimiento |
 | RF-FE-019 | Límite 3 tareas No Negociables por día: bloqueo en drag&drop, en planificación por botón y toggle NN deshabilitado en edición | S12 | Enriquecimiento |
+| RF-FE-020 | Smart Pick Panel: lista de candidatas del día (PENDING con targetDate ≤ hoy + siempre IN_PROGRESS/PAUSED); barra de capacidad; colores por status; clic inicia Focus Timer | S13 | Focus |
+| RF-FE-021 | Focus Timer View: cronómetro Web Worker preciso en background; título de pestaña ⏱ MM:SS / ⏸ Pausado; estados ACTIVE (fondo verde) / PAUSED (fondo amarillo); controles start/pause/resume/stop/abandon | S13 | Focus |
+| RF-FE-022 | Smart-Nudge banner en FocusTimerView al recibir mensaje STOMP + notificación nativa del OS; botón dismiss | S13 | Focus |
+| RF-FE-023 | beforeunload + fetch keepalive: pausa automática de la sesión al cerrar la pestaña con sesión activa | S13 | Focus |
+| RF-FE-024 | Recuperación de sesión: al entrar al timer con sesión existente en Redis, carga `accumulatedSeconds` desde `focusElapsedSeconds` de la BD y estado correcto | S13 | Focus |
+| RF-FE-025 | Stop Focus Modal: sliders cognitiveLoad y happinessScore (1–5); campo opcional interruptionNote; llama POST /focus/stop + PATCH status COMPLETED al guardar | S13 | Focus |
+| RF-FE-026 | DayColumn muestra tiempo estimado total del día junto al contador NN (`NN X/3  · Xh Xm`) usando `formatMinutes()` local | S13 | Semanal |
 
 ### 2.2 Requisitos No Funcionales — Frontend (RNF-FE)
 
@@ -76,6 +83,9 @@ Este documento establece la trazabilidad bidireccional entre los requisitos de l
 | RNF-FE-04  | Rollback en error: si la API falla, la UI revierte al estado previo sin recargar página    | S9–S12 | Resiliencia     |
 | RNF-FE-05  | Query cache compartido: invalidaciones de TanStack Query actualizan todas las vistas relevantes | S9–S12 | Consistencia    |
 | RNF-FE-06  | Categorías cacheadas con `staleTime: Infinity`: `GET /categories` se ejecuta una sola vez por sesión | S12 | Rendimiento     |
+| RNF-FE-07  | STOMP WebSocket con heartbeat condicional (solo si `document.hasFocus() && idleMs < 60_000`) + polling fallback GET /focus/session cada 30s cuando la pestaña está en background | S13 | Resiliencia     |
+| RNF-FE-08  | `startLockRef` como mutex en `useFocusTimer.start()`: previene doble invocación por React StrictMode | S13 | Corrección      |
+| RNF-FE-09  | `FOCUS_SESSION_QUERY_KEY` invalidado antes de `onClose()` para sincronizar caché tras finalizar sesión y evitar UI desactualizada | S13 | Consistencia    |
 
 ---
 
@@ -96,6 +106,7 @@ Este documento establece la trazabilidad bidireccional entre los requisitos de l
 | RF-FE-008 | Selector de día desde Inbox; días pasados deshabilitados | TC-FE-INBOX-011, TC-FE-INBOX-012, TC-FE-INBOX-013                                           | 3  | 3         |
 | RF-FE-009 | Drag & Drop Inbox → columna de día (solo handle)        | TC-FE-INBOX-014, TC-FE-INBOX-015, TC-FE-WK-013, TC-FE-WK-014, TC-FE-WK-015, TC-FE-WK-016  | 4  | 6         |
 | RF-FE-010 | Contenedor semanal: columnas + navegación + scroll      | TC-FE-WK-001, TC-FE-WK-002, TC-FE-WK-003, TC-FE-WK-004, TC-FE-WK-005, TC-FE-WK-006, TC-FE-WK-007, TC-FE-WK-008 | 5 | 8 |
+| RF-FE-026 | DayColumn tiempo estimado + NN                          | TC-FE-WK-018                                                                                                       | 0 | 1 |
 | RF-FE-011 | Botón "Hoy"                                             | TC-FE-WK-009, TC-FE-WK-010                                                                   | 2  | 2         |
 | RF-FE-012 | Restricción días pasados (drop + selector)              | TC-FE-INBOX-011, TC-FE-INBOX-015, TC-FE-WK-011, TC-FE-WK-012                                | 4  | 4         |
 | RF-FE-013 | Lista tareas rezagadas                                  | TC-FE-OVD-001, TC-FE-OVD-002, TC-FE-OVD-003                                                 | 3  | 3         |
@@ -105,6 +116,12 @@ Este documento establece la trazabilidad bidireccional entre los requisitos de l
 | RF-FE-017 | Diseño responsive 320–1440 px                           | TC-FE-RESP-001, TC-FE-RESP-002, TC-FE-RESP-003, TC-FE-RESP-004                               | 0  | 4         |
 | RF-FE-018 | Panel de edición de tarea (overlay flotante + campos)   | TC-FE-ENRICH-001, TC-FE-ENRICH-002, TC-FE-ENRICH-003, TC-FE-ENRICH-004, TC-FE-ENRICH-005, TC-FE-ENRICH-006, TC-FE-ENRICH-007, TC-FE-ENRICH-008, TC-FE-ENRICH-009, TC-FE-ENRICH-010, TC-FE-ENRICH-011, TC-FE-ENRICH-012 | 2 | 12 |
 | RF-FE-019 | Límite 3 NN por día (drag, planificación, toggle)       | TC-FE-NN-001, TC-FE-NN-002, TC-FE-NN-003                                                     | 1  | 3         |
+| RF-FE-020 | Smart Pick Panel (candidatas + barra + inicia timer)    | TC-FE-SP-001, TC-FE-SP-002, TC-FE-SP-003, TC-FE-SP-004, TC-FE-SP-005, TC-FE-SP-006, TC-FE-E2E-004 | 2 | 7      |
+| RF-FE-021 | Focus Timer View (Web Worker, título, controles, colores)| TC-FE-FT-001, TC-FE-FT-002, TC-FE-FT-003, TC-FE-FT-004, TC-FE-FT-005, TC-FE-FT-006, TC-FE-FT-007, TC-FE-FT-008, TC-FE-FT-010, TC-FE-SP-005, TC-FE-E2E-004 | 5 | 11 |
+| RF-FE-022 | Smart-Nudge banner + OS notification                    | TC-FE-FT-009                                                                                  | 0  | 1         |
+| RF-FE-023 | beforeunload + fetch keepalive                          | TC-FE-FT-012                                                                                  | 0  | 1         |
+| RF-FE-024 | Recuperación de sesión (accumulatedSeconds)             | TC-FE-FT-006, TC-FE-FT-011                                                                    | 0  | 2         |
+| RF-FE-025 | Stop Focus Modal (sliders + registro TaskLog)           | TC-FE-SFM-001, TC-FE-SFM-002, TC-FE-SFM-003, TC-FE-SFM-004, TC-FE-FT-007, TC-FE-E2E-004    | 2  | 6         |
 
 ---
 
@@ -118,6 +135,9 @@ Este documento establece la trazabilidad bidireccional entre los requisitos de l
 | RNF-FE-04  | Rollback en error de API                        | TC-FE-QI-006, TC-FE-INBOX-009, TC-FE-OVD-006, TC-FE-OVD-009                        | 4  | 4         |
 | RNF-FE-05  | Invalidaciones TanStack Query sincronizadas     | TC-FE-OVD-008, TC-FE-OVD-010, TC-FE-INBOX-015 _(clon en Inbox tras defer)_         | 2  | 3         |
 | RNF-FE-06  | Categorías cacheadas `staleTime: Infinity`      | TC-FE-ENRICH-011 _(verificar single GET /categories por sesión)_                    | 0  | 1         |
+| RNF-FE-07  | STOMP heartbeat condicional + polling fallback  | TC-FE-FT-002 _(background tab)_, TC-FE-FT-009 _(STOMP / polling fallback)_         | 0  | 2         |
+| RNF-FE-08  | startLockRef mutex (React StrictMode)           | TC-FE-FT-001 _(verificar no-doble-sesión en dev mode)_                              | 0  | 1         |
+| RNF-FE-09  | FOCUS_SESSION_QUERY_KEY invalidado antes de onClose | TC-FE-FT-011 _(caché coherente tras finalizar o recargar)_                      | 0  | 1         |
 
 ---
 
@@ -198,6 +218,7 @@ Este documento establece la trazabilidad bidireccional entre los requisitos de l
 | TC-FE-WK-015    | Drop cancelado a mitad (regresa a Inbox)                       | RF-FE-009                     |
 | TC-FE-WK-016    | WeeklyTaskCard no inicia drag (fromInbox=false filtra)         | RF-FE-009                     |
 | TC-FE-WK-017    | Indicador de carga en columna mientras se procesa drop         | RF-FE-009, RNF-FE-01          |
+| TC-FE-WK-018    | DayColumn: tiempo estimado total del día (`NN X/3 · Xh Xm`) *(v1.2)* | RF-FE-026                |
 
 ### Módulo REZAGADAS
 
@@ -240,6 +261,7 @@ Este documento establece la trazabilidad bidireccional entre los requisitos de l
 | TC-FE-E2E-001    | Flujo completo: registro → Quick-In → planificar → semana                            | RF-FE-001, RF-FE-002, RF-FE-005, RF-FE-006, RF-FE-007, RF-FE-008, RF-FE-010 |
 | TC-FE-E2E-002    | Flujo dark mode + multi-tab logout                                                   | RF-FE-004, RF-FE-016                                          |
 | TC-FE-E2E-003    | Flujo completo rezagadas: ver lista → diferir → verificar Inbox + Semanal actualizado | RF-FE-013, RF-FE-014, RF-FE-015, RNF-FE-04, RNF-FE-05       |
+| TC-FE-E2E-004    | Smart Pick → Focus → pausar → reanudar → finalizar → verificar BD *(v1.2)* | RF-FE-020, RF-FE-021, RF-FE-025, RNF-FE-09 |
 
 ### Módulo ENRIQUECIMIENTO
 
@@ -265,6 +287,43 @@ Este documento establece la trazabilidad bidireccional entre los requisitos de l
 | TC-FE-NN-001     | Bloqueo al arrastrar tarea NN a día con 3 NN                                    | RF-FE-019, RNF-FE-01               |
 | TC-FE-NN-002     | Bloqueo al planificar tarea NN desde botón de calendario                        | RF-FE-019                          |
 | TC-FE-NN-003     | Toggle NN deshabilitado en panel de edición cuando día tiene 3 NN               | RF-FE-019, RF-FE-018               |
+
+### Módulo SMART PICK *(v1.2)*
+
+| TC ID           | Título (resumen)                                               | Requisitos validados               |
+|-----------------|----------------------------------------------------------------|------------------------------------|
+| TC-FE-SP-001    | Botón "¿Qué hacer ahora?" abre SmartPickPanel                  | RF-FE-020                          |
+| TC-FE-SP-002    | Panel muestra tareas PENDING con targetDate ≤ hoy              | RF-FE-020                          |
+| TC-FE-SP-003    | Panel muestra siempre IN_PROGRESS y PAUSED sin restricción     | RF-FE-020                          |
+| TC-FE-SP-004    | Barra de capacidad del día                                     | RF-FE-020                          |
+| TC-FE-SP-005    | Clic en tarea inicia Focus Timer y cierra panel                | RF-FE-020, RF-FE-021               |
+| TC-FE-SP-006    | Colores de fondo por status en tarjetas                        | RF-FE-020                          |
+
+### Módulo FOCUS TIMER *(v1.2)*
+
+| TC ID           | Título (resumen)                                               | Requisitos validados               |
+|-----------------|----------------------------------------------------------------|------------------------------------|
+| TC-FE-FT-001    | Iniciar sesión abre FocusTimerView; cronómetro arranca         | RF-FE-021, RNF-FE-08               |
+| TC-FE-FT-002    | Cronómetro avanza en background (Web Worker)                   | RF-FE-021, RNF-FE-07               |
+| TC-FE-FT-003    | Título de pestaña ⏱ MM:SS durante sesión ACTIVE               | RF-FE-021                          |
+| TC-FE-FT-004    | Pausar: fondo amarillo + cronómetro detenido + título ⏸        | RF-FE-021                          |
+| TC-FE-FT-005    | Reanudar: fondo verde + cronómetro retoma                      | RF-FE-021                          |
+| TC-FE-FT-006    | Elapsed acumulado cargado en inicio (accumulatedSeconds)       | RF-FE-021, RF-FE-024               |
+| TC-FE-FT-007    | Finalizar abre StopFocusModal                                  | RF-FE-021, RF-FE-025               |
+| TC-FE-FT-008    | Abandon cierra timer sin modal; tarea PAUSED; sin TaskLog      | RF-FE-021                          |
+| TC-FE-FT-009    | Nudge banner STOMP + polling fallback + dismiss                | RF-FE-022, RNF-FE-07               |
+| TC-FE-FT-010    | Título de pestaña restaurado al cerrar FocusTimerView          | RF-FE-021                          |
+| TC-FE-FT-011    | Recuperación de sesión al recargar página                      | RF-FE-024, RNF-FE-09               |
+| TC-FE-FT-012    | beforeunload: cerrar pestaña pausa en BD                       | RF-FE-023                          |
+
+### Módulo STOP FOCUS MODAL *(v1.2)*
+
+| TC ID           | Título (resumen)                                               | Requisitos validados               |
+|-----------------|----------------------------------------------------------------|------------------------------------|
+| TC-FE-SFM-001   | Modal muestra sliders cognitiveLoad y happinessScore           | RF-FE-025                          |
+| TC-FE-SFM-002   | Guardar registra TaskLog y completa la tarea                   | RF-FE-025, RNF-FE-09               |
+| TC-FE-SFM-003   | interruptionNote opcional: guardar sin rellenar → sin error    | RF-FE-025                          |
+| TC-FE-SFM-004   | Cancelar: regresa al timer sin crear TaskLog                   | RF-FE-025                          |
 
 ---
 
@@ -293,8 +352,15 @@ Este documento establece la trazabilidad bidireccional entre los requisitos de l
 | RF-FE-017 | 4           | 0      | ⚠️ Solo P2 — ver GAP-FE-002       |
 | RF-FE-018 | 12          | 2      | ✅ Cubierto                       |
 | RF-FE-019 | 3           | 1      | ✅ Cubierto                       |
+| RF-FE-020 | 7           | 2      | ✅ Cubierto                       |
+| RF-FE-021 | 11          | 5      | ✅ Cubierto                       |
+| RF-FE-022 | 1           | 0      | ⚠️ Solo P2 — S13, por diseño      |
+| RF-FE-023 | 1           | 0      | ⚠️ Solo P2 — S13, por diseño      |
+| RF-FE-024 | 2           | 0      | ⚠️ Solo P2 — S13, por diseño      |
+| RF-FE-025 | 6           | 2      | ✅ Cubierto                       |
+| RF-FE-026 | 1           | 0      | ⚠️ Solo P3 — visual, no bloquea   |
 
-**Resumen RF**: 17 de 19 requisitos tienen cobertura P1 directa. 2 tienen cobertura solo P2 con observaciones.
+**Resumen RF**: 19 de 26 requisitos tienen cobertura P1 directa. 7 tienen cobertura solo P2/P3 (2 pre-S13 con observaciones; 5 de S13 por diseño). 0 sin cobertura.
 
 ### 6.2 Cobertura por requisito no funcional
 
@@ -306,23 +372,26 @@ Este documento establece la trazabilidad bidireccional entre los requisitos de l
 | RNF-FE-04  | 4           | ✅ Cubierto (rollback en Quick-In, Inbox, Retomar, Diferir)   |
 | RNF-FE-05  | 3           | ✅ Cubierto (cache invalidation tras defer verificado)        |
 | RNF-FE-06  | 1           | ✅ Cubierto (DevTools Network — single GET /categories)       |
+| RNF-FE-07  | 2           | ⚠️ Solo P2 — heartbeat + polling (S13, por diseño)           |
+| RNF-FE-08  | 1           | ⚠️ Solo P2 — startLockRef (S13, verificación dev mode)       |
+| RNF-FE-09  | 1           | ⚠️ Solo P2 — cache invalidation (S13, por diseño)            |
 
 ### 6.3 Resumen global de cobertura
 
 ```
-Total requisitos RF-FE:       19
-  Con cobertura P1:           17  (89%)
-  Solo P2:                     2  (11%)
+Total requisitos RF-FE:       26
+  Con cobertura P1:           19  (73%)
+  Solo P2/P3:                  7  (27%)
   Sin cobertura:               0   (0%)
 
-Total requisitos RNF-FE:       6
-  Con cobertura explícita:     6 (100%)
+Total requisitos RNF-FE:       9
+  Con cobertura explícita:     9 (100%)
   Sin cobertura:               0   (0%)
 
-Total casos de prueba:        91
-  Prioridad P1:               25  (27%)
-  Prioridad P2:               49  (54%)
-  Prioridad P3:               17  (19%)
+Total casos de prueba:       115
+  Prioridad P1:               35  (30%)
+  Prioridad P2:               60  (52%)
+  Prioridad P3:               20  (17%)
 ```
 
 ---
@@ -452,6 +521,28 @@ Total casos de prueba:        91
 
 ---
 
+### Sprint S13 — Modo Enfoque (Smart Pick + Focus Timer + Stop Focus Modal)
+
+| Requisito  | TCs nuevos                                                                       |
+|------------|---------------------------------------------------------------------------------|
+| RF-FE-020  | TC-FE-SP-001 a TC-FE-SP-006                                                     |
+| RF-FE-021  | TC-FE-FT-001 a TC-FE-FT-012                                                     |
+| RF-FE-022  | TC-FE-FT-009 _(nudge banner + STOMP)_                                           |
+| RF-FE-023  | TC-FE-FT-012 _(beforeunload keepalive)_                                         |
+| RF-FE-024  | TC-FE-FT-006, TC-FE-FT-011 _(recuperación sesión)_                             |
+| RF-FE-025  | TC-FE-SFM-001 a TC-FE-SFM-004                                                  |
+| RF-FE-026  | TC-FE-WK-018 _(tiempo estimado DayColumn)_                                      |
+| RNF-FE-07  | TC-FE-FT-002, TC-FE-FT-009                                                      |
+| RNF-FE-08  | TC-FE-FT-001 _(startLockRef)_                                                   |
+| RNF-FE-09  | TC-FE-FT-011, TC-FE-SFM-002                                                    |
+| E2E        | TC-FE-E2E-004                                                                   |
+
+**TCs nuevos S13**: 24 | + regresión S12 (15) = **39 en ejecución**
+
+> **Nota**: TC-FE-FT-009 valida tanto RF-FE-022 como RNF-FE-07; TC-FE-FT-012 valida RF-FE-023 (beforeunload).
+
+---
+
 ### Resumen de esfuerzo de pruebas por sprint
 
 | Sprint | TCs nuevos | TCs regresión (sprint anterior) | Total ejecución |
@@ -460,8 +551,9 @@ Total casos de prueba:        91
 | S10    | 18         | 27                              | 45              |
 | S11    | 31         | 18                              | 49              |
 | S12    | 15         | 31                              | 46              |
+| S13    | 24         | 15                              | 39              |
 
-> **Nota**: En entrega final (S12) se recomienda ejecutar la suite completa de **91 TCs**.
+> **Nota**: En entrega final (S13) se recomienda ejecutar la suite completa de **115 TCs**.
 
 ---
 
@@ -475,7 +567,9 @@ Total casos de prueba:        91
 | `['planning', 'week', weekDate]`| `weeklyQueryKey(date)`   | TC-FE-WK-006, TC-FE-WK-013, TC-FE-INBOX-015                     |
 | `['planning', 'overdue']`       | `OVERDUE_QUERY_KEY`      | TC-FE-OVD-001, TC-FE-OVD-005, TC-FE-OVD-008, TC-FE-OVD-010     |
 | `['categories']`                | `CATEGORIES_QUERY_KEY`   | TC-FE-ENRICH-005, TC-FE-ENRICH-011                               |
+| `['focus', 'session']`          | `FOCUS_SESSION_QUERY_KEY`| TC-FE-FT-006, TC-FE-FT-011, TC-FE-SFM-002 _(invalidado antes de onClose)_ |
+| `['planning', 'smart-pick']`    | `SMART_PICK_QUERY_KEY`   | TC-FE-SP-002, TC-FE-SP-003 _(verifica candidatas devueltas)_     |
 
 ---
 
-*Documento QC-FE-003 v1.1 — Trazabilidad completa frontend MindFlow sprints S9–S12. 19 RF, 6 RNF, 91 TCs. Ver QC-FE-001 para el plan de pruebas y QC-FE-002 para los pasos detallados de cada caso.*
+*Documento QC-FE-003 v1.2 — Trazabilidad completa frontend MindFlow sprints S9–S13. 26 RF-FE, 9 RNF-FE, 115 TCs. Agrega RF-FE-020 a RF-FE-026 y RNF-FE-07 a RNF-FE-09 para Modo Enfoque (S13). Ver QC-FE-001 v1.2 para el plan de pruebas y QC-FE-002 v1.2 para los pasos detallados de cada caso.*
