@@ -1,0 +1,30 @@
+meta {
+  name: TC-PLAN-003 Tarea RAW promovida a PENDING al asignar semana
+  type: http
+  seq: 3
+}
+
+put {
+  url: {{baseUrl}}/api/v1/planning/tasks/{{taskIdRaw}}/week
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{accessToken}}
+}
+
+body:json {
+  {
+    "weekDate": "{{planningWeek}}"
+  }
+}
+
+assert {
+  res.status: eq 200
+  res.body.status: eq PENDING
+  res.body.planningWeek: isDefined
+}
+
+// Pre-cond: tarea en estado RAW (creada con Quick-In, sin planningWeek)
+// Verifica que la asignación automáticamente promueve RAW → PENDING

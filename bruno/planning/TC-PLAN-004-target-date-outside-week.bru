@@ -1,0 +1,30 @@
+meta {
+  name: TC-PLAN-004 targetDate fuera de la semana asignada → 400
+  type: http
+  seq: 4
+}
+
+put {
+  url: {{baseUrl}}/api/v1/planning/tasks/{{taskId}}/week
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{accessToken}}
+}
+
+body:json {
+  {
+    "weekDate": "2026-03-30",
+    "targetDate": "2026-04-10"
+  }
+}
+
+assert {
+  res.status: eq 400
+}
+
+// Pre-cond: tarea sin planningWeek
+// targetDate (2026-04-10) cae fuera de la semana 2026-03-30 – 2026-04-05
+// Esperado: HTTP 400 con detalle del error de validación

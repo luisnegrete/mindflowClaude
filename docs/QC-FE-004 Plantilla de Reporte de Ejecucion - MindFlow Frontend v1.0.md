@@ -33,7 +33,7 @@
 
 | Métrica                  | Valor        |
 |--------------------------|--------------|
-| Total TCs planificados   | 76           |
+| Total TCs planificados   | 128          |
 | Total TCs ejecutados     | [COMPLETAR]  |
 | PASS                     | [COMPLETAR]  |
 | FAIL                     | [COMPLETAR]  |
@@ -56,15 +56,17 @@
 | DARK MODE     | 5    |       |      |      |      |        |
 | RESPONSIVE    | 4    |       |      |      |      |        |
 | E2E           | 3    |       |      |      |      |        |
-| **TOTAL**     | **76** |     |      |      |      |        |
+| ANALYTICS     | 8    |       |      |      |      |        |
+| GAMIFICATION  | 5    |       |      |      |      |        |
+| **TOTAL**     | **128** |    |      |      |      |        |
 
 ### 2.3 Resultado por prioridad
 
 | Prioridad | Plan | PASS | FAIL | SKIP | Éxito% |
 |-----------|------|------|------|------|--------|
-| P1        | 38   |      |      |      |        |
-| P2        | 28   |      |      |      |        |
-| P3        | 10   |      |      |      |        |
+| P1        | 40   |      |      |      |        |
+| P2        | 68   |      |      |      |        |
+| P3        | 20   |      |      |      |        |
 
 ### 2.4 Veredicto del ciclo
 
@@ -339,7 +341,7 @@ Commit fix:    [SHA del commit que resuelve el defecto]
 
 | Criterio                                                          | Cumple        |
 |-------------------------------------------------------------------|---------------|
-| 100% de TCs P1 ejecutados (38 TCs)                                | ☐ Sí / ☐ No  |
+| 100% de TCs P1 ejecutados (40 TCs)                                | ☐ Sí / ☐ No  |
 | Tasa de éxito P1 ≥ 95%                                            | ☐ Sí / ☐ No  |
 | Tasa de éxito total ≥ 85%                                         | ☐ Sí / ☐ No  |
 | TC-FE-E2E-001 en PASS                                             | ☐ Sí / ☐ No  |

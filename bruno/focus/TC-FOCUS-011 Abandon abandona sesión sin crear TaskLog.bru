@@ -1,0 +1,24 @@
+meta {
+  name: TC-FOCUS-011 Abandon abandona sesión sin crear TaskLog
+  type: http
+  seq: 11
+}
+
+post {
+  url: {{baseUrl}}/api/v1/focus/abandon
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{accessToken}}
+}
+
+assert {
+  res.status: eq 204
+}
+
+// Verificaciones post-ejecución (manual):
+// 1. GET /api/v1/focus/session → 204 (sesión eliminada de Redis)
+// 2. GET /api/v1/tasks/{taskId} → status: "PAUSED" (tarea no completada)
+// 3. BD: SELECT COUNT(*) FROM task_logs WHERE task_id = :taskId → sin nuevo registro

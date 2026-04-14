@@ -1,0 +1,32 @@
+meta {
+  name: TC-FOCUS-013 Start carga accumulated seconds de sesión anterior
+  type: http
+  seq: 13
+}
+
+post {
+  url: {{baseUrl}}/api/v1/focus/start
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{accessToken}}
+}
+
+body:json {
+  {
+    "taskId": {{taskId}}
+  }
+}
+
+assert {
+  res.status: eq 200
+  res.body.status: eq ACTIVE
+  res.body.elapsedSeconds: gte 1
+  res.body.totalPausedSeconds: eq 0
+}
+
+// Pre-cond: tarea con focus_elapsed_seconds > 0 en BD
+// (resultado de TC-FOCUS-012 o auto-pause anterior)
+// El elapsedSeconds devuelto debe ser > 0, reflejando el tiempo acumulado

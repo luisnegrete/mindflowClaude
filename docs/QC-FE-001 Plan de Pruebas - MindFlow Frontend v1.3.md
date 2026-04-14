@@ -1,15 +1,15 @@
 # QC-002 — Plan de Pruebas  
-## MindFlow Frontend v1.2
+## MindFlow Frontend v1.3
 
 **Proyecto:** MindFlow — Sistema de Soporte Cognitivo  
 **Documento:** QC-002 Plan de Pruebas Frontend  
-**Versión:** 1.2  
+**Versión:** 1.3  
 **Autor:** José Luis Negrete  
 **Fecha:** Abril 2026  
 **Estado:** Activo  
-**Sprints cubiertos:** S9 (setup), S10 (Quick-In + Inbox), S11 (Contenedor Semanal + Tareas Rezagadas), S12 (Enriquecimiento de Tarea), S13 (Modo Enfoque + Smart Pick + Focus Timer)
+**Sprints cubiertos:** S9 (setup), S10 (Quick-In + Inbox), S11 (Contenedor Semanal + Tareas Rezagadas), S12 (Enriquecimiento de Tarea), S13 (Modo Enfoque + Smart Pick + Focus Timer), S14 (Analytics Dashboard), S15 (Gamificación UI + Penalizaciones XP)
 
-> **Cambios respecto a v1.1 (S13 — Modo Enfoque):** Nuevos módulos Smart Pick (TC-FE-SP-001/006), Focus Timer (TC-FE-FT-001/012), Stop Focus Modal (TC-FE-SFM-001/004); TC-FE-WK-018 (tiempo estimado en DayColumn); TC-FE-E2E-004 (flujo E2E enfoque). Total: 115 casos (+24 vs v1.1). Referencias actualizadas a v1.4/v1.2.
+> **Cambios respecto a v1.2 (S14+S15):** Nuevos módulos Analytics (TC-FE-AN-001/010), Gamification (TC-FE-GAMIF-001/008), UX-Fixes (TC-FE-UX-001/005). §3 actualizado: Analytics y Gamificación pasan de "fuera de alcance" a dentro. Total: ~140 casos (+25 vs v1.2). Referencias actualizadas a PRD v1.5, Backend v1.6, FE v1.3.
 
 ---
 
@@ -34,7 +34,7 @@
 
 ### 1.1 Propósito
 
-Este documento establece la estrategia, alcance y metodología de pruebas para el frontend de MindFlow v1.0. Cubre los sprints S9 (setup y autenticación), S10 (Quick-In e Inbox), S11 (Contenedor Semanal, reglas de días pasados y Tareas Rezagadas), S12 (Enriquecimiento de Tarea) y S13 (Modo Enfoque: Smart Pick, Focus Timer con Web Worker, STOMP WebSocket y Stop Focus Modal).
+Este documento establece la estrategia, alcance y metodología de pruebas para el frontend de MindFlow v1.0. Cubre los sprints S9 (setup y autenticación), S10 (Quick-In e Inbox), S11 (Contenedor Semanal, reglas de días pasados y Tareas Rezagadas), S12 (Enriquecimiento de Tarea), S13 (Modo Enfoque: Smart Pick, Focus Timer con Web Worker, STOMP WebSocket y Stop Focus Modal), S14 (Analytics Dashboard: KPI cards, WeeklyChart, cuadrante Flow, CategoryChart) y S15 (Gamificación UI: XpBar, LevelUpModal, LevelDownModal, penalizaciones por racha rota, fixes de UX en SmartPick, StopFocusModal, Inbox y DayColumn).
 
 ### 1.2 Contexto del sistema
 
@@ -48,9 +48,9 @@ El backend debe estar en estado PASS según QC-001 v1.3 antes de ejecutar este p
 
 | Documento | Versión |
 |-----------|---------|
-| QC-001 Plan de Pruebas - MindFlow API v1.3.md | 1.4 |
-| Documentacion Tecnica Frontend - MindFlow v1.0.md | 1.2 |
-| Product Requirements Document PRD - MindFlow v1.3.md | 1.4 |
+| QC-001 Plan de Pruebas - MindFlow API v1.3.md | 1.6 |
+| Documentacion Tecnica Frontend - MindFlow v1.0.md | 1.3 |
+| Product Requirements Document PRD - MindFlow v1.3.md | 1.5 |
 
 ---
 
@@ -88,13 +88,15 @@ El backend debe estar en estado PASS según QC-001 v1.3 antes de ejecutar este p
 
 - Flujos de autenticación (login, registro, logout, protección de rutas)
 - Módulo Quick-In (captura rápida con Optimistic UI)
-- Módulo Inbox (listado, drag & drop, swipe, planificación por selector de día flotante, edición flotante, eliminación con confirmación)
-- Módulo Contenedor Semanal (navegación, botón Hoy, 7 columnas, drag desde Inbox, edición desde card)
+- Módulo Inbox (listado, drag & drop, swipe, planificación por selector de día flotante, edición flotante, eliminación con confirmación; refresco automático tras Focus Timer)
+- Módulo Contenedor Semanal (navegación, botón Hoy, 7 columnas, drag desde Inbox, edición desde card; cálculo de minutos con Math.round)
 - Módulo Tareas Rezagadas (visualización, acción Retomar, Optimistic UI)
 - Módulo Enriquecimiento de Tarea — S12 (panel flotante: título, descripción, prioridad, categoría, estimados, NN)
-- Módulo Smart Pick — S13 (panel de candidatas del día; barra de capacidad; colores por status; inicia Focus Timer)
+- Módulo Smart Pick — S13 (panel de candidatas del día; barra de capacidad; colores por status; inicia Focus Timer; banner de error si asignación falla)
 - Módulo Focus Timer — S13 (cronómetro Web Worker preciso en background; título de pestaña ⏱/⏸; estados ACTIVE/PAUSED; controles start/pause/resume/stop/abandon; nudge banner; recuperación de sesión)
-- Módulo Stop Focus Modal — S13 (cognitiveLoad, happinessScore, interruptionNote; cierre con persistencia via POST /focus/stop)
+- Módulo Stop Focus Modal — S13 (cognitiveLoad, happinessScore, interruptionNote; etiquetas "Fácil"/"Difícil" en extremos de escala; cierre con persistencia via POST /focus/stop)
+- Módulo Analytics — S14 (página `/analytics`: KPI cards, WeeklyChart 2 gráficos con tooltips Xh Xm, cuadrante Flow 2×2, CategoryChart donut con "Sin categoría"; sin rectángulo azul en clicks)
+- Módulo Gamificación — S15 (XpBar animada en dashboard; LevelUpModal con confetti; LevelDownModal naranja; banner "Racha rota"; streak en header)
 - Reglas de negocio visuales (bloqueo de días pasados, límite NN en drag/selector/edición, punto naranja NN, tiempo estimado en DayColumn)
 - Dark mode y persistencia de preferencias
 - Comportamiento responsive (mobile y desktop)
@@ -106,7 +108,6 @@ El backend debe estar en estado PASS según QC-001 v1.3 antes de ejecutar este p
 
 - Pruebas automatizadas E2E con Playwright/Cypress (sprints futuros)
 - Pruebas de rendimiento del frontend (Lighthouse, Core Web Vitals)
-- Módulos futuros: Analytics Dashboard (S14), Gamificación UI (S15)
 - Pruebas de Smart-Nudge STOMP en tiempo real (requiere esperar 600s / umbrales reducidos a 180s para pruebas)
 - Pruebas de compatibilidad cross-browser exhaustiva (se prueba en Chrome/Safari como representativos)
 
@@ -161,6 +162,9 @@ Verifican el layout y usabilidad en viewport mobile (375px–430px) y desktop (1
 | Smart Pick Panel (S13) | P1 | US-07 — sugerencia de tarea para enfocar |
 | Focus Timer View (S13) | P1 | US-09, US-10 — temporizador de enfoque y auto-pause |
 | Stop Focus Modal (S13) | P1 | US-10 — registro cognitiveLoad/happinessScore |
+| Analytics Dashboard (S14) | P1 | US-14, US-15 — visualización de datos de productividad |
+| Gamificación UI (S15) | P1 | US-20, US-22/23 — XP, niveles y celebraciones |
+| UX Fixes (S15) | P2 | Correcciones de comportamiento en SmartPick, Inbox, DayColumn |
 | Dark Mode | P3 | UX, no bloquea operación |
 | Responsive mobile | P3 | Importante pero no bloquea v1 desktop |
 
@@ -319,7 +323,7 @@ Verifican el layout y usabilidad en viewport mobile (375px–430px) y desktop (1
 
 ---
 
-### 5.8 Flujos End-to-End — 3 flujos
+### 5.8 Flujos End-to-End — 4 flujos
 
 | TC ID | Flujo | Módulos involucrados |
 |-------|-------|---------------------|
@@ -327,30 +331,6 @@ Verifican el layout y usabilidad en viewport mobile (375px–430px) y desktop (1
 | TC-FE-E2E-002 | Quick-In → Drag & Drop a día futuro → Verificar en semanal → Verificar en BD | Quick-In + Inbox + Semanal |
 | TC-FE-E2E-003 | Tener rezagada → "Retomar" → Verificar en Inbox → Planificar el clon → Verificar semanal | Rezagadas + Inbox + Semanal |
 | TC-FE-E2E-004 | Smart Pick → iniciar Focus → pausar → reanudar → finalizar con modal → verificar TaskLog en BD | Smart Pick + Focus Timer + Stop Modal + BD |
-
-**Detalle TC-FE-E2E-003:**
-```
-Precondición: existe al menos una tarea rezagada visible en la sección ámbar
-
-1. Verificar que la sección "Rezagadas de semanas anteriores" es visible
-2. Leer el título de la primera tarea rezagada
-3. Hacer clic en "Retomar"
-   → La tarea desaparece inmediatamente de la sección (Optimistic UI)
-4. Verificar que la sección desaparece si era la única tarea
-5. Bajar al Inbox
-   → Verificar que el clon aparece con el mismo título (status RAW)
-6. Abrir el selector de día de la tarjeta del clon
-   → Seleccionar un día futuro
-   → El clon desaparece del Inbox
-7. Navegar al contenedor semanal
-   → Verificar que el clon está en la columna del día seleccionado
-8. Verificar en BD:
-   SELECT status, parent_task_id FROM tasks
-   WHERE title = '<título>'
-   ORDER BY created_at;
-   → Fila 1 (original): DEFERRED, parent_task_id = NULL
-   → Fila 2 (clon): PENDING, parent_task_id = original.task_id
-```
 
 ---
 
@@ -434,24 +414,71 @@ Precondición: existe al menos una tarea rezagada visible en la sección ámbar
 
 ---
 
-### 5.14 Resumen de cobertura
+### 5.14 Módulo ANALYTICS (S14) — 10 casos de prueba
 
-| Módulo | Casos de prueba | Cambio vs v1.1 |
+| TC ID | Caso | Prioridad | Tipo |
+|-------|------|-----------|------|
+| TC-FE-AN-001 | Navegar a /analytics — KPI cards visibles con datos numéricos (tareas, tiempo, racha, nivel) | P1 | Funcional |
+| TC-FE-AN-002 | WeeklyChart muestra 2 gráficos (tareas planif. vs completadas; minutos estimados vs reales) con datos de las últimas 4 semanas | P1 | Funcional |
+| TC-FE-AN-003 | Tooltips del WeeklyChart muestran formato "Xh Xm" para los valores de minutos | P2 | Visual |
+| TC-FE-AN-004 | Cuadrante Flow muestra 4 cuadrantes con iconos (⚡Flujo, 😌Fácil, 😓Agotado, 😶Desconectado), conteo, porcentaje, barra de progreso y promedio de sesión | P1 | Funcional |
+| TC-FE-AN-005 | CategoryChart muestra donut con label central (total tareas + tiempo total) y lista de categorías con barra de progreso proporcional | P1 | Funcional |
+| TC-FE-AN-006 | CategoryChart incluye segmento "Sin categoría" (slice gris) si existen tareas sin categoría asignada | P2 | Regla negocio |
+| TC-FE-AN-007 | Click en cualquier gráfico NO muestra rectángulo azul de selección (cursor:false + outline:none en SVG) | P2 | Visual |
+| TC-FE-AN-008 | Estado vacío: sin sesiones de enfoque registradas → cuadrante Flow muestra mensaje "Completa sesiones de enfoque" | P2 | Estado vacío |
+| TC-FE-AN-009 | Estado vacío: sin tareas con categoría → CategoryChart muestra mensaje descriptivo en lugar del donut | P2 | Estado vacío |
+| TC-FE-AN-010 | Analytics en modo oscuro — todos los colores de los gráficos son correctos (sin fondos blancos ni textos ilegibles) | P1 | Visual |
+
+---
+
+### 5.15 Módulo GAMIFICATION (S15) — 8 casos de prueba
+
+| TC ID | Caso | Prioridad | Tipo |
+|-------|------|-----------|------|
+| TC-FE-GAMIF-001 | Dashboard muestra XpBar con nivel, etiqueta de nivel, XP actual/siguiente y barra de progreso | P1 | Funcional |
+| TC-FE-GAMIF-002 | Completar tarea → XP aumenta → barra de progreso se mueve con animación Framer Motion | P1 | Funcional |
+| TC-FE-GAMIF-003 | XP supera umbral del siguiente nivel → LevelUpModal con confetti aparece automáticamente | P1 | Flujo |
+| TC-FE-GAMIF-004 | XP cae por debajo del umbral del nivel actual (penalización) → LevelDownModal naranja con icono 📉 aparece | P1 | Flujo |
+| TC-FE-GAMIF-005 | Racha activa (>1 día) se rompe al completar tarea tras saltar un día → banner naranja "Racha rota — perdiste 10 XP" aparece; streak baja a 1 | P1 | Regla negocio |
+| TC-FE-GAMIF-006 | Banner "Racha rota" tiene botón × que lo descarta (dismissable) | P2 | Funcional |
+| TC-FE-GAMIF-007 | Header muestra 🔥 + número de días de racha si streakCount > 0 | P2 | Visual |
+| TC-FE-GAMIF-008 | Nivel máximo (10) → XpBar muestra barra al 100% y no aparece indicador de "próximo nivel" | P2 | Regla negocio |
+
+---
+
+### 5.16 Módulo UX-FIXES (S15) — 5 casos de prueba
+
+| TC ID | Caso | Prioridad | Tipo |
+|-------|------|-----------|------|
+| TC-FE-UX-001 | StopFocusModal → escala cognitiva muestra etiqueta "Fácil" en el extremo izquierdo (1) y "Difícil" en el extremo derecho (5) | P2 | Visual |
+| TC-FE-UX-002 | SmartPick → tarea sin targetDate válida: error de asignación → aparece banner rojo de error; Focus Timer NO inicia | P1 | Regla negocio |
+| TC-FE-UX-003 | Completar tarea desde Focus Timer (botón Finalizar + Guardar) → Inbox se refresca automáticamente (tarea desaparece si era RAW) | P1 | Integración |
+| TC-FE-UX-004 | Cerrar Focus Timer sin finalizar (pausar y cerrar/abandonar) → Inbox se refresca automáticamente | P2 | Integración |
+| TC-FE-UX-005 | DayColumn — tiempo disponible mostrado en SmartPick y DayColumn es consistente (misma fórmula Math.round para minutos usados) | P2 | Regla negocio |
+
+---
+
+### 5.17 Resumen de cobertura
+
+| Módulo | Casos de prueba | Cambio vs v1.2 |
 |--------|----------------|----------------|
 | Auth | 12 | — |
 | Quick-In | 7 | — |
 | Inbox | 18 | — |
-| Contenedor Semanal | 18 | +1 (tiempo estimado DayColumn S13) |
+| Contenedor Semanal | 18 | — |
 | Tareas Rezagadas | 10 | — |
 | Enriquecimiento de Tarea (S12) | 12 | — |
 | NN Limit (S12) | 3 | — |
-| Smart Pick (S13) | 6 | +6 |
-| Focus Timer (S13) | 12 | +12 |
-| Stop Focus Modal (S13) | 4 | +4 |
+| Smart Pick (S13) | 6 | — |
+| Focus Timer (S13) | 12 | — |
+| Stop Focus Modal (S13) | 4 | — |
 | Dark Mode | 5 | — |
 | Responsividad | 4 | — |
-| End-to-End | 4 | +1 (E2E flujo enfoque S13) |
-| **TOTAL** | **115** | **+24 vs v1.1** |
+| End-to-End | 4 | — |
+| Analytics (S14) | 10 | +10 |
+| Gamification (S15) | 8 | +8 |
+| UX-Fixes (S15) | 5 | +5 |
+| **TOTAL** | **~140** | **+25 vs v1.2** |
 
 ---
 
@@ -509,6 +536,7 @@ VALUES (
 | Cronómetro Focus Timer en background | Minimizar pestaña 10–15 seg; regresar y verificar que MM:SS avanzó correctamente |
 | beforeunload keepalive (TC-FE-FT-012) | Con sesión ACTIVE abrir DevTools → Network, luego cerrar pestaña; verificar request a POST /focus/pause |
 | Polling fallback STOMP (TC-FE-FT-009) | Abrir DevTools → WS, cerrar la conexión WebSocket manualmente; esperar 30s; verificar GET /focus/session |
+| Rectángulo azul en gráficos (TC-FE-AN-007) | Click en gráfico → inspectar SVG en DevTools → verificar outline:none y ausencia de elemento de selección azul |
 
 ---
 
@@ -543,6 +571,8 @@ Para cada caso de prueba se registra:
 - [ ] `NEXT_PUBLIC_API_URL` apunta al backend correcto
 - [ ] Existe al menos un usuario de prueba registrado
 - [ ] Existe al menos una tarea rezagada en BD para las pruebas de OverdueTasks
+- [ ] Existen sesiones de enfoque (TaskLog) para las pruebas del cuadrante Flow (TC-FE-AN-004)
+- [ ] Usuario tiene al menos una tarea completada para pruebas de XP (TC-FE-GAMIF-002)
 
 ### 8.2 Criterios de salida
 
@@ -551,6 +581,9 @@ Para cada caso de prueba se registra:
 - [ ] 0 defectos de severidad Crítica o Alta abiertos
 - [ ] Los 4 flujos E2E completados exitosamente (incluido TC-FE-E2E-004)
 - [ ] Verificación en BD de TC-FE-OVD-007 y TC-FE-OVD-008 (integridad del defer)
+- [ ] TC-FE-AN-007 en PASS (sin rectángulo azul en gráficos)
+- [ ] TC-FE-GAMIF-005 en PASS (penalización de racha rota)
+- [ ] Total TCs ejecutados: ~140 (115 sprints anteriores + 25 nuevos S14+S15)
 - [ ] Reporte de ejecución generado
 
 ### 8.3 Criterios de suspensión
@@ -606,6 +639,8 @@ Detectado → Reportado (GitHub Issue) → Asignado → En corrección
 | Smart-Nudge STOMP (umbral 600s/10 min) no puede probarse en tiempo real | Alta | Bajo | Umbrales reducidos a 180s/240s en entorno de pruebas; TC-FE-FT-009 verifica el comportamiento del banner al recibir el mensaje |
 | beforeunload keepalive difícil de observar sin DevTools Network abierto | Media | Bajo | Mantener DevTools → Network abierto antes de cerrar la pestaña; verificar POST /focus/pause con `keepalive: true` |
 | startLockRef previene doble inicio en React StrictMode — difícil de reproducir en prod | Baja | Bajo | Verificar en modo desarrollo de React (`npm run dev`) que no se creen dos sesiones al abrir el timer |
+| Pruebas de cuadrante Flow requieren TaskLogs con cognitiveLoad y happinessScore variados | Media | Medio | Crear datos de prueba via SQL con distintas combinaciones de cognitiveLoad/happinessScore antes de ejecutar TC-FE-AN-004 |
+| LevelDown requiere forzar penalización de XP — no replicable via UI en condiciones normales | Media | Medio | Simular directamente en BD actualizando xp/level del usuario para cruzar umbral, luego recargar dashboard |
 
 ---
 
@@ -613,10 +648,10 @@ Detectado → Reportado (GitHub Issue) → Asignado → En corrección
 
 | Documento | ID | Estado |
 |-----------|-----|--------|
-| Plan de Pruebas API | QC-001 | ✅ Disponible (v1.4) |
-| Plan de Pruebas Frontend | QC-002 | ✅ Este documento (v1.2) |
-| Casos de Prueba detallados | QC-003 | Pendiente |
-| Plantilla de Reporte de Ejecución | QC-004 | Pendiente |
+| Plan de Pruebas API | QC-001 | ✅ Disponible (v1.6) |
+| Plan de Pruebas Frontend | QC-002 | ✅ Este documento (v1.3) |
+| Casos de Prueba detallados | QC-003 | ✅ Disponible (v1.3) |
+| Plantilla de Reporte de Ejecución | QC-004 | ✅ Disponible (v1.0) |
 
 ---
 
@@ -638,8 +673,9 @@ Detectado → Reportado (GitHub Issue) → Asignado → En corrección
 | 1.0 | Abril 2026 | José Luis Negrete | Versión inicial — cubre S9–S11 (Auth, Quick-In, Inbox, Semanal, Rezagadas). Total: 76 casos |
 | 1.1 | Abril 2026 | José Luis Negrete | S12 Enriquecimiento de Tarea y NN Limit; referencias a QC-001 v1.3. Total: 91 casos |
 | 1.2 | Abril 2026 | José Luis Negrete | S13 Modo Enfoque: Smart Pick (6), Focus Timer (12), Stop Focus Modal (4), WK-018, E2E-004. Total: 115 casos |
+| 1.3 | Abril 2026 | José Luis Negrete | S14 Analytics Dashboard (10 TCs), S15 Gamificación UI (8 TCs) y UX-Fixes (5 TCs). §3 actualizado: Analytics y Gamificación dentro del alcance. Referencias a PRD v1.5, Backend v1.6, FE v1.3. Total: ~140 casos (+25) |
 
 ---
 
-*QC-002 Plan de Pruebas Frontend — MindFlow v1.2*  
-*Documento relacionado: QC-001 Plan de Pruebas API v1.4*
+*QC-002 Plan de Pruebas Frontend — MindFlow v1.3*  
+*Documento relacionado: QC-001 Plan de Pruebas API v1.6*

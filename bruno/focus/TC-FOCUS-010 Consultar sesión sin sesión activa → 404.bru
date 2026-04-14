@@ -1,5 +1,5 @@
 meta {
-  name: TC-FOCUS-010 Consultar sesión sin sesión activa → 404
+  name: TC-FOCUS-010 Consultar sesión sin sesión activa → 204
   type: http
   seq: 10
 }
@@ -15,5 +15,5 @@ auth:bearer {
 }
 
 assert {
-  res.status: eq 404
+  res.status: eq 204
 }

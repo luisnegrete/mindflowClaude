@@ -1,12 +1,14 @@
 # QC-001 — Plan de Pruebas  
-## MindFlow API v1.4
+## MindFlow API v1.5
 
 **Proyecto:** MindFlow — Sistema de Soporte Cognitivo  
 **Documento:** QC-001 Plan de Pruebas  
-**Versión:** 1.4  
+**Versión:** 1.5  
 **Autor:** José Luis Negrete  
 **Fecha:** Abril 2026  
 **Estado:** Activo
+
+> **Cambios respecto a v1.4 (S14+S15 — Analytics completo + Gamificación Penalizaciones):** Módulo Analytics ampliado de 3 a 5 endpoints (analytics/categories con bucket null "Sin categoría", analytics/sessions); 5 nuevos TCs de Analytics (TC-ANALYTICS-001 a 005 reemplazando prefijo TC-ANLT). Nuevo módulo GAMIFICATION-PENALTIES con 6 TCs (penalización streak -10 XP, primer día sin penalización, XP floor=0, LEVEL_DOWN, nivel mínimo=1, recentEvents XP_PENALTY). Nuevo TC-PLAN-025 (Smart Pick orden de prioridad). Nuevo TC-TASK-021 (targetDate=today al completar sin fecha). Flyway actualizado a 5 migraciones (V5). Referencias actualizadas a v1.5/v1.6/v1.3. Total: ~95 casos.
 
 > **Cambios respecto a v1.3 (S13 — Focus Timer completo):** Módulo Focus Timer ampliado — TC-FOCUS-010 actualizado (GET /session devuelve 204 no 404), 3 nuevos TCs de Focus (TC-FOCUS-011 abandon, TC-FOCUS-012 persistencia elapsed, TC-FOCUS-013 accumulated seconds), 1 nuevo TC de Tasks (TC-TASK-020 PAUSED→COMPLETED válida), 1 nuevo TC de Planning (TC-PLAN-024 Smart Pick incluye PAUSED/IN_PROGRESS). Total: 85 casos. Flyway actualizado a 4 migraciones. Referencias actualizadas a v1.5/v1.4/v1.2.
 
@@ -35,7 +37,7 @@
 
 ### 1.1 Propósito
 
-Este documento establece la estrategia, alcance y metodología de pruebas para la API REST de MindFlow v1.3. Define los criterios de calidad que debe cumplir el backend antes de proceder con el desarrollo de sprints futuros (S12–S14) y el despliegue a producción (Fase 4, S15–S17).
+Este documento establece la estrategia, alcance y metodología de pruebas para la API REST de MindFlow v1.6. Define los criterios de calidad que debe cumplir el backend antes de proceder con el despliegue a producción (Fase 4, S16–S17).
 
 ### 1.2 Contexto del sistema
 
@@ -47,23 +49,23 @@ MindFlow es un sistema de soporte cognitivo compuesto por los siguientes módulo
 | Task Service | S4 | 7 |
 | Planning Service | S5 + S11 | 5 (+2 tareas rezagadas) |
 | Focus Timer | S6 + S13 | 6 + WebSocket (+ `POST /abandon` S13) |
-| Gamification Service | S7 | 1 |
-| Analytics Service | S8 | 3 |
+| Gamification Service | S7 + S15 | 1 (+ penalizaciones XP: scheduler + streak reset) |
+| Analytics Service | S8 + S14 | 5 (`/summary`, `/weekly`, `/flow-index`, `/categories`, `/sessions`) |
 | Category Service | S12 | 1 |
 | Health | S1 | 1 |
 
-**Total endpoints REST:** 27  
+**Total endpoints REST:** 29  
 **Total WebSocket:** 1 canal bidireccional (`/ws`)
 
 ### 1.3 Referencias
 
 | Documento | Versión |
 |-----------|---------|
-| Product Requirements Document PRD - MindFlow v1.3.md | 1.4 |
-| Propuesta MindFlow v1.3.md | 1.4 |
-| Propuesta Roadmap v1.1.md | 1.2 |
-| Documentacion Tecnica Backend - MindFlow v1.3.md | 1.5 |
-| Migraciones Flyway: V1, V2, V3, V4 | — |
+| Product Requirements Document PRD - MindFlow v1.5.md | 1.5 |
+| Propuesta MindFlow v1.5.md | 1.5 |
+| Propuesta Roadmap v1.3.md | 1.3 |
+| Documentacion Tecnica Backend - MindFlow v1.6.md | 1.6 |
+| Migraciones Flyway: V1, V2, V3, V4, V5 | — |
 
 ---
 
@@ -73,11 +75,11 @@ MindFlow es un sistema de soporte cognitivo compuesto por los siguientes módulo
 
 1. **Verificar correctitud funcional** — cada endpoint responde con el status HTTP correcto y la estructura de datos esperada según el contrato de la API.
 
-2. **Validar reglas de negocio** — las restricciones del dominio se cumplen: máquina de estados de tareas (incluido `DEFERRED`), límite de 3 No Negociables, planificación semanal inmutable, cálculo correcto de XP, atomicidad del diferimiento.
+2. **Validar reglas de negocio** — las restricciones del dominio se cumplen: máquina de estados de tareas (incluido `DEFERRED`), límite de 3 No Negociables, planificación semanal inmutable, cálculo correcto de XP, atomicidad del diferimiento, penalizaciones XP (floor=0, mínimo nivel 1), orden correcto del Smart Pick.
 
 3. **Garantizar seguridad de acceso** — todos los endpoints protegidos rechazan requests sin token o con token inválido/expirado; el ownership enforcement impide acceder a recursos de otros usuarios.
 
-4. **Verificar integridad de datos** — las operaciones de escritura persisten correctamente en PostgreSQL y Redis; los datos calculados (duration_seconds, XP, streak, parentTaskId) son consistentes.
+4. **Verificar integridad de datos** — las operaciones de escritura persisten correctamente en PostgreSQL y Redis; los datos calculados (duration_seconds, XP, streak, parentTaskId, targetDate en COMPLETED) son consistentes.
 
 5. **Confirmar trazabilidad con el PRD** — cada historia de usuario crítica (US-01, US-06, US-09, US-10, US-13, US-24, US-25) tiene al menos un caso de prueba asociado.
 
@@ -85,7 +87,7 @@ MindFlow es un sistema de soporte cognitivo compuesto por los siguientes módulo
 
 | Métrica | Objetivo |
 |---------|----------|
-| Cobertura de endpoints | 100% (27/27 endpoints probados) |
+| Cobertura de endpoints | 100% (29/29 endpoints probados) |
 | Casos de prueba PASS | ≥ 95% |
 | Casos de reglas de negocio PASS | 100% |
 | Casos de seguridad PASS | 100% |
@@ -103,18 +105,24 @@ MindFlow es un sistema de soporte cognitivo compuesto por los siguientes módulo
 - Reglas de negocio implementadas en servicios
 - Restricciones de BD (triggers, constraints incluyendo `tasks_status_check` con DEFERRED)
 - Flujos de autenticación y autorización JWT
-- Persistencia en PostgreSQL (verificación via BD, incluyendo `parent_task_id`)
+- Persistencia en PostgreSQL (verificación via BD, incluyendo `parent_task_id`, `target_date` asignado automáticamente en COMPLETED)
 - Persistencia en Redis (estado del Focus Timer)
 - Respuestas de error (4xx, 5xx) con formato Problem Detail
 - Atomicidad de la operación defer (original + clon en una sola transacción)
+- **Penalizaciones de gamificación:** penalización -10 XP al romper racha activa (streakCount > 1), penalización -20 XP por tarea NN no completada (scheduler 23:55), eventos XP_PENALTY y LEVEL_DOWN en `gamification_events`
+- **Scheduler diario de penalizaciones (23:55):** verifica tareas NN no completadas y aplica -20 XP por tarea
+- **Regla XP floor:** XP nunca puede ser negativo (mínimo 0)
+- **Regla nivel mínimo:** nivel nunca puede bajar de 1
+- **Analytics completo:** 5 endpoints incluyendo `/categories` (bucket null = "Sin categoría") y `/sessions`
 
 ### 3.2 Fuera del alcance
 
 - Pruebas de carga y rendimiento (fuera del sprint actual)
 - Pruebas del frontend (ver QC-002 Plan de Pruebas Frontend)
-- Pruebas de infraestructura Docker/Railway (S15)
+- Pruebas de infraestructura Docker/Railway (S16)
 - Pruebas de integración con servicios externos
 - Pruebas de Smart-Nudge automático (requiere esperar 10 min — se verifica mediante inspección del código y logs)
+- Ejecución en tiempo real del scheduler de penalizaciones (23:55) — se verifica llamando directamente al servicio o ajustando el cron en pruebas
 
 ---
 
@@ -128,7 +136,7 @@ Verifican que cada endpoint devuelve la respuesta correcta con datos válidos.
 
 #### Pruebas de Reglas de Negocio
 Verifican que el sistema aplica correctamente las restricciones del dominio.  
-**Ejemplos:** límite de NN, máquina de estados, planning_week inmutable, fórmula de XP, atomicidad del diferimiento, restricción de diferir tareas no rezagadas.
+**Ejemplos:** límite de NN, máquina de estados, planning_week inmutable, fórmula de XP, atomicidad del diferimiento, restricción de diferir tareas no rezagadas, XP floor=0, nivel mínimo=1, penalización solo si streak previo > 1.
 
 #### Pruebas de Error (Unhappy Path)
 Verifican que el sistema responde apropiadamente ante datos inválidos o estados incorrectos.  
@@ -140,7 +148,7 @@ Verifican que los endpoints protegidos no son accesibles sin autenticación vál
 
 #### Pruebas de Integridad de BD
 Verifican directamente en PostgreSQL que los datos persisten correctamente tras las operaciones.  
-**Ejemplos clave v1.3:** `parent_task_id` asignado correctamente, estado `DEFERRED` en tarea original, ambos registros en la misma transacción.
+**Ejemplos clave v1.5:** `parent_task_id` asignado correctamente, estado `DEFERRED` en tarea original, ambos registros en la misma transacción; eventos `XP_PENALTY` y `LEVEL_DOWN` en `gamification_events`; `target_date = today` en tarea COMPLETED sin fecha previa.
 
 #### Pruebas de Flujo End-to-End
 Verifican secuencias completas de operaciones que cruzan múltiples módulos.  
@@ -167,6 +175,7 @@ Verifican secuencias completas de operaciones que cruzan múltiples módulos.
 | Planning (Tareas Rezagadas) | P2 | RNF-12 (200ms), RNF-13 (atomicidad), US-24, US-25 |
 | Focus Timer | P2 | Requisito US-09, US-10 |
 | Gamification | P2 | Engagement del usuario |
+| Gamification Penalties | P2 | Reglas de negocio de penalización XP críticas para integridad |
 | Analytics | P3 | Informativo, no bloquea operación |
 
 ---
@@ -191,7 +200,7 @@ Verifican secuencias completas de operaciones que cruzan múltiples módulos.
 
 ---
 
-### 5.2 Módulo TASKS — 17 casos de prueba
+### 5.2 Módulo TASKS — 21 casos de prueba
 
 | TC ID | Caso | Prioridad | Tipo |
 |-------|------|-----------|------|
@@ -212,23 +221,19 @@ Verifican secuencias completas de operaciones que cruzan múltiples módulos.
 | TC-TASK-015 | Actualizar tarea COMPLETED → 409 | P2 | Regla negocio |
 | TC-TASK-016 | Transición inválida: PENDING → COMPLETED → 409 | P1 | Regla negocio |
 | TC-TASK-017 | Obtener tarea inexistente → 404 | P1 | Funcional |
-
-**Verificaciones adicionales v1.3 sobre TASK:**
-
-| TC ID | Caso | Prioridad | Tipo |
-|-------|------|-----------|------|
 | TC-TASK-018 | Listar tareas filtrando por `status=RAW` — no incluye DEFERRED | P2 | Regla negocio |
-| TC-TASK-019 | Transición manual a DEFERRED via PATCH /status → 409 (DEFERRED no está en VALID_TRANSITIONS) | P2 | Regla negocio |
+| TC-TASK-019 | Transición manual a DEFERRED via PATCH /status → 409 | P2 | Regla negocio |
+| TC-TASK-020 | Transición válida: PAUSED → COMPLETED (S13) | P2 | Regla negocio |
 
-**Verificaciones adicionales v1.4 sobre TASK (S13):**
+**Verificaciones adicionales v1.5 sobre TASK (S15):**
 
 | TC ID | Caso | Prioridad | Tipo |
 |-------|------|-----------|------|
-| TC-TASK-020 | Transición válida: PAUSED → COMPLETED — debe devolver 200 (habilitada en S13 para finalizar tarea tras auto-pause) | P2 | Regla negocio |
+| TC-TASK-021 | Completar tarea sin `targetDate` → `targetDate` se asigna a today automáticamente; `planningWeek` calculado | P2 | Regla negocio |
 
 ---
 
-### 5.3 Módulo PLANNING — 15 casos de prueba
+### 5.3 Módulo PLANNING — 25 casos de prueba
 
 | TC ID | Caso | Prioridad | Tipo |
 |-------|------|-----------|------|
@@ -245,7 +250,7 @@ Verifican secuencias completas de operaciones que cruzan múltiples módulos.
 | TC-PLAN-011 | POST /planning/tasks/{id}/defer — diferir tarea rezagada PENDING | P2 | Funcional |
 | TC-PLAN-012 | POST /planning/tasks/{id}/defer — diferir tarea rezagada IN_PROGRESS | P2 | Funcional |
 | TC-PLAN-013 | POST /planning/tasks/{id}/defer — diferir tarea rezagada PAUSED | P2 | Funcional |
-| TC-PLAN-014 | POST /planning/tasks/{id}/defer — tarea no rezagada (planning_week = semana actual) → 409 | P2 | Regla negocio |
+| TC-PLAN-014 | POST /planning/tasks/{id}/defer — tarea no rezagada → 409 | P2 | Regla negocio |
 | TC-PLAN-015 | POST /planning/tasks/{id}/defer — tarea COMPLETED → 409 | P2 | Regla negocio |
 | TC-PLAN-016 | POST /planning/tasks/{id}/defer — tarea de otro usuario → 404 | P2 | Seguridad |
 | TC-PLAN-017 | POST defer — verificar tarea original status = DEFERRED en BD | P2 | Integridad BD |
@@ -255,12 +260,13 @@ Verifican secuencias completas de operaciones que cruzan múltiples módulos.
 | TC-PLAN-021 | POST defer — el clon aparece en GET /tasks?status=RAW | P2 | Funcional |
 | TC-PLAN-022 | GET /planning/overdue — tarea original (DEFERRED) ya no aparece en la lista | P2 | Regla negocio |
 | TC-PLAN-023 | POST defer — diferir un clon (segundo nivel): parentTaskId correcto en nieto | P3 | Regla negocio |
+| TC-PLAN-024 | GET /planning/smart-pick — tareas IN_PROGRESS y PAUSED siempre aparecen sin restricción de fecha (S13) | P2 | Regla negocio |
 
-**Verificaciones adicionales v1.4 sobre PLANNING (S13):**
+**Verificaciones adicionales v1.5 sobre PLANNING (S15):**
 
 | TC ID | Caso | Prioridad | Tipo |
 |-------|------|-----------|------|
-| TC-PLAN-024 | GET /planning/smart-pick — tareas con status IN_PROGRESS y PAUSED siempre aparecen en la lista sin restricción de fecha | P2 | Regla negocio |
+| TC-PLAN-025 | GET /planning/smart-pick — orden correcto: tareas de hoy primero, luego IN_PROGRESS/PAUSED, luego sin fecha | P2 | Regla negocio |
 
 ---
 
@@ -277,15 +283,10 @@ Verifican secuencias completas de operaciones que cruzan múltiples módulos.
 | TC-FOCUS-007 | Stop con esfuerzo válido — verifica task_log en BD | P2 | Funcional |
 | TC-FOCUS-008 | Stop con cognitiveLoad fuera de rango → 400 | P2 | Validación |
 | TC-FOCUS-009 | Tarea pasa a IN_PROGRESS tras stop | P2 | Regla negocio |
-| TC-FOCUS-010 | Consultar sesión sin sesión activa → **204 No Content** (no 404) | P2 | Error |
-
-**Verificaciones adicionales v1.4 sobre FOCUS TIMER (S13):**
-
-| TC ID | Caso | Prioridad | Tipo |
-|-------|------|-----------|------|
-| TC-FOCUS-011 | `POST /focus/abandon` — abandona sesión sin crear TaskLog; tarea queda en status PAUSED → 204 | P2 | Funcional |
-| TC-FOCUS-012 | `POST /focus/pause` — persiste `focus_elapsed_seconds` y `status = PAUSED` en PostgreSQL (verificar via BD) | P2 | Integridad BD |
-| TC-FOCUS-013 | `POST /focus/start` en tarea con `focusElapsedSeconds > 0` — `elapsedSeconds` en la respuesta incluye el tiempo acumulado de sesiones anteriores | P2 | Regla negocio |
+| TC-FOCUS-010 | Consultar sesión sin sesión activa → **204 No Content** | P2 | Error |
+| TC-FOCUS-011 | `POST /focus/abandon` — abandona sesión sin crear TaskLog; tarea queda PAUSED → 204 (S13) | P2 | Funcional |
+| TC-FOCUS-012 | `POST /focus/pause` — persiste `focus_elapsed_seconds` y `status = PAUSED` en PostgreSQL (S13) | P2 | Integridad BD |
+| TC-FOCUS-013 | `POST /focus/start` con `focusElapsedSeconds > 0` — `elapsedSeconds` incluye tiempo acumulado (S13) | P2 | Regla negocio |
 
 ---
 
@@ -302,7 +303,20 @@ Verifican secuencias completas de operaciones que cruzan múltiples módulos.
 
 ---
 
-### 5.6 Módulo ANALYTICS — 4 casos de prueba
+### 5.6 Módulo GAMIFICATION-PENALTIES — 6 casos de prueba (nuevo en S15)
+
+| TC ID | Caso | Prioridad | Tipo |
+|-------|------|-----------|------|
+| TC-GAMIF-007 | Racha activa (streakCount > 1) se rompe → XP decrementado en 10, evento XP_PENALTY registrado | P2 | Regla negocio |
+| TC-GAMIF-008 | Primer día de racha (streakCount era 1) se rompe → NO penalización XP | P2 | Regla negocio |
+| TC-GAMIF-009 | applyPenaltyAndSave → XP nunca negativo (floor = 0) aunque la penalización supere el XP disponible | P2 | Regla negocio |
+| TC-GAMIF-010 | Pérdida de XP suficiente → nivel baja, evento LEVEL_DOWN registrado en gamification_events | P2 | Regla negocio |
+| TC-GAMIF-011 | Nivel 1 con pérdida de XP → nivel permanece en 1, no se registra LEVEL_DOWN | P2 | Regla negocio |
+| TC-GAMIF-012 | GET /gamification/summary → `recentEvents` incluye entradas con tipo XP_PENALTY (pointsEarned negativo) | P2 | Funcional |
+
+---
+
+### 5.7 Módulo ANALYTICS — 9 casos de prueba (ampliado en S14)
 
 | TC ID | Caso | Prioridad | Tipo |
 |-------|------|-----------|------|
@@ -310,10 +324,15 @@ Verifican secuencias completas de operaciones que cruzan múltiples módulos.
 | TC-ANLT-002 | Summary sin datos (usuario nuevo) | P3 | Funcional |
 | TC-ANLT-003 | Weekly Intention con tareas planificadas | P3 | Funcional |
 | TC-ANLT-004 | Flow Index con task_logs existentes | P3 | Funcional |
+| TC-ANALYTICS-001 | GET /analytics/summary con token válido → 200, todos los campos requeridos presentes | P3 | Funcional |
+| TC-ANALYTICS-002 | GET /analytics/weekly?date=2026-04-14 → 200, {weekStart, planned, completed, totalPlannedMinutes, totalFocusMinutes} | P3 | Funcional |
+| TC-ANALYTICS-003 | GET /analytics/flow-index → 200, {flowIndex, avgFocusMinutes, avgHappinessScore, totalSessionsAnalyzed} | P3 | Funcional |
+| TC-ANALYTICS-004 | GET /analytics/categories → 200, incluye entry con categoryId=null y name="Sin categoría" cuando existen tareas sin categoría | P3 | Regla negocio |
+| TC-ANALYTICS-005 | GET /analytics/sessions → 200, lista de {focusMinutes, cognitiveLoad, happinessScore} | P3 | Funcional |
 
 ---
 
-### 5.7 Seguridad Transversal — 4 casos de prueba
+### 5.8 Seguridad Transversal — 4 casos de prueba
 
 | TC ID | Caso | Prioridad | Tipo |
 |-------|------|-----------|------|
@@ -324,7 +343,7 @@ Verifican secuencias completas de operaciones que cruzan múltiples módulos.
 
 ---
 
-### 5.8 Flujos End-to-End — 3 flujos
+### 5.9 Flujos End-to-End — 3 flujos
 
 | TC ID | Flujo | Módulos involucrados |
 |-------|-------|---------------------|
@@ -332,44 +351,24 @@ Verifican secuencias completas de operaciones que cruzan múltiples módulos.
 | TC-E2E-002 | Crear tarea → Focus Timer → Stop → Verificar task_log + XP | Tasks + Focus + Gamification |
 | TC-E2E-003 | Crear tarea → Planificar semana pasada → GET overdue → POST defer → Verificar clon en Inbox | Tasks + Planning (overdue) |
 
-**Detalle TC-E2E-003:**
-```
-Precondición: tener o simular una tarea con planning_week anterior al lunes actual
-
-1. GET /planning/overdue
-   → Verificar que la tarea aparece con status PENDING/IN_PROGRESS/PAUSED
-
-2. POST /planning/tasks/{id}/defer
-   → 200 OK
-   → Response: TaskResponse del clon (status=RAW, parentTaskId=id original)
-
-3. GET /planning/overdue
-   → Verificar que la tarea original ya NO aparece (status=DEFERRED)
-
-4. GET /tasks?status=RAW
-   → Verificar que el clon SÍ aparece en el Inbox
-
-5. Verificar en BD:
-   SELECT status, parent_task_id FROM tasks WHERE task_id IN (original, clon);
-   → original: DEFERRED, parent_task_id = NULL
-   → clon: RAW, parent_task_id = original.task_id
-```
-
 ---
 
-### 5.9 Resumen de cobertura
+### 5.10 Resumen de cobertura
 
-| Módulo | Casos de prueba | Cambio vs v1.0 |
+| Módulo | Casos de prueba | Cambio vs v1.4 |
 |--------|----------------|----------------|
 | Auth | 11 | — |
-| Tasks | 20 | +3 (DEFERRED en filtros, transición manual, PAUSED→COMPLETED) |
-| Planning | 24 | +17 (tareas rezagadas completo + Smart Pick PAUSED/IN_PROGRESS) |
-| Focus Timer | 13 | +3 (abandon, elapsed persistencia, accumulated seconds; TC-FOCUS-010 corregido a 204) |
+| Tasks | 21 | +1 (TC-TASK-021 targetDate=today en COMPLETED) |
+| Planning | 25 | +1 (TC-PLAN-025 orden Smart Pick) |
+| Focus Timer | 13 | — |
 | Gamification | 6 | — |
-| Analytics | 4 | — |
+| Gamification Penalties | 6 | +6 (nuevo módulo S15) |
+| Analytics | 9 | +5 (TC-ANALYTICS-001 a 005, S14) |
 | Seguridad transversal | 4 | — |
-| End-to-End | 3 | +1 (E2E diferimiento) |
-| **TOTAL** | **85** | **+30 vs v1.0** |
+| End-to-End | 3 | — |
+| **TOTAL** | **~98** | **+13 vs v1.4** |
+
+> Nota: TC-ANLT-001 a 004 (prefijo antiguo) y TC-ANALYTICS-001 a 005 (prefijo nuevo) coexisten. Los TCs con prefijo ANALYTICS son los formalmente nuevos de S14; los ANLT son los heredados de S8.
 
 ---
 
@@ -392,9 +391,9 @@ docker-compose up -d
 # Verificar que la API responde
 curl http://localhost:8080/api/v1/health
 
-# Verificar que Flyway aplicó las 4 migraciones (incluyendo V4)
+# Verificar que Flyway aplicó las 5 migraciones (incluyendo V5)
 # En los logs del servidor buscar:
-# "Successfully applied 4 migrations to schema "public""
+# "Successfully applied 5 migrations to schema "public""
 ```
 
 **Preparación de datos para pruebas de rezagadas (TC-PLAN-008 a TC-PLAN-023, TC-E2E-003):**
@@ -408,18 +407,21 @@ VALUES (:userId, 'Tarea rezagada de prueba', 'PENDING',
         NOW());
 ```
 
-Opción B — Via API (requiere manipulación del sistema de fechas o ejecución en semana siguiente):
-```
-POST /tasks/quick { title: "Tarea rezagada" }
-PUT /planning/tasks/{id}/week { weekDate: "<lunes de la semana pasada>" }
--- Esperar a la siguiente semana o ajustar la fecha del sistema
+**Preparación de datos para pruebas de penalizaciones (TC-GAMIF-007 a 012):**
+
+```sql
+-- Verificar eventos de penalización registrados
+SELECT event_type, points_earned, created_at
+FROM gamification_events
+WHERE user_id = :userId AND event_type IN ('XP_PENALTY', 'LEVEL_DOWN')
+ORDER BY created_at DESC;
 ```
 
-### 6.2 Ambiente Staging (S15)
+### 6.2 Ambiente Staging (S16)
 
 | Componente | Configuración |
 |------------|--------------|
-| **API** | URL de Railway (se define en S15) |
+| **API** | URL de Railway (se define en S16) |
 | **PostgreSQL** | Railway PostgreSQL addon |
 | **Redis** | Railway Redis addon |
 
@@ -456,35 +458,24 @@ Los tests son **autocontenidos** — cada sesión de prueba comienza registrando
 
 | Herramienta | Uso |
 |-------------|-----|
-| **DBeaver / psql** | Verificar integridad de datos en PostgreSQL post-test (parent_task_id, DEFERRED status) |
+| **DBeaver / psql** | Verificar integridad de datos en PostgreSQL post-test (parent_task_id, DEFERRED status, eventos XP_PENALTY/LEVEL_DOWN, target_date) |
 | **Redis Insight / redis-cli** | Verificar estado de sesiones en Redis |
 | **Swagger UI** (`/swagger-ui.html`) | Exploración de la API y pruebas manuales rápidas |
 | **Docker Desktop** | Gestión de contenedores de BD y Redis |
 
-**Consultas SQL útiles para verificación de pruebas de rezagadas:**
+**Consultas SQL útiles para verificación de pruebas de penalizaciones:**
 ```sql
--- Ver estado de tarea original y clon tras un defer
-SELECT task_id, title, status, planning_week, parent_task_id, created_at
-FROM tasks
-WHERE task_id = :originalId OR parent_task_id = :originalId
-ORDER BY created_at;
-
--- Ver todas las rezagadas de un usuario
-SELECT task_id, title, status, planning_week
-FROM tasks
+-- Ver eventos de gamificación recientes incluyendo penalizaciones
+SELECT event_type, points_earned, created_at
+FROM gamification_events
 WHERE user_id = :userId
-  AND status IN ('PENDING', 'IN_PROGRESS', 'PAUSED')
-  AND planning_week < DATE_TRUNC('week', CURRENT_DATE);
+ORDER BY created_at DESC
+LIMIT 20;
 
--- Verificar cadena de diferimientos (múltiples niveles)
-WITH RECURSIVE lineage AS (
-  SELECT task_id, title, status, parent_task_id, 1 as nivel
-  FROM tasks WHERE task_id = :raizId
-  UNION ALL
-  SELECT t.task_id, t.title, t.status, t.parent_task_id, l.nivel + 1
-  FROM tasks t JOIN lineage l ON t.parent_task_id = l.task_id
-)
-SELECT * FROM lineage ORDER BY nivel;
+-- Verificar XP actual y nivel (nunca XP < 0, nunca nivel < 1)
+SELECT experience_points, level, streak_count
+FROM user_gamification
+WHERE user_id = :userId;
 ```
 
 ---
@@ -496,8 +487,8 @@ SELECT * FROM lineage ORDER BY nivel;
 - [ ] El servidor Spring Boot arranca sin errores (`INFO Started MindflowApiApplication`)
 - [ ] Docker Compose está corriendo (PostgreSQL + Redis con healthcheck OK)
 - [ ] `GET /api/v1/health` responde `200 OK`
-- [ ] Flyway ejecutó las **4 migraciones** sin errores (verificar en logs: V1, V2, V3, V4)
-- [ ] La colección Bruno está actualizada con los nuevos endpoints (defer, overdue)
+- [ ] Flyway ejecutó las **5 migraciones** sin errores (verificar en logs: V1, V2, V3, V4, V5)
+- [ ] La colección Bruno está actualizada con los nuevos endpoints (analytics/categories, analytics/sessions, gamification penalties)
 - [ ] El ambiente Bruno está configurado con `baseUrl` correcto
 - [ ] Existen tareas con `planning_week` anterior al lunes actual para los TCs de rezagadas
 
@@ -508,7 +499,10 @@ SELECT * FROM lineage ORDER BY nivel;
 - [ ] 0 defectos de severidad Crítica o Alta abiertos
 - [ ] Todos los flujos E2E (incluyendo TC-E2E-003) ejecutados exitosamente
 - [ ] Verificación en BD de atomicidad del defer (TC-PLAN-020)
+- [ ] Verificación en BD de eventos XP_PENALTY (TC-GAMIF-007, TC-GAMIF-012)
+- [ ] Verificación de XP floor=0 (TC-GAMIF-009) y nivel mínimo=1 (TC-GAMIF-011)
 - [ ] Reporte de ejecución (QC-004) generado y firmado
+- [ ] Total TCs ejecutados: **≥ 95 casos**
 
 ### 8.3 Criterios de suspensión
 
@@ -516,7 +510,7 @@ Se suspende la ejecución y se notifica al equipo de desarrollo si:
 - El servidor no arranca o se cae durante la ejecución
 - Más del 30% de los casos P1 fallan
 - Se detecta corrupción de datos en la BD
-- La migración V3 falla al arrancar (indica problema con CHECK constraint o FK)
+- La migración V5 falla al arrancar (indica problema con tabla de gamificación)
 
 ---
 
@@ -526,9 +520,9 @@ Se suspende la ejecución y se notifica al equipo de desarrollo si:
 
 | Severidad | Descripción | Ejemplo |
 |-----------|-------------|---------|
-| **Crítica** | El sistema no funciona / pérdida de datos | Login no funciona, BD corrupta, defer crea clon sin marcar original como DEFERRED |
-| **Alta** | Regla de negocio incorrecta / brecha de seguridad | XP calculado mal, endpoint sin auth, defer permitido en semana actual |
-| **Media** | Comportamiento incorrecto no bloqueante | Status HTTP incorrecto pero respuesta correcta, rezagadas de otros usuarios visibles |
+| **Crítica** | El sistema no funciona / pérdida de datos | Login no funciona, BD corrupta, defer crea clon sin marcar original como DEFERRED, XP negativo en BD |
+| **Alta** | Regla de negocio incorrecta / brecha de seguridad | XP calculado mal, endpoint sin auth, defer permitido en semana actual, penalización aplicada sin streak previo |
+| **Media** | Comportamiento incorrecto no bloqueante | Status HTTP incorrecto pero respuesta correcta, nivel baja de 1 en lugar de mantenerse |
 | **Baja** | Detalle menor / mejora | Mensaje de error poco descriptivo |
 
 ### 9.2 Ciclo de vida del defecto
@@ -557,10 +551,12 @@ Detectado → Reportado (GitHub Issue) → Asignado → En corrección
 | Tests de gamificación dependen de completar tareas (TC-TASK-011) | Alta | Medio | La colección Bruno ejecuta los módulos en orden secuencial |
 | Estado de Redis no limpio entre ejecuciones (sesión Focus activa) | Media | Medio | Agregar TC de cleanup al inicio: `POST /focus/stop` si hay sesión activa |
 | Trigger de BD para NN limit puede fallar si los datos no coinciden | Baja | Alto | Crear usuario nuevo por sesión para evitar contaminación de datos |
-| Smart-Nudge y auto-pause (umbrales 600s/720s en prod) no pueden probarse en tiempo real | Alta | Bajo | Parcialmente mitigado en S13: umbrales reducidos a 180s/240s para pruebas; auto-pause @Transactional verificable via TC-FOCUS-012 (persistencia en BD) |
-| Tests de rezagadas requieren tareas con planning_week en el pasado | Alta | Medio | Preparar datos via inserción SQL directa (ver §6.1 Opción A) |
-| Verificación de atomicidad del defer difícil de simular sin mock de BD | Media | Alto | Probar indirectamente: verificar que AMBOS registros (original y clon) tienen el estado correcto tras operación exitosa |
-| Migración V3/V4 fallida bloquea arranque (flyway_schema_history con success=false) | Baja | Alto | Repair manual: `DELETE FROM flyway_schema_history WHERE version IN ('3','4') AND success=false` |
+| Smart-Nudge y auto-pause (umbrales 600s/720s en prod) no pueden probarse en tiempo real | Alta | Bajo | Parcialmente mitigado en S13: umbrales reducidos a 180s/240s para pruebas; auto-pause @Transactional verificable via TC-FOCUS-012 |
+| Tests de rezagadas requieren tareas con planning_week en el pasado | Alta | Medio | Preparar datos via inserción SQL directa (ver §6.1) |
+| Verificación de atomicidad del defer difícil de simular sin mock de BD | Media | Alto | Probar indirectamente: verificar que AMBOS registros tienen el estado correcto tras operación exitosa |
+| Migración V5 fallida bloquea arranque | Baja | Alto | Repair manual: `DELETE FROM flyway_schema_history WHERE version='5' AND success=false` |
+| Scheduler de penalizaciones (23:55) no dispara en horario de pruebas | Alta | Medio | Invocar el servicio de penalizaciones directamente en tests o ajustar el cron en perfil `test` |
+| Penalización de streak requiere estado previo de gamificación específico | Media | Medio | Preparar datos de usuario con streakCount > 1 vía completar tareas en días consecutivos o inserción SQL |
 
 ---
 
@@ -568,11 +564,12 @@ Detectado → Reportado (GitHub Issue) → Asignado → En corrección
 
 | Documento | ID | Estado |
 |-----------|-----|--------|
-| Plan de Pruebas API | QC-001 | ✅ Este documento (v1.4) |
-| Plan de Pruebas Frontend | QC-002 | ✅ Generado (v1.0) |
-| Casos de Prueba detallados | QC-003 | Pendiente |
+| Plan de Pruebas API | QC-001 | ✅ Este documento (v1.5) |
+| Plan de Pruebas Frontend | QC-FE-001 | ✅ Generado (v1.2) |
+| Casos de Prueba detallados | QC-BE-002 | ✅ v1.3 |
+| Matriz de Trazabilidad | QC-BE-003 | ✅ v1.4 |
 | Colección Bruno | `bruno/` | Pendiente |
-| Plantilla de Reporte de Ejecución | QC-004 | Pendiente |
+| Plantilla de Reporte de Ejecución | QC-BE-004 | ✅ v1.0 (plantilla) |
 
 ---
 
@@ -592,10 +589,11 @@ Detectado → Reportado (GitHub Issue) → Asignado → En corrección
 | Versión | Fecha | Autor | Cambios |
 |---------|-------|-------|---------|
 | 1.0 | Abril 2026 | José Luis Negrete | Versión inicial — cubre S3–S8 (API REST completa, 55 casos) |
-| 1.3 | Abril 2026 | José Luis Negrete | Agrega Tareas Rezagadas (S11): TC-PLAN-008 a TC-PLAN-023, TC-TASK-018/019, TC-E2E-003, consultas SQL de verificación, riesgo de V3 migration. Total: 80 casos |
-| 1.4 | Abril 2026 | José Luis Negrete | S13 Focus Timer: TC-FOCUS-010 corregido (204 no 404), TC-FOCUS-011 abandon, TC-FOCUS-012 persistencia elapsed en BD, TC-FOCUS-013 accumulated seconds; TC-TASK-020 PAUSED→COMPLETED; TC-PLAN-024 Smart Pick PAUSED/IN_PROGRESS. Flyway a 4 migraciones. Riesgo Smart-Nudge parcialmente mitigado. Total: 85 casos |
+| 1.3 | Abril 2026 | José Luis Negrete | Agrega Tareas Rezagadas (S11): TC-PLAN-008 a TC-PLAN-023, TC-TASK-018/019, TC-E2E-003, consultas SQL de verificación. Total: 80 casos |
+| 1.4 | Abril 2026 | José Luis Negrete | S13 Focus Timer: TC-FOCUS-010 corregido (204 no 404), TC-FOCUS-011 abandon, TC-FOCUS-012 persistencia elapsed, TC-FOCUS-013 accumulated seconds; TC-TASK-020 PAUSED→COMPLETED; TC-PLAN-024 Smart Pick PAUSED/IN_PROGRESS. Flyway a 4 migraciones. Total: 85 casos |
+| 1.5 | Abril 2026 | José Luis Negrete | S14+S15: Analytics ampliado a 5 endpoints (TC-ANALYTICS-001 a 005); nuevo módulo GAMIFICATION-PENALTIES (TC-GAMIF-007 a 012: streak penalty, floor XP, LEVEL_DOWN, recentEvents); TC-PLAN-025 orden Smart Pick; TC-TASK-021 targetDate=today en COMPLETED. Flyway a 5 migraciones (V5). Referencias v1.5/v1.6/v1.3. Total: ~98 casos |
 
 ---
 
-*QC-001 Plan de Pruebas — MindFlow API v1.4*  
-*Documento relacionado: QC-002 Plan de Pruebas Frontend v1.0*
+*QC-001 Plan de Pruebas — MindFlow API v1.5*  
+*Documento relacionado: QC-BE-002 Especificación de Casos de Prueba v1.3 | QC-BE-003 Matriz de Trazabilidad v1.4*

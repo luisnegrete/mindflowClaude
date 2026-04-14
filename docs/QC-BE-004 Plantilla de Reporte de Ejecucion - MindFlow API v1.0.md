@@ -30,7 +30,7 @@
 
 | Métrica                  | Valor        |
 |--------------------------|--------------|
-| Total TCs planificados   | 61           |
+| Total TCs planificados   | 91           |
 | Total TCs ejecutados     | [COMPLETAR]  |
 | PASS                     | [COMPLETAR]  |
 | FAIL                     | [COMPLETAR]  |
@@ -46,22 +46,22 @@
 | Módulo        | Plan | Ejec. | PASS | FAIL | SKIP | Éxito% |
 |---------------|------|-------|------|------|------|--------|
 | AUTH          | 11   |       |      |      |      |        |
-| TASKS         | 17   |       |      |      |      |        |
-| PLANNING      | 7    |       |      |      |      |        |
-| FOCUS         | 10   |       |      |      |      |        |
-| GAMIFICATION  | 6    |       |      |      |      |        |
-| ANALYTICS     | 4    |       |      |      |      |        |
+| TASKS         | 20   |       |      |      |      |        |
+| PLANNING      | 24   |       |      |      |      |        |
+| FOCUS         | 13   |       |      |      |      |        |
+| GAMIFICATION  | 10   |       |      |      |      |        |
+| ANALYTICS     | 6    |       |      |      |      |        |
 | SECURITY      | 4    |       |      |      |      |        |
-| E2E           | 2    |       |      |      |      |        |
-| **TOTAL**     | **61** |     |      |      |      |        |
+| E2E           | 3    |       |      |      |      |        |
+| **TOTAL**     | **91** |     |      |      |      |        |
 
 ### 2.3 Resultado por prioridad
 
 | Prioridad | Plan | PASS | FAIL | SKIP | Éxito% |
 |-----------|------|------|------|------|--------|
-| P1        | 30   |      |      |      |        |
-| P2        | 25   |      |      |      |        |
-| P3        | 6    |      |      |      |        |
+| P1        | 32   |      |      |      |        |
+| P2        | 49   |      |      |      |        |
+| P3        | 10   |      |      |      |        |
 | P4        | 0    |      |      |      |        |
 
 ### 2.4 Veredicto del ciclo
@@ -153,6 +153,10 @@
 | TC-GAMIF-004   | Streak incrementa al completar tarea         | P2 |           |             |               |
 | TC-GAMIF-005   | Evento TASK_COMPLETED en gamification_events | P2 |           |             |               |
 | TC-GAMIF-006   | Level Up al superar umbral de XP             | P3 |           |             |               |
+| TC-GAMIF-007   | Streak reset dispara XP_PENALTY (−10 XP)     | P2 |           |             |               |
+| TC-GAMIF-008   | Tarea NN incompleta 23:55 → XP_PENALTY (−20 XP) | P2 |        |             |               |
+| TC-GAMIF-009   | Bajada de nivel cuando XP cae bajo umbral    | P2 |           |             |               |
+| TC-GAMIF-010   | XP nunca baja de 0 (floor protection)        | P2 |           |             |               |
 
 ### 3.6 Módulo ANALYTICS
 
@@ -162,6 +166,8 @@
 | TC-ANLT-002    | Summary sin datos (usuario nuevo)            | P3 |           |             |               |
 | TC-ANLT-003    | Weekly Intention con tareas planificadas     | P3 |           |             |               |
 | TC-ANLT-004    | Flow Index con task_logs existentes          | P3 |           |             |               |
+| TC-ANLT-005    | GET /analytics/categories — null categoryId  | P3 |           |             |               |
+| TC-ANLT-006    | GET /analytics/sessions — últimas 30 sesiones| P3 |           |             |               |
 
 ### 3.7 Módulo SECURITY
 
@@ -270,6 +276,17 @@ Commit fix:    [SHA del commit que resuelve el defecto]
 | RF-016 | TC-GAMIF-004, TC-E2E-001                                                  |       |      |      |          |
 | RF-017 | TC-ANLT-001, 002, 004, TC-E2E-002                                         |       |      |      |          |
 | RF-018 | TC-ANLT-003, TC-E2E-001                                                   |       |      |      |          |
+| RF-019-EXT | TC-ANLT-001, TC-ANLT-002 _(campos currentLevel/experiencePoints)_     |       |      |      |          |
+| RF-019-AN | TC-ANLT-004 _(FlowIndexResponse completo)_                             |       |      |      |          |
+| RF-020-AN | TC-ANLT-005                                                            |       |      |      |          |
+| RF-021-AN | TC-ANLT-006                                                            |       |      |      |          |
+| RF-022-AN | TC-ANLT-003 _(WeeklyIntentionResponse extendido)_                      |       |      |      |          |
+| RF-023-GM | TC-GAMIF-007, TC-GAMIF-008, TC-GAMIF-009, TC-GAMIF-010                |       |      |      |          |
+| RF-024-GM | TC-GAMIF-007                                                           |       |      |      |          |
+| RF-025-GM | TC-GAMIF-008                                                           |       |      |      |          |
+| RF-026-GM | TC-GAMIF-009                                                           |       |      |      |          |
+| RF-027-GM | TC-GAMIF-010                                                           |       |      |      |          |
+| RF-028-GM | TC-GAMIF-007, TC-GAMIF-008, TC-GAMIF-009                               |       |      |      |          |
 | RNF-01 | TC-TASK-001 _(responseTime < 150 ms)_                                     |       |      |      |          |
 | RNF-04 | TC-AUTH-004, 005, TC-TASK-003, 013, TC-FOCUS-008, TC-PLAN-004             |       |      |      |          |
 | RNF-05 | TC-TASK-007, TC-SEC-001, 002, 003                                         |       |      |      |          |
@@ -283,7 +300,7 @@ Commit fix:    [SHA del commit que resuelve el defecto]
 
 | Criterio                                                   | Cumple        |
 |------------------------------------------------------------|---------------|
-| 100% de TCs P1 ejecutados (30 TCs)                         | ☐ Sí / ☐ No  |
+| 100% de TCs P1 ejecutados (32 TCs)                         | ☐ Sí / ☐ No  |
 | Tasa de éxito P1 ≥ 95%                                     | ☐ Sí / ☐ No  |
 | Tasa de éxito total ≥ 85%                                  | ☐ Sí / ☐ No  |
 | TC-E2E-001 en PASS                                         | ☐ Sí / ☐ No  |
@@ -319,4 +336,4 @@ Commit fix:    [SHA del commit que resuelve el defecto]
 
 ---
 
-*Plantilla v1.1 — Actualizada para reflejar QC-002 v1.1 (61 TCs; prefijos TC-TASK- y TC-ANLT-). Referencia: QC-001, QC-002, QC-003.*
+*Plantilla v1.2 — Actualizada para reflejar QC-BE-003 v1.4 (91 TCs totales; S14: +TC-ANLT-005/006 analytics categories/sessions; S15: +TC-GAMIF-007/008/009/010 penalizaciones XP y level-down; módulos TASKS→20, PLANNING→24, FOCUS→13, GAMIFICATION→10, ANALYTICS→6, E2E→3; P1→32, P2→49, P3→10). Referencia: QC-BE-001, QC-BE-002, QC-BE-003.*

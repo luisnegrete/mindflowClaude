@@ -1,16 +1,16 @@
 # QC-003 — Especificación de Casos de Prueba
-## MindFlow Frontend v1.2
+## MindFlow Frontend v1.3
 
 | Campo        | Valor                                          |
 |-------------|------------------------------------------------|
 | Documento   | QC-003                                         |
-| Versión     | 1.2                                            |
-| Fecha       | 2026-04-11                                     |
+| Versión     | 1.3                                            |
+| Fecha       | Abril 2026                                     |
 | Autor       | José Luis Negrete                              |
-| Proyecto    | MindFlow Frontend — S9–S13                     |
-| Referencia  | QC-002 Plan de Pruebas Frontend v1.2           |
+| Proyecto    | MindFlow Frontend — S9–S15                     |
+| Referencia  | QC-002 Plan de Pruebas Frontend v1.3           |
 
-> **Cambios respecto a v1.1 (S13 — Modo Enfoque):** §12 Smart Pick (TC-FE-SP-001/006), §13 Focus Timer (TC-FE-FT-001/012), §14 Stop Focus Modal (TC-FE-SFM-001/004); TC-FE-WK-018; TC-FE-E2E-004. Apéndice A actualizado. Total: 115 casos (+24 vs v1.1).
+> **Cambios respecto a v1.2 (S14 Analytics + S15 Gamification UI):** §15 Analytics (TC-FE-ANLT-001/008), §16 Gamification (TC-FE-GAM-001/005). Apéndice A actualizado. Total: 128 casos (+13 vs v1.2).
 
 ---
 
@@ -30,8 +30,10 @@
 12. [Módulo SMART PICK — Selección Inteligente (S13)](#12-módulo-smart-pick--selección-inteligente-s13)
 13. [Módulo FOCUS TIMER — Temporizador de Enfoque (S13)](#13-módulo-focus-timer--temporizador-de-enfoque-s13)
 14. [Módulo STOP FOCUS MODAL — Cierre de Sesión (S13)](#14-módulo-stop-focus-modal--cierre-de-sesión-s13)
-15. [Apéndice A — Mapa de casos por módulo](#apéndice-a--mapa-de-casos-por-módulo)
-16. [Apéndice B — Preparación de datos de prueba](#apéndice-b--preparación-de-datos-de-prueba)
+15. [Módulo ANALYTICS — Dashboard de Analíticas (S14)](#15-módulo-analytics--dashboard-de-analíticas-s14)
+16. [Módulo GAMIFICATION — UI de Gamificación (S15)](#16-módulo-gamification--ui-de-gamificación-s15)
+17. [Apéndice A — Mapa de casos por módulo](#apéndice-a--mapa-de-casos-por-módulo)
+18. [Apéndice B — Preparación de datos de prueba](#apéndice-b--preparación-de-datos-de-prueba)
 
 ---
 
@@ -1786,8 +1788,6 @@ WHERE parent_task_id = <id_original>;
 
 ---
 
----
-
 ## 12. Módulo SMART PICK — Selección Inteligente (S13)
 
 ### TC-FE-SP-001 — Botón "¿Qué hacer ahora?" abre SmartPickPanel
@@ -2239,6 +2239,261 @@ SELECT COUNT(*) FROM task_logs WHERE task_id = :taskId;
 
 ---
 
+## 15. Módulo ANALYTICS — Dashboard de Analíticas (S14)
+
+### TC-FE-ANLT-001 — Navegar a /analytics desde Header
+
+| Campo      | Detalle |
+|------------|---------|
+| **Prioridad** | P1 Crítico |
+| **Req.**      | RF-FE-027 |
+| **Pre-cond.** | Usuario autenticado en dashboard |
+
+**Pasos**
+1. `[CLIC]` en el enlace "Analytics" en el Header
+
+**Resultado esperado**
+- La ruta cambia a `/analytics`
+- Se renderizan las 5 tarjetas de analytics: Resumen, Intención Semanal, Flow Index, Cuadrante de Flow y Categorías
+
+---
+
+### TC-FE-ANLT-002 — Resumen de productividad muestra datos correctos
+
+| Campo      | Detalle |
+|------------|---------|
+| **Prioridad** | P2 Alto |
+| **Req.**      | RF-FE-027 |
+| **Pre-cond.** | Al menos 1 tarea completada con sesión focus |
+
+**Pasos**
+1. Navegar a `/analytics`
+2. Observar la tarjeta "Resumen"
+
+**Resultado esperado**
+- `tasksCompleted > 0`
+- `completionRate` se muestra como porcentaje (%)
+- `totalFocusMinutes > 0`
+- `currentLevel ≥ 1`
+
+**Notas:** Técnica DevTools Network — verificar `GET /analytics/summary` → 200 con campos `totalTasksCompleted`, `completionRate`, `totalFocusMinutes`, `currentLevel`.
+
+---
+
+### TC-FE-ANLT-003 — Intención Semanal muestra planned vs completed
+
+| Campo      | Detalle |
+|------------|---------|
+| **Prioridad** | P2 Alto |
+| **Req.**      | RF-FE-028 |
+| **Pre-cond.** | Semana actual con tareas planificadas (algunas completadas) |
+
+**Pasos**
+1. Navegar a `/analytics`
+2. Observar la tarjeta "Intención Semanal"
+
+**Resultado esperado**
+- Muestra `planned` (número de tareas planificadas)
+- Muestra `completed` (número completadas)
+- Muestra `fulfillmentRate` como porcentaje (%)
+- Muestra `totalPlannedMinutes` y `totalFocusMinutes`
+
+**Notas:** Técnica DevTools Network — verificar `GET /analytics/weekly?date=<lunes>` → 200.
+
+---
+
+### TC-FE-ANLT-004 — Flow Index se muestra redondeado
+
+| Campo      | Detalle |
+|------------|---------|
+| **Prioridad** | P2 Alto |
+| **Req.**      | RF-FE-029 |
+| **Pre-cond.** | Al menos 1 task_log con happiness_score y duration_seconds |
+
+**Pasos**
+1. Navegar a `/analytics`
+2. Observar la tarjeta "Flow Index"
+
+**Resultado esperado**
+- `flowIndex` muestra un valor entre 0 y 5 redondeado (`Math.round`), sin decimales largos
+- `avgHappinessScore` visible en la tarjeta
+- `totalSessionsAnalyzed` (totalSessions) visible
+
+**Notas:** Técnica DevTools Network — verificar `GET /analytics/flow-index` → 200.
+
+---
+
+### TC-FE-ANLT-005 — Cuadrante de Flow muestra puntos en cuadrantes correctos
+
+| Campo      | Detalle |
+|------------|---------|
+| **Prioridad** | P2 Alto |
+| **Req.**      | RF-FE-030 |
+| **Pre-cond.** | Al menos 4 task_logs con diferentes combinaciones de cognitiveLoad y happinessScore |
+
+**Pasos**
+1. Navegar a `/analytics`
+2. Observar la sección "Cuadrante de Flow"
+
+**Resultado esperado**
+- Eje X visible: "Carga Cognitiva" (rango 1–5)
+- Eje Y visible: "Felicidad" (rango 1–5)
+- Líneas de referencia en X=3 e Y=3 dividen el gráfico en 4 cuadrantes
+- Etiquetas visibles: "Gratificante" (alto/alto), "Fácil" (bajo/alto), "Drenante" (alto/bajo), "Vacío" (bajo/bajo)
+- Cada sesión aparece como punto en el cuadrante correspondiente a sus valores
+
+**Notas:** Técnica Visual — el gráfico usa Recharts ScatterChart 2×2.
+
+---
+
+### TC-FE-ANLT-006 — Categorías donut con Sin categoría
+
+| Campo      | Detalle |
+|------------|---------|
+| **Prioridad** | P2 Alto |
+| **Req.**      | RF-FE-031 |
+| **Pre-cond.** | Tareas completadas tanto con categoría como sin categoría |
+
+**Pasos**
+1. Navegar a `/analytics`
+2. Observar la tarjeta "Categorías"
+
+**Resultado esperado**
+- El donut incluye un slice "Sin categoría" de color gris (`#94a3b8`)
+- El label central del donut muestra el total de tareas completadas
+- La lista de categorías debajo del donut está ordenada por porcentaje descendente
+
+---
+
+### TC-FE-ANLT-007 — Estado vacío en analytics (usuario nuevo)
+
+| Campo      | Detalle |
+|------------|---------|
+| **Prioridad** | P3 Medio |
+| **Req.**      | RF-FE-027 |
+| **Pre-cond.** | Usuario sin tareas completadas ni task_logs |
+
+**Pasos**
+1. Navegar a `/analytics` con usuario nuevo sin actividad
+
+**Resultado esperado**
+- Tarjeta Resumen muestra ceros en todos los campos
+- Cuadrante de Flow muestra mensaje "No hay datos de sesiones disponibles"
+- Tarjeta Categorías muestra mensaje "Completa tareas para ver el desglose por categoría"
+
+---
+
+### TC-FE-ANLT-008 — Analytics equalized height (cards iguales)
+
+| Campo      | Detalle |
+|------------|---------|
+| **Prioridad** | P3 Medio |
+| **Req.**      | RF-FE-030 |
+| **Pre-cond.** | Viewport desktop (≥ 1024px); ambas tarjetas con datos |
+
+**Resultado esperado**
+- Las tarjetas "Cuadrante de Flow" y "Categorías" tienen la misma altura visual en desktop
+- No hay desalineación visible entre las dos tarjetas al lado derecho del layout
+
+---
+
+## 16. Módulo GAMIFICATION — UI de Gamificación (S15)
+
+### TC-FE-GAM-001 — LevelDownModal aparece al bajar de nivel
+
+| Campo      | Detalle |
+|------------|---------|
+| **Prioridad** | P1 Crítico |
+| **Req.**      | RF-FE-032 |
+| **Pre-cond.** | Usuario en nivel 2+ con XP cerca del umbral inferior |
+
+**Pasos**
+1. Completar una acción que dispare una penalización de XP suficiente para bajar de nivel
+2. Observar si aparece el modal
+
+**Resultado esperado**
+- `LevelDownModal` aparece con el emoji 📉
+- Muestra el texto "Bajaste de nivel"
+- Muestra el número de nivel correcto (nivel al que bajó)
+- Muestra el `levelLabel` correspondiente al nuevo nivel
+- El modal tiene tema naranja (colores de advertencia)
+
+**Notas:** Técnica Visual — el modal usa animación spring. Verificar que el nivel en el Header también se actualiza.
+
+---
+
+### TC-FE-GAM-002 — LevelDownModal se cierra con "Entendido"
+
+| Campo      | Detalle |
+|------------|---------|
+| **Prioridad** | P2 Alto |
+| **Req.**      | RF-FE-032 |
+| **Pre-cond.** | LevelDownModal visible (TC-FE-GAM-001) |
+
+**Pasos**
+1. `[CLIC]` en el botón "Entendido"
+
+**Resultado esperado**
+- El modal se cierra
+- El dashboard es visible nuevamente sin ningún modal encima
+
+---
+
+### TC-FE-GAM-003 — Banner racha rota aparece al perder racha
+
+| Campo      | Detalle |
+|------------|---------|
+| **Prioridad** | P1 Crítico |
+| **Req.**      | RF-FE-033 |
+| **Pre-cond.** | Usuario con streak > 1 que lo pierde (detectado en polling de gamification) |
+
+**Pasos**
+1. Simular pérdida de racha (p.ej. esperar polling o forzar streak reset en BD)
+2. Observar el dashboard
+
+**Resultado esperado**
+- Aparece banner naranja inline con texto: "💔 Racha rota — perdiste 10 XP. ¡Hoy es un nuevo comienzo!"
+- El banner es visible en el dashboard
+
+---
+
+### TC-FE-GAM-004 — Banner racha rota se cierra con ×
+
+| Campo      | Detalle |
+|------------|---------|
+| **Prioridad** | P2 Alto |
+| **Req.**      | RF-FE-033 |
+| **Pre-cond.** | Banner de racha rota visible (TC-FE-GAM-003) |
+
+**Pasos**
+1. `[CLIC]` en el botón × del banner
+
+**Resultado esperado**
+- El banner desaparece
+- El dashboard permanece visible sin el banner
+
+---
+
+### TC-FE-GAM-005 — Evento XP_PENALTY visible en XpBar
+
+| Campo      | Detalle |
+|------------|---------|
+| **Prioridad** | P2 Alto |
+| **Req.**      | RF-FE-034 |
+| **Pre-cond.** | Al menos un evento XP_PENALTY en `recentEvents` del estado de gamificación |
+
+**Pasos**
+1. Navegar al dashboard
+2. Observar el componente XpBar o el historial de eventos recientes
+
+**Resultado esperado**
+- El evento `XP_PENALTY` aparece en la lista de `recentEvents` de XpBar
+- El evento muestra `pointsEarned` con valor negativo (penalización)
+
+**Notas:** Los `eventType` válidos incluyen: `TASK_COMPLETED`, `LEVEL_UP`, `LEVEL_DOWN`, `XP_PENALTY`, `STREAK_INCREMENT`, `STREAK_RESET`.
+
+---
+
 ## Apéndice A — Mapa de casos por módulo
 
 | Módulo           | Total TC | P1 | P2 | P3 | P4 |
@@ -2256,7 +2511,9 @@ SELECT COUNT(*) FROM task_logs WHERE task_id = :taskId;
 | SMART PICK       | 6        | 2  | 3  | 1  | 0   |
 | FOCUS TIMER      | 12       | 5  | 6  | 1  | 0   |
 | STOP FOCUS MODAL | 4        | 2  | 2  | 0  | 0   |
-| **TOTAL**        | **115**  | **35** | **60** | **20** | **0** |
+| ANALYTICS        | 8        | 1  | 5  | 2  | 0   |
+| GAMIFICATION     | 5        | 2  | 3  | 0  | 0   |
+| **TOTAL**        | **128**  | **40** | **68** | **22** | **0** |
 
 ---
 
@@ -2313,6 +2570,6 @@ WHERE user_id = (SELECT user_id FROM users WHERE email = 'qc@mindflow.dev')
 
 ---
 
-*QC-003 Especificación de Casos de Prueba Frontend — MindFlow v1.2*  
-*115 casos cubriendo S9–S13: Auth, Quick-In, Inbox, Semanal, Rezagadas, Dark Mode, Responsive, E2E, Enriquecimiento, NN-Limit, Smart Pick, Focus Timer, Stop Focus Modal*  
+*QC-003 Especificación de Casos de Prueba Frontend — MindFlow v1.3*
+*128 casos cubriendo S9–S15: Auth, Quick-In, Inbox, Semanal, Rezagadas, Dark Mode, Responsive, E2E, Enriquecimiento, NN-Limit, Smart Pick, Focus Timer, Stop Focus Modal, Analytics, Gamification*
 *Documento relacionado: QC-002 Especificación de Casos de Prueba API v1.2*

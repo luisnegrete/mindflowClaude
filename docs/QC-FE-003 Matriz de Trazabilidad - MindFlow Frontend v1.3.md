@@ -1,16 +1,16 @@
 # QC-FE-003 — Matriz de Trazabilidad
-## MindFlow Frontend v1.2
+## MindFlow Frontend v1.3
 
 | Campo        | Valor                                              |
 |-------------|----------------------------------------------------|
 | Documento   | QC-FE-003                                          |
-| Versión     | 1.2                                                |
-| Fecha       | 2026-04-11                                         |
+| Versión     | 1.3                                                |
+| Fecha       | Abril 2026                                         |
 | Autor       | José Luis Negrete                                  |
-| Proyecto    | MindFlow Frontend — Sprints S9–S13                 |
-| Referencia  | QC-FE-001 Plan de Pruebas Frontend v1.2            |
-|             | QC-FE-002 Especificación de Casos de Prueba Frontend v1.2 |
-|             | Documentación Técnica Frontend MindFlow v1.2       |
+| Proyecto    | MindFlow Frontend — Sprints S9–S15                 |
+| Referencia  | QC-FE-001 Plan de Pruebas Frontend v1.3            |
+|             | QC-FE-002 Especificación de Casos de Prueba Frontend v1.3 |
+|             | Documentación Técnica Frontend MindFlow v1.3       |
 
 ---
 
@@ -29,14 +29,14 @@
 
 ## 1. Propósito y alcance
 
-Este documento establece la trazabilidad bidireccional entre los requisitos de la UI de MindFlow v1.2 y los casos de prueba definidos en QC-FE-002. Permite:
+Este documento establece la trazabilidad bidireccional entre los requisitos de la UI de MindFlow v1.3 y los casos de prueba definidos en QC-FE-002. Permite:
 
 - Verificar que **cada requisito tiene al menos un caso de prueba** que lo valide.
 - Identificar **requisitos sin cobertura** (gaps) antes de iniciar la ejecución.
 - Analizar el **impacto de un defecto**: dado un TC fallido, saber qué requisitos están en riesgo.
 - Demostrar al stakeholder la **completitud del plan de pruebas frontend**.
 
-**Alcance**: Sprints S9 (Quick-In + Inbox), S10 (Inbox mejorado + swipe-to-delete), S11 (Contenedor Semanal + Tareas Rezagadas), S12 (Enriquecimiento de Tarea — edición completa + límite No Negociables), S13 (Modo Enfoque — Smart Pick, Focus Timer con Web Worker y STOMP WebSocket, Stop Focus Modal). Incluye autenticación frontend, dark mode y comportamiento responsive. No incluye pruebas de accesibilidad (WCAG) ni pruebas de performance Lighthouse (fuera de alcance v1.2; ver GAP-FE-004).
+**Alcance**: Sprints S9 (Quick-In + Inbox), S10 (Inbox mejorado + swipe-to-delete), S11 (Contenedor Semanal + Tareas Rezagadas), S12 (Enriquecimiento de Tarea — edición completa + límite No Negociables), S13 (Modo Enfoque — Smart Pick, Focus Timer con Web Worker y STOMP WebSocket, Stop Focus Modal), S14 (Analytics Dashboard — Resumen, Intención Semanal, Flow Index, Cuadrante de Flow, Categorías), S15 (Gamification UI — LevelDownModal, streak broken banner, XP events). Incluye autenticación frontend, dark mode y comportamiento responsive. No incluye pruebas de accesibilidad (WCAG) ni pruebas de performance Lighthouse (fuera de alcance v1.3; ver GAP-FE-004).
 
 ---
 
@@ -72,6 +72,14 @@ Este documento establece la trazabilidad bidireccional entre los requisitos de l
 | RF-FE-024 | Recuperación de sesión: al entrar al timer con sesión existente en Redis, carga `accumulatedSeconds` desde `focusElapsedSeconds` de la BD y estado correcto | S13 | Focus |
 | RF-FE-025 | Stop Focus Modal: sliders cognitiveLoad y happinessScore (1–5); campo opcional interruptionNote; llama POST /focus/stop + PATCH status COMPLETED al guardar | S13 | Focus |
 | RF-FE-026 | DayColumn muestra tiempo estimado total del día junto al contador NN (`NN X/3  · Xh Xm`) usando `formatMinutes()` local | S13 | Semanal |
+| RF-FE-027 | Página Analytics `/analytics` con tarjeta Resumen: `useProductivitySummary()` → `GET /analytics/summary` con campos totalTasksCreated, totalTasksCompleted, completionRate, totalFocusMinutes, currentStreak, currentLevel, experiencePoints | S14 | Analytics |
+| RF-FE-028 | Tarjeta Intención Semanal: `useWeeklyIntention()` → `GET /analytics/weekly?date=<monday>` con planned, completed, fulfillmentRate, totalPlannedMinutes, totalFocusMinutes | S14 | Analytics |
+| RF-FE-029 | Flow Index redondeado: `useFlowIndex()` → `GET /analytics/flow-index` con flowIndex (Math.round, 0–5), avgFocusMinutes, avgHappinessScore, totalSessionsAnalyzed | S14 | Analytics |
+| RF-FE-030 | Cuadrante de Flow (ScatterChart 2×2): `useSessionScatter()` → `GET /analytics/sessions`; ejes X=cognitiveLoad, Y=happinessScore; líneas de referencia en 3/3; etiquetas Gratificante/Fácil/Drenante/Vacío | S14 | Analytics |
+| RF-FE-031 | CategoryChart donut con Sin categoría: `useCategoryAnalytics()` → `GET /analytics/categories`; slice "Sin categoría" gris (#94a3b8); label central total tareas; lista ordenada por % desc | S14 | Analytics |
+| RF-FE-032 | LevelDownModal: tema naranja, emoji 📉, texto "Bajaste de nivel", nivel + levelLabel, botón "Entendido"; spring animation | S15 | Gamification |
+| RF-FE-033 | Streak broken banner en dashboard: banner naranja inline "💔 Racha rota — perdiste 10 XP. ¡Hoy es un nuevo comienzo!" con botón × dismiss | S15 | Gamification |
+| RF-FE-034 | Eventos XP_PENALTY y LEVEL_DOWN en recentEvents de XpBar: GamificationRecentEvent.eventType incluye LEVEL_DOWN, XP_PENALTY, BADGE_UNLOCKED | S15 | Gamification |
 
 ### 2.2 Requisitos No Funcionales — Frontend (RNF-FE)
 
@@ -122,6 +130,14 @@ Este documento establece la trazabilidad bidireccional entre los requisitos de l
 | RF-FE-023 | beforeunload + fetch keepalive                          | TC-FE-FT-012                                                                                  | 0  | 1         |
 | RF-FE-024 | Recuperación de sesión (accumulatedSeconds)             | TC-FE-FT-006, TC-FE-FT-011                                                                    | 0  | 2         |
 | RF-FE-025 | Stop Focus Modal (sliders + registro TaskLog)           | TC-FE-SFM-001, TC-FE-SFM-002, TC-FE-SFM-003, TC-FE-SFM-004, TC-FE-FT-007, TC-FE-E2E-004    | 2  | 6         |
+| RF-FE-027 | Página Analytics `/analytics` con tarjeta Resumen       | TC-FE-ANLT-001, TC-FE-ANLT-002, TC-FE-ANLT-007                                               | 1  | 3         |
+| RF-FE-028 | Tarjeta Intención Semanal (planned vs completed)        | TC-FE-ANLT-003                                                                                | 0  | 1         |
+| RF-FE-029 | Flow Index redondeado                                   | TC-FE-ANLT-004                                                                                | 0  | 1         |
+| RF-FE-030 | Cuadrante de Flow (ScatterChart 2×2)                    | TC-FE-ANLT-005, TC-FE-ANLT-008                                                                | 0  | 2         |
+| RF-FE-031 | CategoryChart donut con Sin categoría                   | TC-FE-ANLT-006, TC-FE-ANLT-007                                                                | 0  | 2         |
+| RF-FE-032 | LevelDownModal (orange, 📉, spring animation)           | TC-FE-GAM-001, TC-FE-GAM-002                                                                  | 1  | 2         |
+| RF-FE-033 | Streak broken banner con XP info                        | TC-FE-GAM-003, TC-FE-GAM-004                                                                  | 1  | 2         |
+| RF-FE-034 | Eventos XP_PENALTY/LEVEL_DOWN en recentEvents           | TC-FE-GAM-005                                                                                 | 0  | 1         |
 
 ---
 
@@ -137,7 +153,7 @@ Este documento establece la trazabilidad bidireccional entre los requisitos de l
 | RNF-FE-06  | Categorías cacheadas `staleTime: Infinity`      | TC-FE-ENRICH-011 _(verificar single GET /categories por sesión)_                    | 0  | 1         |
 | RNF-FE-07  | STOMP heartbeat condicional + polling fallback  | TC-FE-FT-002 _(background tab)_, TC-FE-FT-009 _(STOMP / polling fallback)_         | 0  | 2         |
 | RNF-FE-08  | startLockRef mutex (React StrictMode)           | TC-FE-FT-001 _(verificar no-doble-sesión en dev mode)_                              | 0  | 1         |
-| RNF-FE-09  | FOCUS_SESSION_QUERY_KEY invalidado antes de onClose | TC-FE-FT-011 _(caché coherente tras finalizar o recargar)_                      | 0  | 1         |
+| RNF-FE-09  | `FOCUS_SESSION_QUERY_KEY` invalidado antes de onClose | TC-FE-FT-011 _(caché coherente tras finalizar o recargar)_                      | 0  | 1         |
 
 ---
 
@@ -325,6 +341,29 @@ Este documento establece la trazabilidad bidireccional entre los requisitos de l
 | TC-FE-SFM-003   | interruptionNote opcional: guardar sin rellenar → sin error    | RF-FE-025                          |
 | TC-FE-SFM-004   | Cancelar: regresa al timer sin crear TaskLog                   | RF-FE-025                          |
 
+### Módulo ANALYTICS *(v1.3)*
+
+| TC ID              | Título (resumen)                                               | Requisitos validados               |
+|--------------------|----------------------------------------------------------------|------------------------------------|
+| TC-FE-ANLT-001     | Navegar a /analytics desde Header                              | RF-FE-027                          |
+| TC-FE-ANLT-002     | Resumen de productividad muestra datos correctos               | RF-FE-027                          |
+| TC-FE-ANLT-003     | Intención Semanal muestra planned vs completed                 | RF-FE-028                          |
+| TC-FE-ANLT-004     | Flow Index se muestra redondeado                               | RF-FE-029                          |
+| TC-FE-ANLT-005     | Cuadrante de Flow muestra puntos en cuadrantes correctos       | RF-FE-030                          |
+| TC-FE-ANLT-006     | Categorías donut con Sin categoría                             | RF-FE-031                          |
+| TC-FE-ANLT-007     | Estado vacío en analytics (usuario nuevo)                      | RF-FE-027, RF-FE-031               |
+| TC-FE-ANLT-008     | Analytics equalized height (cards iguales)                     | RF-FE-030                          |
+
+### Módulo GAMIFICATION *(v1.3)*
+
+| TC ID              | Título (resumen)                                               | Requisitos validados               |
+|--------------------|----------------------------------------------------------------|------------------------------------|
+| TC-FE-GAM-001      | LevelDownModal aparece al bajar de nivel                       | RF-FE-032                          |
+| TC-FE-GAM-002      | LevelDownModal se cierra con "Entendido"                       | RF-FE-032                          |
+| TC-FE-GAM-003      | Banner racha rota aparece al perder racha                      | RF-FE-033                          |
+| TC-FE-GAM-004      | Banner racha rota se cierra con ×                              | RF-FE-033                          |
+| TC-FE-GAM-005      | Evento XP_PENALTY visible en XpBar                             | RF-FE-034                          |
+
 ---
 
 ## 6. Análisis de cobertura
@@ -359,8 +398,16 @@ Este documento establece la trazabilidad bidireccional entre los requisitos de l
 | RF-FE-024 | 2           | 0      | ⚠️ Solo P2 — S13, por diseño      |
 | RF-FE-025 | 6           | 2      | ✅ Cubierto                       |
 | RF-FE-026 | 1           | 0      | ⚠️ Solo P3 — visual, no bloquea   |
+| RF-FE-027 | 3           | 1      | ✅ Cubierto                       |
+| RF-FE-028 | 1           | 0      | ⚠️ Solo P2 — S14, por diseño      |
+| RF-FE-029 | 1           | 0      | ⚠️ Solo P2 — S14, por diseño      |
+| RF-FE-030 | 2           | 0      | ⚠️ Solo P2/P3 — S14, por diseño   |
+| RF-FE-031 | 2           | 0      | ⚠️ Solo P2/P3 — S14, por diseño   |
+| RF-FE-032 | 2           | 1      | ✅ Cubierto                       |
+| RF-FE-033 | 2           | 1      | ✅ Cubierto                       |
+| RF-FE-034 | 1           | 0      | ⚠️ Solo P2 — S15, por diseño      |
 
-**Resumen RF**: 19 de 26 requisitos tienen cobertura P1 directa. 7 tienen cobertura solo P2/P3 (2 pre-S13 con observaciones; 5 de S13 por diseño). 0 sin cobertura.
+**Resumen RF**: 22 de 34 requisitos tienen cobertura P1 directa. 12 tienen cobertura solo P2/P3 (2 pre-S13 con observaciones; 5 de S13 por diseño; 5 de S14/S15 por diseño). 0 sin cobertura.
 
 ### 6.2 Cobertura por requisito no funcional
 
@@ -379,19 +426,19 @@ Este documento establece la trazabilidad bidireccional entre los requisitos de l
 ### 6.3 Resumen global de cobertura
 
 ```
-Total requisitos RF-FE:       26
-  Con cobertura P1:           19  (73%)
-  Solo P2/P3:                  7  (27%)
+Total requisitos RF-FE:       34
+  Con cobertura P1:           22  (65%)
+  Solo P2/P3:                 12  (35%)
   Sin cobertura:               0   (0%)
 
 Total requisitos RNF-FE:       9
   Con cobertura explícita:     9 (100%)
   Sin cobertura:               0   (0%)
 
-Total casos de prueba:       115
-  Prioridad P1:               35  (30%)
-  Prioridad P2:               60  (52%)
-  Prioridad P3:               20  (17%)
+Total casos de prueba:       128
+  Prioridad P1:               40  (31%)
+  Prioridad P2:               68  (53%)
+  Prioridad P3:               20  (16%)
 ```
 
 ---
@@ -435,10 +482,10 @@ Total casos de prueba:       115
 
 | Campo          | Detalle |
 |----------------|---------|
-| **Requisito**  | _(No definido en PRD v1.2)_ |
+| **Requisito**  | _(No definido en PRD v1.3)_ |
 | **Gap**        | No hay TCs de accesibilidad (teclado, lector de pantalla, contraste) ni de performance (Core Web Vitals, Lighthouse score) |
-| **Riesgo**     | Bajo para v1.2; puede ser requerido en futuras versiones |
-| **Acción**     | Crear QC-FE-004 (Accessibility & Performance) para sprint S12 o posterior, usando `axe-core` y Lighthouse CI |
+| **Riesgo**     | Bajo para v1.3; puede ser requerido en futuras versiones |
+| **Acción**     | Crear QC-FE-005 (Accessibility & Performance) para sprint posterior, usando `axe-core` y Lighthouse CI |
 
 ---
 
@@ -446,10 +493,10 @@ Total casos de prueba:       115
 
 | Campo          | Detalle |
 |----------------|---------|
-| **Requisito**  | _(No definido en PRD v1.2)_ |
+| **Requisito**  | _(No definido en PRD v1.3)_ |
 | **Gap**        | La aplicación está en español; no hay TCs para verificar fechas/números en locales distintas (en-US, pt-BR) |
-| **Riesgo**     | Bajo para v1.2 |
-| **Acción**     | Documentar como deuda técnica; si en v1.3 se agrega i18n, crear suite QC-FE-005 |
+| **Riesgo**     | Bajo para v1.3 |
+| **Acción**     | Documentar como deuda técnica; si en v1.4 se agrega i18n, crear suite QC-FE-006 |
 
 ---
 
@@ -543,6 +590,32 @@ Total casos de prueba:       115
 
 ---
 
+### Sprint S14 — Analytics Dashboard (Resumen, Intención Semanal, Flow Index, Cuadrante, Categorías)
+
+| Requisito  | TCs nuevos                                                                       |
+|------------|---------------------------------------------------------------------------------|
+| RF-FE-027  | TC-FE-ANLT-001, TC-FE-ANLT-002, TC-FE-ANLT-007                                 |
+| RF-FE-028  | TC-FE-ANLT-003                                                                  |
+| RF-FE-029  | TC-FE-ANLT-004                                                                  |
+| RF-FE-030  | TC-FE-ANLT-005, TC-FE-ANLT-008                                                  |
+| RF-FE-031  | TC-FE-ANLT-006, TC-FE-ANLT-007                                                  |
+
+**TCs nuevos S14**: 8 | + regresión S13 (24) = **32 en ejecución**
+
+---
+
+### Sprint S15 — Gamification UI (LevelDownModal, Streak Banner, XP Events)
+
+| Requisito  | TCs nuevos                                                                       |
+|------------|---------------------------------------------------------------------------------|
+| RF-FE-032  | TC-FE-GAM-001, TC-FE-GAM-002                                                    |
+| RF-FE-033  | TC-FE-GAM-003, TC-FE-GAM-004                                                    |
+| RF-FE-034  | TC-FE-GAM-005                                                                   |
+
+**TCs nuevos S15**: 5 | + regresión S14 (8) = **13 en ejecución**
+
+---
+
 ### Resumen de esfuerzo de pruebas por sprint
 
 | Sprint | TCs nuevos | TCs regresión (sprint anterior) | Total ejecución |
@@ -552,8 +625,10 @@ Total casos de prueba:       115
 | S11    | 31         | 18                              | 49              |
 | S12    | 15         | 31                              | 46              |
 | S13    | 24         | 15                              | 39              |
+| S14    | 8          | 24                              | 32              |
+| S15    | 5          | 8                               | 13              |
 
-> **Nota**: En entrega final (S13) se recomienda ejecutar la suite completa de **115 TCs**.
+> **Nota**: En entrega final (S15) se recomienda ejecutar la suite completa de **128 TCs**.
 
 ---
 
@@ -569,7 +644,12 @@ Total casos de prueba:       115
 | `['categories']`                | `CATEGORIES_QUERY_KEY`   | TC-FE-ENRICH-005, TC-FE-ENRICH-011                               |
 | `['focus', 'session']`          | `FOCUS_SESSION_QUERY_KEY`| TC-FE-FT-006, TC-FE-FT-011, TC-FE-SFM-002 _(invalidado antes de onClose)_ |
 | `['planning', 'smart-pick']`    | `SMART_PICK_QUERY_KEY`   | TC-FE-SP-002, TC-FE-SP-003 _(verifica candidatas devueltas)_     |
+| `['analytics', 'summary']`      | _(useProductivitySummary)_ | TC-FE-ANLT-002 _(GET /analytics/summary)_                      |
+| `['analytics', 'weekly']`       | _(useWeeklyIntention)_   | TC-FE-ANLT-003 _(GET /analytics/weekly)_                         |
+| `['analytics', 'flow-index']`   | _(useFlowIndex)_         | TC-FE-ANLT-004 _(GET /analytics/flow-index)_                     |
+| `['analytics', 'sessions']`     | _(useSessionScatter)_    | TC-FE-ANLT-005 _(GET /analytics/sessions)_                       |
+| `['analytics', 'categories']`   | _(useCategoryAnalytics)_ | TC-FE-ANLT-006, TC-FE-ANLT-007 _(GET /analytics/categories)_    |
 
 ---
 
-*Documento QC-FE-003 v1.2 — Trazabilidad completa frontend MindFlow sprints S9–S13. 26 RF-FE, 9 RNF-FE, 115 TCs. Agrega RF-FE-020 a RF-FE-026 y RNF-FE-07 a RNF-FE-09 para Modo Enfoque (S13). Ver QC-FE-001 v1.2 para el plan de pruebas y QC-FE-002 v1.2 para los pasos detallados de cada caso.*
+*Documento QC-FE-003 v1.3 — Trazabilidad completa frontend MindFlow sprints S9–S15. 34 RF-FE, 9 RNF-FE, 128 TCs. Agrega RF-FE-027 a RF-FE-031 (Analytics Dashboard, S14) y RF-FE-032 a RF-FE-034 (Gamification UI, S15). Ver QC-FE-001 v1.3 para el plan de pruebas y QC-FE-002 v1.3 para los pasos detallados de cada caso.*
