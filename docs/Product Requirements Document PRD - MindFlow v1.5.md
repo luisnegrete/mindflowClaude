@@ -1,12 +1,14 @@
 # Product Requirements Document — PRD
-## MindFlow v1.4
+## MindFlow v1.5
 
 **Proyecto:** MindFlow — Sistema de Soporte Cognitivo  
 **Documento:** Product Requirements Document  
-**Versión:** 1.4  
+**Versión:** 1.5  
 **Autor:** José Luis Negrete  
 **Fecha:** Abril 2026  
 **Estado:** Activo
+
+> **Cambios en esta versión:** S14 Analytics Dashboard (5 endpoints REST, Recharts, cuadrante Flow 2×2, distribución de categorías); S15 Gamificación UI completa (XpBar Framer Motion, LevelDownModal, penalizaciones −10/−20 XP, DailyPenaltyScheduler 23:55, checkLevelDown, Flyway V5); fixes Smart Pick (orden de grupos, asignación automática), DayColumn (Math.round), Inbox refresh tras Focus Timer.
 
 ---
 
@@ -68,7 +70,12 @@ En MindFlow, las épicas están diseñadas para seguir el flujo cognitivo del us
 
 - **Caso de Uso 06: Smart Pick + Activación de Modo Enfoque**
   - **Actor:** Usuario.
-  - **Flujo:** El usuario abre Smart Pick ("¿Qué hacer ahora?"). El sistema muestra tareas candidatas para el día (PENDING con fecha ≤ hoy, más todas las IN_PROGRESS y PAUSED sin restricción de fecha) con barra de capacidad diaria. El usuario selecciona una tarea; el sistema verifica si hay sesión previa en Redis, la abandona si es distinta, e inicia la nueva sesión cargando el `accumulatedSeconds` desde `focus_elapsed_seconds` de la tarea. La interfaz entra en Modo Enfoque mostrando solo título, cronómetro y controles. La tarea pasa a `IN_PROGRESS` automáticamente.
+  - **Flujo:** El usuario abre Smart Pick ("¿Qué hacer ahora?"). El sistema construye la lista de candidatas en cuatro grupos ordenados:
+    - **Grupo 1:** Tareas PENDING con `target_date` = hoy (prioridad Alta y NN al frente).
+    - **Grupo 2:** Tareas IN_PROGRESS o PAUSED (sin restricción de fecha, siempre visibles).
+    - **Grupo 3:** Tareas PENDING sin `target_date` asignada.
+    - **Grupo 4:** Resto de tareas PENDING con fecha pasada u otras condiciones.
+  - Se muestra barra de capacidad diaria (minutos estimados vs. disponibles). Al seleccionar una tarea, el sistema verifica si hay sesión previa en Redis, la abandona si es distinta, e inicia la nueva sesión cargando el `accumulatedSeconds` desde `focus_elapsed_seconds`. Si la tarea seleccionada estaba en estado RAW o era PENDING sin `targetDate`, el sistema asigna automáticamente `targetDate = hoy` y calcula `planningWeek` antes de iniciar la sesión. La interfaz entra en Modo Enfoque mostrando solo título, cronómetro y controles. La tarea pasa a `IN_PROGRESS` automáticamente.
 
 - **Caso de Uso 07: Detección de Abandono (Smart-Nudge)**
   - **Actor:** Sistema.
@@ -80,15 +87,25 @@ En MindFlow, las épicas están diseñadas para seguir el flujo cognitivo del us
 
 - **Caso de Uso 08: Cierre de Sesión con Carga Cognitiva**
   - **Actor:** Usuario.
-  - **Flujo:** Al detener el timer, el usuario selecciona en una escala del 1 al 5 qué tan "pesada" mentalmente fue la tarea. El sistema registra tiempo + esfuerzo.
+  - **Flujo:** Al detener el timer, el usuario selecciona en una escala del 1 al 5 qué tan "pesada" mentalmente fue la tarea (con etiquetas "Fácil" en el extremo 1 y "Difícil" en el extremo 5). El sistema registra tiempo + esfuerzo + humor.
 
-- **Caso de Uso 09: Visualización de Insights de Mejora**
+- **Caso de Uso 09: Dashboard de Analytics con 5 Endpoints**
   - **Actor:** Usuario.
-  - **Flujo:** El usuario accede al dashboard. El sistema muestra gráficos comparando el tiempo estimado vs. real, la distribución de energía por categoría y la **tasa de diferimiento por semana**.
+  - **Flujo:** El usuario accede a la página `/analytics`. El sistema consume los siguientes endpoints y renderiza las secciones correspondientes:
+    - `GET /api/v1/analytics/summary` → `ProductivitySummaryResponse` {totalTasksCreated, totalTasksCompleted, completionRate, totalFocusMinutes, currentStreak, currentLevel, experiencePoints} — alimenta las KPI Cards (SummaryCards).
+    - `GET /api/v1/analytics/weekly?date=YYYY-MM-DD` → `WeeklyIntentionResponse` {weekStart, planned, completed, totalPlannedMinutes, totalFocusMinutes} — alimenta el WeeklyChart (BarChart Recharts, intención vs. realidad en tareas y en minutos, últimas 4 semanas).
+    - `GET /api/v1/analytics/flow-index` → `FlowIndexResponse` {flowIndex, avgFocusMinutes, avgHappinessScore, totalSessionsAnalyzed} — alimenta el cuadrante Flow 2×2.
+    - `GET /api/v1/analytics/categories` → `List<CategoryAnalyticsResponse>` — alimenta el donut de Categorías (incluye tareas sin categoría bajo la etiqueta "Sin categoría", color gris #94a3b8, `categoryId = null`).
+    - `GET /api/v1/analytics/sessions` → `List<SessionDataPoint>` {focusMinutes, cognitiveLoad, happinessScore} — alimenta el cuadrante Flow 2×2.
 
-- **Caso de Uso 10: Análisis de Diferimiento**
-  - **Actor:** Usuario / Sistema.
-  - **Flujo:** El sistema agrega datos de tareas con `status = DEFERRED` y de clones enlazados via `parent_task_id`. Muestra cuántas veces fue diferida cada tarea y el tiempo transcurrido entre la captura original y la completitud final, revelando patrones de procrastinación por categoría.
+- **Caso de Uso 10: Cuadrante Flow 2×2 y Distribución por Categoría**
+  - **Actor:** Usuario.
+  - **Flujo:** La sección "Flow" muestra un cuadrante 2×2 puro HTML/Tailwind (sin librería de scatter externo) con umbral = 3 en carga cognitiva y bienestar:
+    - ⚡ **Flujo** (Alta carga / Alto bienestar)
+    - 😌 **Fácil** (Baja carga / Alto bienestar)
+    - 😓 **Agotado** (Alta carga / Bajo bienestar)
+    - 😶 **Desconectado** (Baja carga / Bajo bienestar)
+  - La sección "Categorías" muestra un donut Recharts con el total de tareas como label central + tiempo acumulado, seguido de una lista de categorías con barras proporcionales. Las tareas sin categoría asignada aparecen agrupadas como "Sin categoría".
 
 ### 1.5 Épica 5: Gamificación y Motivación (Engagement)
 
@@ -96,15 +113,27 @@ En MindFlow, las épicas están diseñadas para seguir el flujo cognitivo del us
 
 - **Caso de Uso 11: Cálculo y Asignación de Recompensas**
   - **Actor:** Sistema.
-  - **Flujo:** Al marcar una tarea como "Completada", el sistema calcula los puntos basados en la base de la categoría y aplica multiplicadores por prioridad. Notifica al frontend para disparar la animación.
+  - **Flujo:** Al marcar una tarea como "Completada", el sistema calcula los puntos con la fórmula: `XP = xpBase × multiplicadorNN × bonoHumor`. El multiplicador NN es ×2 si la tarea es No Negociable (×1 si no lo es). El bono de humor aplica +20% si `happinessScore ≥ 4`. Notifica al frontend para disparar la animación correspondiente.
 
-- **Caso de Uso 12: Gestión de Rachas Semanales (Streaks)**
+- **Caso de Uso 12: Gestión de Rachas Diarias (Streaks)**
   - **Actor:** Sistema.
-  - **Flujo:** Al finalizar el domingo (00:00), el sistema evalúa el porcentaje de completitud. Si es ≥ 70%, incrementa el contador de racha; de lo contrario, lo reinicia a cero.
+  - **Flujo:** El streak se evalúa diariamente. Al completar la primera tarea del día (o al alcanzar el umbral de completitud diaria), el sistema incrementa el contador de racha. Si el usuario no completa ninguna tarea en un día, la racha se reinicia a 0. El Dashboard muestra el ícono de "fuego" con el número de días consecutivos activos.
 
 - **Caso de Uso 13: Desbloqueo de Hitos (Achievements)**
   - **Actor:** Sistema / Usuario.
   - **Flujo:** El sistema monitorea eventos (primera tarea, variedad de categorías). Al cumplirse una condición, registra el logro en el perfil del usuario y muestra un "Badge" conmemorativo.
+
+- **Caso de Uso 16: Penalización por Racha Rota**
+  - **Actor:** Sistema.
+  - **Flujo:** Al invocar `GamificationService.updateStreak()`, si la racha anterior era > 1 y se rompe (se pasa a 0 o 1), el sistema registra un evento `STREAK_RESET` y aplica −10 XP al usuario. La penalización es atómica (`REQUIRES_NEW`) para no contaminar la transacción principal. El nivel mínimo es 1 — nunca puede bajar de 0 XP en el nivel base.
+
+- **Caso de Uso 17: Penalización por Tarea NN Incumplida**
+  - **Actor:** Sistema (scheduler).
+  - **Flujo:** El `DailyPenaltyScheduler` corre cada día a las 23:55 (`@Scheduled` con cron `55 23 * * *`). Obtiene mediante `TaskRepository.findUsersWithIncompleteNonNegotiableTasks` todos los usuarios con tareas No Negociables del día en estado distinto a `COMPLETED`. Por cada tarea NN incumplida aplica −20 XP (`applyPenaltyAndSave`), registrando el evento `XP_PENALTY`. La penalización es atómica y respeta el nivel mínimo 1.
+
+- **Caso de Uso 18: Bajada de Nivel**
+  - **Actor:** Sistema.
+  - **Flujo:** Tras cada operación que descuenta XP, el sistema invoca `checkLevelDown`. Si los puntos actuales caen por debajo del umbral del nivel actual, el nivel desciende en 1 (nunca por debajo del nivel 1). Se registra el evento `LEVEL_DOWN`. El frontend detecta que `level < prevLevel` y muestra el `LevelDownModal` (modal naranja con ícono 📉).
 
 ### 1.6 Épica 6: Gestión de Tareas Rezagadas (Diferimiento con Trazabilidad)
 
@@ -169,7 +198,7 @@ El objetivo es permitir que el usuario organice su semana basándose en su capac
 |----|--------------------|-----------------------|-----------|
 | US-05 | Contenedor Semanal con 7 Columnas | 1. Visualizar las 7 columnas (lun–dom) con las tareas de la semana en curso. 2. Permitir arrastrar tareas del Inbox a una columna de día (Inbox → Semana). 3. Días anteriores al día actual están visualmente atenuados y no aceptan drop. 4. Botón "Hoy" visible al navegar a semanas distintas a la actual. | Alta |
 | US-06 | Los "3 No Negociables" | 1. Limitar `is_non_negotiable = true` a 3 tareas por `user_id` + `target_date`. 2. Mostrar contador visual por columna de día (ej. "2 NN"). 3. Alerta suave si el usuario intenta agregar una cuarta tarea. | Crítica |
-| US-07 | Sugerencia de Tarea (Smart Pick) | 1. Botón "Sugerirme qué hacer ahora". 2. Algoritmo muestra: tareas PENDING con `target_date ≤ hoy` + **todas las IN_PROGRESS y PAUSED sin restricción de fecha** (siempre al frente). 3. Barra de capacidad diaria visual (minutos estimados vs. disponibles). 4. Prioridad Alta y No Negociables aparecen primero. 5. Si ya hay una sesión activa en Redis para otra tarea, se abandona automáticamente al iniciar la nueva. | Media |
+| US-07 | Sugerencia de Tarea (Smart Pick) | 1. Botón "Sugerirme qué hacer ahora". 2. Algoritmo muestra candidatas en orden: **Grupo 1** PENDING con `target_date` = hoy; **Grupo 2** IN_PROGRESS/PAUSED (siempre visibles, sin restricción de fecha); **Grupo 3** PENDING sin `target_date`; **Grupo 4** resto. 3. Barra de capacidad diaria visual (minutos estimados vs. disponibles). 4. Prioridad Alta y No Negociables aparecen primero dentro de cada grupo. 5. Si ya hay una sesión activa en Redis para otra tarea, se abandona automáticamente al iniciar la nueva. 6. Al tomar una tarea sin `targetDate`, el sistema asigna `targetDate = hoy` y calcula `planningWeek` automáticamente antes de iniciar la sesión. | Media |
 | US-08 | Re-planificación en Lote | 1. Seleccionar múltiples tareas para cambiarles la categoría. 2. Botón para "Limpiar día" (usa mecanismo de diferimiento para las no completadas). 3. Historial de cambios para deshacer (Undo). | Baja |
 
 #### 2.2.1 Especificaciones Técnicas (Planning Engine)
@@ -177,6 +206,7 @@ El objetivo es permitir que el usuario organice su semana basándose en su capac
 **A. Backend (Java 17 / Spring Boot)**
 - **Inmutabilidad de `planning_week`:** El `PlanningService` solo asigna `planning_week` la primera vez. Cualquier intento posterior de reasignación lanza `IllegalStateException`. Para reasignar una tarea a otra semana se usa el endpoint de diferimiento.
 - **Lógica de "No Negociables":** El `TaskService` valida en cada `UPDATE` que no existan más de 3 tareas con `is_non_negotiable = true` para el mismo `user_id` + `target_date`.
+- **Asignación automática desde Smart Pick:** `TaskService.updateStatus()` detecta cuando la tarea no tiene `targetDate` al completarse/iniciarse; en ese caso asigna `targetDate = today` y llama a `PlanningService.smartPick()` para calcular `planningWeek`.
 - **Endpoints de planificación:**
   - `PUT /api/v1/planning/tasks/{id}/week` — asigna semana (solo si `planning_week` es null)
   - `POST /api/v1/planning/tasks/{id}/defer` — diferimiento con clon
@@ -207,7 +237,7 @@ El objetivo es reducir el ruido visual y proteger el "Estado de Flow" del usuari
 | US-09 | Activación de Modo Enfoque | 1. Al dar "Play", la UI entra en Modo Enfoque (modal de pantalla completa). 2. Mostrar solo: Título, Timer gigante y controles (pausar / finalizar). 3. El título de la pestaña del navegador muestra `⏱ MM:SS — MindFlow` mientras la sesión está activa, y `⏸ Pausado — MindFlow` cuando está pausada. 4. El cronómetro corre en un **Web Worker** independiente para mantener precisión cuando la pestaña está en background. 5. Al cerrar la pestaña o navegar fuera (`beforeunload`), el sistema pausa automáticamente la sesión vía `fetch` con `keepalive: true`. | Crítica |
 | US-10 | Detección de Inactividad (Smart-Nudge) | 1. Si el timer está activo pero no llega heartbeat en **10 min (600 s)**, el backend envía nudge vía **WebSocket STOMP** con mensaje "¿Sigues ahí?". 2. El frontend también tiene un **polling de respaldo** cada 30 s cuando la pestaña está en background para detectar el auto-pause aunque el mensaje STOMP se haya perdido. 3. Si transcurren **2 min adicionales** sin heartbeat (12 min totales, 720 s), el backend ejecuta auto-pause: persiste `task.status = PAUSED` y `task.focus_elapsed_seconds` en PostgreSQL en la misma transacción `@Transactional`. 4. Si el permiso de notificaciones del OS está concedido, se muestra además una **notificación nativa del sistema operativo**. | Alta |
 | US-11 | Gestión de Interrupciones Rápidas | 1. Botón "Fui interrumpido" que pausa el timer y pide una etiqueta breve (ej. "Llamada", "Urgencia"). 2. Al reanudar, mostrar el tiempo total de interrupción. | Media |
-| US-12 | Cierre de Tarea con Feedback de Carga | 1. Al marcar "Completada", abrir modal de "Carga Cognitiva" (1-5). 2. El registro es opcional — el usuario puede omitirlo. 3. Mostrar mensaje de felicitación breve. | Alta |
+| US-12 | Cierre de Tarea con Feedback de Carga | 1. Al marcar "Completada", abrir modal de "Carga Cognitiva" (1-5) con etiqueta **"Fácil"** en el extremo 1 y **"Difícil"** en el extremo 5. 2. El registro es opcional — el usuario puede omitirlo. 3. Mostrar mensaje de felicitación breve. | Alta |
 
 #### 2.3.1 Especificaciones Técnicas (Focus-Engine)
 
@@ -229,6 +259,7 @@ El objetivo es reducir el ruido visual y proteger el "Estado de Flow" del usuari
 - **Polling de respaldo:** Cuando la pestaña pierde foco (`window.blur`), el hook `useFocusTimer` activa un `setInterval` de 30 s que llama a `GET /focus/session` para detectar auto-pauses iniciados por el backend aunque el mensaje STOMP no haya llegado.
 - **Auto-pause en cierre de pestaña:** Listener `beforeunload` envía `POST /focus/pause` con `fetch(..., { keepalive: true })` para garantizar que la petición se complete aunque la página esté descargando.
 - **Recuperación de sesión:** Al montar `FocusTimerView`, el hook verifica primero si hay sesión activa via `GET /focus/session (200|204)`. Si la sesión es de la misma tarea, la adopta; si es de otra, llama `POST /focus/abandon` antes de crear la nueva. Un `useRef` (`startLockRef`) previene invocaciones concurrentes causadas por React StrictMode.
+- **Invalidación de Inbox:** Al completar o cerrar una sesión de foco, `FocusTimerView` invalida `INBOX_QUERY_KEY` para reflejar el nuevo estado de la tarea en el Inbox sin recargar la página.
 
 #### 2.3.2 Caso de Uso: La Trampa de la Distracción
 
@@ -248,34 +279,39 @@ El objetivo de esta épica es proporcionar un espejo de datos al usuario, permit
 | ID | Historia de Usuario | Criterios de Aceptación | Prioridad |
 |----|--------------------|-----------------------|-----------|
 | US-13 | Registro de Esfuerzo y Felicidad | 1. Tras completar una tarea, mostrar selector de carga (1-5) y selector de humor (emojis). 2. Ambos selectores son opcionales para ahorrar tiempo. 3. Guardado atómico en la tabla `task_logs`. | Crítica |
-| US-14 | Dashboard de Intención vs. Realidad | 1. Gráfico comparativo de Tiempo Estimado vs. Tiempo Real. 2. Desglose visual de los "3 No Negociables" cumplidos en la semana. 3. Indicador de tareas diferidas esa semana. 4. Alerta de desviaciones mayores al 25%. | Alta |
-| US-15 | Matriz de Correlación (Flow Zone) | 1. Gráfico de dispersión: Eje X (Carga Cognitiva) vs Eje Y (Nivel de Felicidad). 2. Identificar visualmente tareas "Gratificantes" (Alta carga/Alta felicidad) y "Drenantes". | Alta |
+| US-14 | Dashboard de Intención vs. Realidad | 1. WeeklyChart con **dos gráficos Recharts BarChart** separados: comparativa de tareas (planned vs. completed) y comparativa de minutos (totalPlannedMinutes vs. totalFocusMinutes), ambos sobre las últimas 4 semanas. 2. Desglose visual de los "3 No Negociables" cumplidos en la semana. 3. Indicador de tareas diferidas esa semana. | Alta |
+| US-15 | Matriz de Correlación (Flow Zone) | 1. Cuadrante Flow **2×2 puro HTML/Tailwind** con umbral = 3: ⚡ Flujo (Alta/Alto), 😌 Fácil (Baja/Alto), 😓 Agotado (Alta/Bajo), 😶 Desconectado (Baja/Bajo). 2. Cada sesión registrada se clasifica en su cuadrante con conteo visual. 3. Los datos provienen del endpoint `GET /api/v1/analytics/sessions`. | Alta |
 | US-16 | Mapa de Calor de Energía Semanal | 1. Visualización de bloques horarios con mayor reporte de "Felicidad". 2. Cruce de datos con la métrica de interrupciones (Smart-Nudge). | Media |
 | US-17 | Reporte de "Victorias Emocionales" | 1. Resumen semanal: "Tu felicidad promedio fue de 4.2/5". 2. Destacar la categoría que más satisfacción generó al usuario. | Baja |
 | US-18 | Análisis de Diferimiento | 1. Tasa de diferimiento por semana (% de tareas diferidas vs completadas). 2. Top 3 categorías con mayor tasa de diferimiento. 3. Tiempo promedio desde captura hasta completar (incluyendo diferimientos). | Media |
+| US-19 | Analytics con 5 Endpoints Operativos | 1. Los 5 endpoints (`/summary`, `/weekly`, `/flow-index`, `/categories`, `/sessions`) responden con datos reales del usuario autenticado. 2. `/categories` incluye siempre una entrada "Sin categoría" (color #94a3b8, `categoryId = null`) si existen tareas sin categoría asignada. 3. Los minutos de focus usan `ROUND()` en la agregación SQL para consistencia con el frontend (`Math.round`). 4. Las 5 secciones del dashboard se cargan en paralelo mediante hooks independientes (`useAnalyticsSummary`, `useLast4Weeks`, `useFlowIndex`, `useCategoryAnalytics`, `useFocusSessions`). | Alta |
 
 #### 2.4.1 Especificaciones Técnicas (Wellness & Analytics Service)
 
 **A. Backend (Java 17 / Spring Boot)**
-- **Cálculo del Índice de Flow:** Servicio que cruza `focus_time` con `happiness_score`. Tareas con alto tiempo de enfoque y alta felicidad se marcan como "Estado de Flow".
-- **Agregación de Diferimiento:** Consultas que agrupan tareas `DEFERRED` por semana y categoría, y traversan la cadena `parent_task_id` para calcular el tiempo total hasta completar.
-- **Endpoints:**
-  - `GET /api/v1/analytics/productivity-summary` — resumen semanal de intención vs realidad
-  - `GET /api/v1/analytics/flow-index` — índice de flow basado en task_logs
-  - `GET /api/v1/analytics/weekly-intention` — comparativa de lo planificado vs completado
+- **Endpoints implementados:**
+  - `GET /api/v1/analytics/summary` → `ProductivitySummaryResponse`
+  - `GET /api/v1/analytics/weekly?date=YYYY-MM-DD` → `WeeklyIntentionResponse`
+  - `GET /api/v1/analytics/flow-index` → `FlowIndexResponse`
+  - `GET /api/v1/analytics/categories` → `List<CategoryAnalyticsResponse>` (maneja `categoryId = null`)
+  - `GET /api/v1/analytics/sessions` → `List<SessionDataPoint>`
+- **Categorías sin asignar:** `AnalyticsService.getCategoryAnalytics()` detecta tareas con `category_id = null` y las agrupa bajo la etiqueta "Sin categoría" con color #94a3b8.
+- **Precisión numérica:** La query de minutos usa `ROUND()` en lugar de división entera para que los valores sean coherentes con `Math.round` del frontend (`DayColumn`).
 
-**B. Frontend (Next.js + Recharts + Framer Motion)**
-- **Selector Emocional:** Micro-interacciones con Framer Motion para que los emojis reaccionen al hover.
-- **Gráficos de Dispersión (Scatter Charts):** Recharts para ubicar cada tarea en un cuadrante de bienestar.
+**B. Frontend (Next.js + Recharts + TanStack Query)**
+- **Hooks:** `useAnalyticsSummary`, `useLast4Weeks`, `useFlowIndex`, `useCategoryAnalytics`, `useFocusSessions` — cada uno con su propia clave de query para carga paralela y cacheo independiente.
+- **WeeklyChart:** Dos `BarChart` Recharts lado a lado — uno para tareas (planned/completed) y otro para minutos (planned/focus). `cursor={false}` en tooltips para evitar resaltado extraño al hover.
+- **CategoryChart:** Donut Recharts con label central mostrando total de tareas y tiempo acumulado, seguido de lista de categorías con barras proporcionales. Incluye "Sin categoría".
+- **globals.css:** `outline: none` en elementos SVG de Recharts para eliminar el rectángulo de foco azul al hacer clic en los gráficos.
 
 #### 2.4.2 Caso de Uso: Identificando el "Burnout" Temprano
 
 **Escenario:** El usuario nota que su barra de progreso semanal está al 90%, pero se siente agotado.
 
-1. **Acción:** Revisa el Dashboard de Correlación.
-2. **Resultado Esperado:** El sistema muestra un cúmulo de tareas en el cuadrante de "Baja Felicidad / Alta Carga" durante los últimos 3 días.
-3. **Insight Generado:** *"Has acumulado muchas tareas drenantes. Tus niveles de felicidad han bajado un 20%. Considera programar una tarea de 'Baja Carga' o 'Alta Felicidad' para mañana"*.
-4. **Validación:** El usuario ajusta su planificación y recupera el equilibrio.
+1. **Acción:** Revisa el Dashboard de Analytics.
+2. **Resultado Esperado:** El cuadrante Flow muestra la mayoría de sesiones en el cuadrante "Agotado" (Alta carga / Bajo bienestar) durante los últimos días.
+3. **Insight Generado:** El usuario identifica visualmente el patrón y puede ajustar su planificación hacia tareas de menor carga.
+4. **Validación:** La sección de Categorías muestra qué tipo de tareas concentran más tiempo de enfoque, ayudando a redistribuir la carga.
 
 ---
 
@@ -285,21 +321,29 @@ El objetivo es transformar la gestión de tareas en una experiencia de "progresi
 
 | ID | Historia de Usuario | Criterios de Aceptación | Prioridad |
 |----|--------------------|-----------------------|-----------|
-| US-20 | Cálculo de Puntos por Tarea | 1. Sumar puntos base por categoría. 2. Aplicar multiplicador ×2 si la tarea es "No Negociable". 3. Bono extra de +20% si el humor reportado es "Feliz" o superior. | Alta |
-| US-21 | Racha de Enfoque (Flow Streak) | 1. El contador aumenta al completar ≥ 70% de la carga diaria planeada. 2. Mostrar icono de "Fuego" en el Header con el número de días. 3. Notificación de "Racha en riesgo" si no se ha completado nada a las 18:00. | Alta |
+| US-20 | Cálculo de Puntos por Tarea | 1. Fórmula: `XP = xpBase × multiplicadorNN × bonoHumor`. 2. `multiplicadorNN` = ×2 si la tarea es No Negociable, ×1 si no. 3. `bonoHumor` = +20% (×1.2) si `happinessScore ≥ 4`, ×1.0 si no. 4. Los 10 niveles siguen la fórmula `ROUND(100 × nivel^1.5)`: Nivel 1=Principiante (0 XP), 2=Aprendiz (200), 3=Constante (520), 4=Enfocado (980), 5=Concentrado (1581), 6=Disciplinado (2255), 7=Persistente (3055), 8=Avanzado (3988), 9=Experto (5055), 10=Maestro (6708). | Alta |
+| US-21 | Racha de Enfoque Diaria (Streak) | 1. El contador aumenta diariamente al completar la primera tarea del día o alcanzar el umbral de completitud diaria. 2. Si el usuario no completa ninguna tarea en un día, la racha se reinicia. 3. Mostrar ícono de "Fuego" en el Header con el número de días consecutivos. 4. La XpBar muestra el nivel actual, barra de progreso animada (Framer Motion) y la racha. Al nivel 10, la barra se muestra al 100% fijo. | Alta |
 | US-22 | Desbloqueo de Logros (Badges) | 1. Registrar hitos (ej: "Primer No Negociable", "Semana Perfecta", "Maestro del Lunes"). 2. Galería de trofeos visual en el perfil del usuario. 3. Pop-up de celebración al momento de ganar el logro. | Media |
-| US-23 | Celebraciones de Fin de Ciclo | 1. Animación de confetti a pantalla completa al cerrar el 100% de la semana. 2. Sonido de éxito (opcional/configurable). 3. Resumen de "Nivel Alcanzado" al final del mes. | Baja |
+| US-23 | Celebraciones de Fin de Ciclo | 1. Animación de confetti a pantalla completa al cerrar el 100% de la semana (LevelUpModal con confetti). 2. Sonido de éxito (opcional/configurable). 3. `LevelDownModal` naranja con ícono 📉 al detectar bajada de nivel (`level < prevLevel`). 4. Banner naranja en dashboard si `streak === 1` y `prevStreak > 1` (racha rota). | Baja |
+| US-27 | Penalización por Tarea NN Incumplida | 1. El `DailyPenaltyScheduler` corre a las 23:55 cada día. 2. Por cada tarea No Negociable del día que no esté `COMPLETED`, se descuentan −20 XP. 3. El evento `XP_PENALTY` queda registrado en `gamification_events`. 4. El nivel mínimo es 1 — nunca se baja de 0 XP en nivel base. 5. La penalización es atómica (`@Transactional(REQUIRES_NEW)`). | Alta |
+| US-28 | Penalización por Racha Rota | 1. Al romper una racha activa (racha anterior > 1), se descuentan −10 XP. 2. El evento `STREAK_RESET` queda registrado en `gamification_events`. 3. La penalización es atómica y no contamina la transacción de completar tarea. | Alta |
+| US-29 | Bajada de Nivel | 1. Tras cada penalización XP, el sistema evalúa si los puntos caen por debajo del umbral del nivel actual. 2. Si es así, el nivel baja en 1 (mínimo nivel 1). 3. El evento `LEVEL_DOWN` queda registrado en `gamification_events`. 4. Flyway V5 amplía el CHECK constraint de `gamification_events` para incluir `LEVEL_DOWN` y `XP_PENALTY`. 5. El frontend detecta `level < prevLevel` y muestra el `LevelDownModal`. | Alta |
 
 #### 2.5.1 Especificaciones Técnicas (Gamification Engine)
 
 **A. Backend (Java 17 / Spring Boot)**
 - **GamificationService:** Servicio desacoplado que escucha `TaskCompletedEvent`. Si el sistema de puntos falla, la tarea se marca como completada de todos modos (tolerancia a fallos).
-- **Lógica de Niveles:** Progresión logarítmica: `Experiencia(Nivel) = 100 × (Nivel)^1.5`
-- **Scheduled Jobs:** Proceso que corre cada medianoche para evaluar rachas y actualizar estados de "Streaks".
+- **Nuevos métodos:** `applyPenalty(userId, amount)`, `applyPenaltyAndSave(userId, amount, eventType)`, `checkLevelDown(userProfile)` — todos con protección de nivel mínimo 1.
+- **Nuevos tipos de evento:** `GamificationEventType.LEVEL_DOWN` y `GamificationEventType.XP_PENALTY` añadidos al enum y al CHECK constraint de BD (Flyway V5).
+- **DailyPenaltyScheduler:** `@Scheduled(cron = "0 55 23 * * *")`, consulta `TaskRepository.findUsersWithIncompleteNonNegotiableTasks(today)` y aplica −20 XP por tarea NN incumplida.
+- **Lógica de Niveles (10 niveles):** `ROUND(100 × nivel^1.5)` — umbrales: 0, 200, 520, 980, 1581, 2255, 3055, 3988, 5055, 6708 XP.
 
 **B. Frontend (Next.js + Framer Motion + Canvas Confetti)**
-- **Feedback Inmediato:** `canvas-confetti` para celebraciones de alta fidelidad sin degradar CPU.
-- **Barra de Progreso Animada:** Transición suave de Framer Motion al ganar puntos.
+- **XpBar:** Barra de progreso animada con Framer Motion, muestra nivel + nombre de nivel + racha. Al nivel 10 muestra 100% fijo.
+- **LevelUpModal:** `canvas-confetti` para celebraciones de alta fidelidad.
+- **LevelDownModal:** Nuevo componente, fondo naranja, ícono 📉, se activa cuando el dashboard detecta `level < prevLevel`.
+- **Dashboard:** Compara nivel y racha actuales con valores previos en cada poll; si detecta bajada de nivel muestra `LevelDownModal`; si detecta `streak === 1 && prevStreak > 1` muestra banner naranja de "racha rota".
+- **StopFocusModal:** Etiquetas "Fácil" y "Difícil" en los extremos de la escala de carga cognitiva.
 
 #### 2.5.2 Caso de Uso: El Impulso de la Tarde
 
@@ -385,6 +429,9 @@ Esta sección define los atributos de calidad del sistema. En un entorno de "Cer
 | RNF-13 | Atomicidad del Diferimiento | La operación de diferir debe ejecutarse en una sola transacción — si falla la creación del clon, el original no se marca como `DEFERRED`. No puede haber un `DEFERRED` sin su clon correspondiente. |
 | RNF-15 | Consistencia del Auto-Pause | Cuando el scheduler dispara un auto-pause por inactividad, debe persistir `task.status = PAUSED` y `task.focus_elapsed_seconds` en PostgreSQL **en la misma transacción `@Transactional`** que actualiza Redis. No se acepta un estado PAUSED en Redis con la tarea aún en `IN_PROGRESS` en la base de datos. |
 | RNF-16 | Respuesta de Sesión Vacía | `GET /api/v1/focus/session` retorna `204 No Content` cuando no existe sesión activa — nunca `404`. Esto evita ruido de errores en la consola del browser y simplifica el manejo en el cliente. |
+| RNF-17 | Penalización XP Atómica | Las operaciones de descuento de XP (`applyPenaltyAndSave`) deben ejecutarse con `@Transactional(propagation = REQUIRES_NEW)` para garantizar que la penalización se persiste de forma independiente, sin contaminar ni revertirse con la transacción padre. |
+| RNF-18 | Scheduler de Penalizaciones Diario | El `DailyPenaltyScheduler` debe ejecutarse cada día a las **23:55** (`cron = "0 55 23 * * *"`). Si el proceso tarda más de 5 minutos o lanza excepción, se registra en logs de nivel ERROR sin detener el ciclo nocturno completo. |
+| RNF-19 | Tasa de Éxito del Dashboard de Analytics | Los 5 endpoints de analytics (`/summary`, `/weekly`, `/flow-index`, `/categories`, `/sessions`) deben responder con datos reales del usuario autenticado con una tasa de éxito ≥ **95%** bajo carga normal. Las agregaciones SQL deben usar `ROUND()` para garantizar coherencia numérica con el frontend. |
 
 ### 3.4 Escalabilidad y Mantenibilidad
 
@@ -404,11 +451,13 @@ Para concluir el documento, resumimos por qué MindFlow es la inversión correct
 
 2. **Productividad Humana:** A diferencia de Jira o Trello, MindFlow entiende la psicología del usuario disperso, priorizando la **Carga Cognitiva** y la **Felicidad** sobre la métrica fría de horas trabajadas.
 
-3. **Ejecución Inteligente (Smart Pick):** El motor de sugerencia activa no solo muestra qué tareas están pendientes — detecta las IN_PROGRESS y PAUSED y las prioriza automáticamente. Cambiar de tarea nunca deja sesiones huérfanas: el sistema abandona la anterior antes de arrancar la nueva, con recuperación completa del tiempo acumulado.
+3. **Ejecución Inteligente (Smart Pick):** El motor de sugerencia activa no solo muestra qué tareas están pendientes — detecta las IN_PROGRESS y PAUSED y las prioriza automáticamente en Grupo 2. Cambiar de tarea nunca deja sesiones huérfanas: el sistema abandona la anterior antes de arrancar la nueva, con recuperación completa del tiempo acumulado. Las tareas sin fecha de destino reciben `targetDate = hoy` automáticamente al ser tomadas.
 
-4. **Sistema Motivacional:** La gamificación integrada convierte la disciplina en un juego, eliminando la ansiedad que suele producir una lista de tareas interminable.
+4. **Dashboard de Analytics Real:** Los 5 endpoints de analytics (summary, weekly, flow-index, categories, sessions) entregan datos reales del usuario en cada sesión. El cuadrante Flow 2×2 y el donut de categorías — incluyendo "Sin categoría" — ofrecen un espejo preciso de cómo se distribuye el esfuerzo cognitivo, permitiendo ajustes de planificación basados en evidencia.
 
-5. **Continuidad sin Culpa:** El mecanismo de diferimiento con trazabilidad cierra el ciclo de vida completo de una tarea. Las semanas imperfectas no generan deuda oculta — generan datos. El usuario aprende de sus patrones, no los ignora ni los borra.
+5. **Sistema Motivacional con Consecuencias:** La gamificación integrada convierte la disciplina en un juego, pero con mecánicas de riesgo real: las rachas rotas y las tareas NN incumplidas descuentan XP, y el nivel puede bajar. Esto transforma el sistema de recompensas en un motor de hábitos de alta fidelidad — no solo celebra el éxito, también hace visible el coste de la inconsistencia.
+
+6. **Continuidad sin Culpa:** El mecanismo de diferimiento con trazabilidad cierra el ciclo de vida completo de una tarea. Las semanas imperfectas no generan deuda oculta — generan datos. El usuario aprende de sus patrones, no los ignora ni los borra.
 
 ---
 
@@ -419,8 +468,9 @@ Para concluir el documento, resumimos por qué MindFlow es la inversión correct
 | 1.2 | Marzo 2026 | José Luis Negrete | Versión inicial — Épicas 1–5, US-01 a US-23, RNF-01 a RNF-11 |
 | 1.3 | Abril 2026 | José Luis Negrete | Épica 6 nueva (Gestión de Tareas Rezagadas) con CU-14, CU-15, US-24, US-25, US-26; estado `DEFERRED` en máquina de estados (§1.1); US-05 actualizada con días bloqueados y botón "Hoy"; US-14 actualizada con métrica de diferimiento; US-18 nueva (Análisis de Diferimiento); especificaciones técnicas del Planning Engine actualizadas (inmutabilidad `planning_week`, endpoints `/defer` y `/overdue`); RNF-12 (tiempo respuesta defer), RNF-13 (atomicidad), RNF-14 (integridad trazabilidad); §4 punto 4 agregado |
 | 1.4 | Abril 2026 | José Luis Negrete | S13 Focus Timer — máquina de estados actualizada (PAUSED → COMPLETED); CU-06 reescrito con flujo completo de Smart Pick + recuperación de sesión Redis; CU-07 reescrito con umbrales exactos 600 s (nudge) / 720 s (auto-pause), STOMP + polling de respaldo + notificaciones nativas del OS; US-07 expandido (Smart Pick: IN_PROGRESS/PAUSED siempre visibles, barra de capacidad, abandono automático de sesión previa); US-09 expandido (título de pestaña ⏱/⏸, Web Worker, beforeunload keepalive); US-10 expandido (STOMP + polling fallback, umbrales exactos, notificación OS, `@Transactional` en auto-pause); §2.3.1 reescrita con todos los endpoints REST del Focus-Engine, estructura Redis, condición de heartbeat, Web Worker, polling de respaldo, recuperación de sesión y startLockRef; RNF-08 actualizado (condición heartbeat); RNF-15 nuevo (consistencia auto-pause Redis↔PostgreSQL); RNF-16 nuevo (GET /session → 204 en lugar de 404); §4 punto 3 nuevo (Smart Pick como pilar de valor) |
+| 1.5 | Abril 2026 | José Luis Negrete | S14 Analytics Dashboard — CU-09 reescrito con 5 endpoints reales (summary, weekly, flow-index, categories, sessions) y sus DTOs; CU-10 reescrito con cuadrante Flow 2×2 y distribución por categorías incluyendo "Sin categoría"; US-14 actualizado (WeeklyChart 2 gráficos: tareas + minutos); US-15 actualizado (cuadrante 2×2 HTML/Tailwind); US-19 nueva (Analytics 5 endpoints operativos); §2.4.1 reescrita con 5 endpoints, manejo `categoryId=null`, `ROUND()` en SQL, hooks independientes, `cursor={false}`, `outline:none` en SVG Recharts. S15 Gamificación UI + Penalizaciones — CU-11 actualizado con fórmula real XP (base × multiplicadorNN × bonoHumor); CU-12 actualizado con comportamiento diario de streak; CU-16 nuevo (penalización −10 XP racha rota); CU-17 nuevo (DailyPenaltyScheduler 23:55, −20 XP por tarea NN); CU-18 nuevo (checkLevelDown, LevelDownModal); US-07 actualizado (4 grupos Smart Pick, asignación automática `targetDate`); US-12 actualizado (etiquetas "Fácil"/"Difícil"); US-20 actualizado (fórmula real + 10 niveles con umbrales XP); US-21 actualizado (streak diario, XpBar Framer Motion, nivel 10 = 100% fijo); US-23 actualizado (LevelDownModal naranja, banner racha rota); US-27 nueva (penalización NN incumplida); US-28 nueva (penalización racha rota); US-29 nueva (bajada de nivel + Flyway V5); §2.3.1 actualizada (invalidación INBOX_QUERY_KEY en FocusTimerView); §2.5.1 actualizada (applyPenalty/applyPenaltyAndSave/checkLevelDown, DailyPenaltyScheduler, XpBar, LevelDownModal, StopFocusModal); RNF-17 nuevo (penalización XP REQUIRES_NEW); RNF-18 nuevo (scheduler 23:55); RNF-19 nuevo (tasa éxito analytics ≥ 95%); §4 puntos 3, 4 y 5 actualizados |
 
 ---
 
-*Product Requirements Document — MindFlow v1.4*  
+*Product Requirements Document — MindFlow v1.5*  
 *Autor: José Luis Negrete · Abril 2026*

@@ -1,0 +1,56 @@
+meta {
+  name: TC-PLAN-025 Smart Pick devuelve tareas en orden de prioridad correcto
+  type: http
+  seq: 25
+}
+
+get {
+  url: {{baseUrl}}/api/v1/planning/smart-pick
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{accessToken}}
+}
+
+assert {
+  res.status: eq 200
+  res.body.suggestions: isDefined
+}
+
+tests {
+  test("tareas con targetDate=hoy aparecen antes que tareas sin fecha", function() {
+    const suggestions = res.body.suggestions;
+    if (suggestions.length < 2) return;
+
+    const today = new Date().toISOString().slice(0, 10);
+    const indexHoy = suggestions.findIndex(t => t.targetDate === today);
+    const indexSinFecha = suggestions.findIndex(t => t.targetDate === null);
+
+    if (indexHoy !== -1 && indexSinFecha !== -1) {
+      expect(indexHoy).to.be.lessThan(indexSinFecha);
+    }
+  });
+
+  test("tareas IN_PROGRESS/PAUSED aparecen antes que PENDING sin fecha", function() {
+    const suggestions = res.body.suggestions;
+    if (suggestions.length < 2) return;
+
+    const indexActive = suggestions.findIndex(t =>
+      t.status === "IN_PROGRESS" || t.status === "PAUSED"
+    );
+    const indexPendingNoDate = suggestions.findIndex(t =>
+      t.status === "PENDING" && !t.targetDate
+    );
+
+    if (indexActive !== -1 && indexPendingNoDate !== -1) {
+      expect(indexActive).to.be.lessThan(indexPendingNoDate);
+    }
+  });
+}
+
+// Pre-cond: existen tareas:
+//   (a) PENDING con targetDate = today
+//   (b) tarea IN_PROGRESS o PAUSED
+//   (c) tarea PENDING sin targetDate

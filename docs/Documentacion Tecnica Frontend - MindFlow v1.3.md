@@ -1,11 +1,22 @@
-# Documentación Técnica Frontend — MindFlow v1.2
+# Documentación Técnica Frontend — MindFlow v1.3
 
 **Proyecto:** MindFlow — Sistema de Soporte Cognitivo  
-**Versión:** 1.2  
+**Versión:** 1.3  
 **Autor:** José Luis Negrete  
 **Fecha:** Abril 2026  
-**Stack:** Next.js 14 (App Router) · TypeScript · Tailwind CSS · TanStack Query · Zustand · dnd-kit · axios · js-cookie · @stomp/stompjs · sockjs-client  
-**Sprints cubiertos:** S9 (setup), S10 (Quick-In + Inbox), S11 (Contenedor Semanal + Tareas Rezagadas), S12 (Enriquecimiento de Tarea), S13 (Modo Enfoque + Smart Pick)
+**Stack:** Next.js 14 (App Router) · TypeScript · Tailwind CSS · TanStack Query · Zustand · dnd-kit · axios · js-cookie · @stomp/stompjs · sockjs-client · Recharts · Framer Motion  
+**Sprints cubiertos:** S9 (setup), S10 (Quick-In + Inbox), S11 (Contenedor Semanal + Tareas Rezagadas), S12 (Enriquecimiento de Tarea), S13 (Modo Enfoque + Smart Pick), S14 (Analytics Dashboard), S15 (Gamification UI + Penalizaciones XP)
+
+---
+
+## Historial de Revisiones
+
+| Versión | Fecha | Autor | Cambios |
+|---------|-------|-------|---------|
+| 1.0 | Abril 2026 | José Luis Negrete | Versión inicial: S9–S11 (setup, Quick-In, Inbox, Contenedor Semanal, Tareas Rezagadas) |
+| 1.1 | Abril 2026 | José Luis Negrete | S12: Enriquecimiento de Tarea — TaskEditPanel, validación NN, dropdown categorías, tipos TaskUpdateRequest/CategoryResponse |
+| 1.2 | Abril 2026 | José Luis Negrete | S13: Modo Enfoque — SmartPickPanel, FocusTimerView, StopFocusModal, useFocusTimer (Web Worker, STOMP, heartbeat, polling), useSmartPick; tipos FocusSessionResponse, StopFocusRequest, NudgeMessage |
+| 1.3 | Abril 2026 | José Luis Negrete | S14: página Analytics (/analytics), 5 hooks (useProductivitySummary, useWeeklyIntention, useFlowIndex, useCategoryAnalytics, useSessionScatter), componentes FlowScatter (cuadrante 2×2 Recharts) y CategoryChart (donut + lista categorías); link Analytics en Header. S15: LevelDownModal, streakBroken banner en dashboard, tipos GamificationRecentEvent actualizados (LEVEL_DOWN/XP_PENALTY); correcciones UX (outline SVG, labels cognitivos, Math.round). |
 
 ---
 
@@ -32,6 +43,8 @@
 19. [Reglas de Negocio en Frontend](#19-reglas-de-negocio-en-frontend)
 20. [Patrones de TanStack Query](#20-patrones-de-tanstack-query)
 21. [Decisiones de Diseño](#21-decisiones-de-diseño)
+22. [Módulo Analytics — S14](#22-módulo-analytics--s14)
+23. [Módulo Gamification UI — S15](#23-módulo-gamification-ui--s15)
 
 ---
 
@@ -65,8 +78,8 @@ El frontend de MindFlow es una Single Page Application construida con Next.js 14
 | js-cookie | 3+ | Gestión de cookies JWT en el cliente |
 | @stomp/stompjs | 7+ | Cliente STOMP para WebSocket — recibe nudges del backend (S13) |
 | sockjs-client | 1+ | Fallback de transporte cuando WebSocket nativo no está disponible (S13) |
-| Framer Motion | (S15) | Animaciones — XP bar, confetti (pendiente) |
-| Recharts | (S14) | Gráficos de analytics (pendiente) |
+| Recharts | (S14) | Gráficos de analytics — ScatterChart (FlowScatter), PieChart donut (CategoryChart) |
+| Framer Motion | (S15) | Animaciones de gamificación — spring animations en modales de nivel |
 
 ---
 
@@ -83,12 +96,14 @@ frontend/
 │   ├── (auth)/
 │   │   ├── login/page.tsx            ← Página de login
 │   │   └── register/page.tsx         ← Página de registro
-│   └── dashboard/
-│       └── page.tsx                  ← Dashboard principal (DndContext raíz)
+│   ├── dashboard/
+│   │   └── page.tsx                  ← Dashboard principal (DndContext raíz)
+│   └── analytics/
+│       └── page.tsx                  ← S14: Página de Analytics (5 secciones)
 │
 ├── components/
 │   ├── ui/                           ← Componentes genéricos reutilizables
-│   │   ├── Header.tsx                ← Barra superior: usuario, XP, logout, dark mode
+│   │   ├── Header.tsx                ← Barra superior: usuario, XP, logout, dark mode, link Analytics (S14)
 │   │   ├── DarkModeToggle.tsx        ← Toggle light/dark
 │   │   └── PasswordInput.tsx         ← Input con show/hide password
 │   ├── inbox/                        ← Módulo de captura rápida y edición
@@ -101,10 +116,15 @@ frontend/
 │   │   ├── DayColumn.tsx             ← Columna de un día: droppable, regla días pasados, nnCount + minutos estimados
 │   │   ├── WeeklyTaskCard.tsx        ← Tarjeta en semana: handle separado, click título → edición flotante
 │   │   └── OverdueTasks.tsx          ← Sección ámbar de tareas rezagadas
-│   └── focus/                        ← Módulo de ejecución y enfoque (S13)
-│       ├── SmartPickPanel.tsx        ← Lista de sugerencias del día con barra de capacidad
-│       ├── FocusTimerView.tsx        ← Modal del timer: cronómetro, controles, nudge banner
-│       └── StopFocusModal.tsx        ← Modal de cierre: cognitiveLoad, happinessScore, interruptionNote
+│   ├── focus/                        ← Módulo de ejecución y enfoque (S13)
+│   │   ├── SmartPickPanel.tsx        ← Lista de sugerencias del día con barra de capacidad
+│   │   ├── FocusTimerView.tsx        ← Modal del timer: cronómetro, controles, nudge banner
+│   │   └── StopFocusModal.tsx        ← Modal de cierre: cognitiveLoad, happinessScore, interruptionNote
+│   ├── analytics/                    ← S14: Módulo de gráficas de Analytics
+│   │   ├── FlowScatter.tsx           ← Recharts ScatterChart: cuadrante 2×2 (cognitiveLoad × happinessScore)
+│   │   └── CategoryChart.tsx         ← Recharts PieChart donut + lista de categorías con barras
+│   └── gamification/                 ← S15: Módulo de gamificación UI
+│       └── LevelDownModal.tsx        ← Modal naranja de bajada de nivel (spring animation)
 │
 ├── hooks/                            ← React hooks de datos (TanStack Query)
 │   ├── useInbox.ts                   ← Query: tareas RAW
@@ -117,7 +137,12 @@ frontend/
 │   ├── useUpdateTask.ts              ← Mutation: actualizar campos de tarea (S12, Optimistic UI)
 │   ├── useCategories.ts              ← Query: lista de categorías del sistema (S12, staleTime: Infinity)
 │   ├── useFocusTimer.ts              ← Hook maestro del Focus Timer: sesión, cronómetro, STOMP, polling (S13)
-│   └── useSmartPick.ts               ← Query: sugerencias Smart Pick del día (S13)
+│   ├── useSmartPick.ts               ← Query: sugerencias Smart Pick del día (S13)
+│   ├── useProductivitySummary.ts     ← S14: Query GET /analytics/summary → ProductivitySummaryResponse
+│   ├── useWeeklyIntention.ts         ← S14: Query GET /analytics/weekly?date=<monday> → WeeklyIntentionResponse
+│   ├── useFlowIndex.ts               ← S14: Query GET /analytics/flow-index → FlowIndexResponse
+│   ├── useCategoryAnalytics.ts       ← S14: Query GET /analytics/categories → CategoryAnalyticsResponse[]
+│   └── useSessionScatter.ts          ← S14: Query GET /analytics/sessions → SessionDataPoint[]
 │
 ├── lib/
 │   ├── types.ts                      ← Tipos TypeScript: DTOs, enums
@@ -338,6 +363,54 @@ interface NudgeMessage {
 }
 ```
 
+### Analytics (S14)
+
+```typescript
+// GET /analytics/flow-index
+export interface FlowIndexResponse {
+  flowIndex: number;
+  avgFocusMinutes: number;
+  avgHappinessScore: number;
+  totalSessionsAnalyzed: number;
+}
+
+// GET /analytics/categories
+export interface CategoryAnalyticsResponse {
+  categoryId: number | null;
+  name: string;
+  colorCode: string;
+  tasksCompleted: number;
+  totalFocusMinutes: number;
+}
+
+// GET /analytics/sessions — punto individual en el cuadrante de Flow
+export interface SessionDataPoint {
+  focusMinutes: number;
+  cognitiveLoad: number;
+  happinessScore: number;
+}
+```
+
+> `ProductivitySummaryResponse` y `WeeklyIntentionResponse` se definen en sus respectivos hooks; sus estructuras exactas las dicta el backend.
+
+### Gamification (S15)
+
+```typescript
+export interface GamificationRecentEvent {
+  eventType:
+    | 'TASK_COMPLETED'
+    | 'LEVEL_UP'
+    | 'LEVEL_DOWN'
+    | 'STREAK_INCREMENT'
+    | 'STREAK_RESET'
+    | 'XP_PENALTY'
+    | 'STREAK_FREEZE_USED'
+    | 'BADGE_UNLOCKED';
+  pointsEarned: number;
+  createdAt: string;
+}
+```
+
 ### Errores API
 
 ```typescript
@@ -446,6 +519,7 @@ const hasHydrated = useAuthStore((s) => s._hasHydrated);
 | `/login` | `app/(auth)/login/page.tsx` | Público | Formulario de login |
 | `/register` | `app/(auth)/register/page.tsx` | Público | Formulario de registro |
 | `/dashboard` | `app/dashboard/page.tsx` | Protegido | Vista principal del usuario |
+| `/analytics` | `app/analytics/page.tsx` | Protegido | S14: Dashboard de Analytics |
 
 El grupo de rutas `(auth)` es un **Route Group** de Next.js — el paréntesis indica que no forma parte de la URL. Permite un layout compartido para login/register sin afectar la ruta.
 
@@ -490,6 +564,18 @@ assignToWeek({ taskId, weekDate: targetWeek, targetDate })
 - `SmartPickPanel` llama `onSelect(task)` → cierra el panel, abre `FocusTimerView` con la tarea elegida
 - `FocusTimerView` llama `onClose()` → `focusTask = null`, invalida caches de planning
 
+**Estado adicional (S15):**
+- `levelDownData` — datos del nivel anterior para mostrar `LevelDownModal` al bajar de nivel
+- `prevLevelRef` — referencia al nivel anterior (para detectar bajada)
+- `streakBroken: boolean` — activado cuando la racha se rompe (streakCount vuelve a 1)
+- `prevStreakRef` — referencia a la racha anterior (para detectar rotura)
+
+**Integraciones S15:**
+- **Detección de bajada de nivel:** compara `gamification.level` con `prevLevelRef.current`; si es menor, muestra `LevelDownModal`
+- **Detección de racha rota:** si `prev > 1 && gamification.streakCount === 1`, activa `streakBroken = true`
+- **Banner de racha rota:** banner naranja con mensaje "💔 Racha rota — perdiste 10 XP. ¡Hoy es un nuevo comienzo!" con botón × para descartar
+- `LevelDownModal` se renderiza cuando `levelDownData !== null`
+
 **Layout:**
 ```
 Header
@@ -497,6 +583,7 @@ DndContext
   main
     Saludo (username, nivel, XP)
     Botón "¿Qué hacer ahora?"    ← S13: abre SmartPickPanel
+    Banner streakBroken (naranja) ← S15: visible solo si streakBroken === true
     OverdueTasks                 ← visible solo si hay rezagadas
     QuickInBar                   ← captura rápida
     InboxList                    ← tareas RAW
@@ -505,7 +592,30 @@ DndContext
 Overlays (fuera del flujo normal):
   SmartPickPanel                 ← S13: modal sobre todo
   FocusTimerView                 ← S13: modal sobre todo
+  LevelDownModal                 ← S15: modal de bajada de nivel (naranja)
 ```
+
+---
+
+### `app/analytics/page.tsx` — Analytics Dashboard (S14)
+
+Página de análisis de productividad. Accesible desde el link "Analytics" en el Header.
+
+**Estructura de 5 secciones:**
+
+| Sección | Datos | Hook |
+|---------|-------|------|
+| Resumen | Métricas generales de productividad | `useProductivitySummary` |
+| Intención Semanal | Completitud de la semana actual | `useWeeklyIntention` |
+| Flow Index | Índice compuesto de enfoque y satisfacción | `useFlowIndex` |
+| Cuadrante de Flow | Scatter plot cognitiveLoad × happinessScore | `useSessionScatter` |
+| Categorías | Donut chart con distribución por categoría | `useCategoryAnalytics` |
+
+**Layout:**
+- CSS Grid de 2 columnas en pantallas `lg+`
+- `align-items: stretch` (por defecto) — las tarjetas de FlowScatter y CategoryChart tienen igual altura
+- Componente `Section` acepta prop `stretch?: boolean` que aplica `h-full flex flex-col` a la tarjeta
+- Los wrappers de gráficas dentro de las tarjetas usan `flex-1 min-h-0` para ocupar el espacio disponible sin desbordarse
 
 ---
 
@@ -515,6 +625,7 @@ Overlays (fuera del flujo normal):
 Barra superior fija con:
 - Logo / nombre de la app
 - Información del usuario: username, nivel, XP (desde `useAuthStore`)
+- **Link "Analytics"** → `/analytics` (añadido en S14)
 - `DarkModeToggle`
 - Botón de logout (llama `useAuthStore.logout()` + `router.push('/login')`)
 
@@ -870,6 +981,7 @@ Overlay de finalización de tarea con feedback de carga cognitiva y satisfacció
 
 **Campos:**
 - `cognitiveLoad` (1–5): selector de carga cognitiva con chips numerados
+  - Labels (S15 corrección): 1 = "Fácil", 5 = "Difícil"
 - `happinessScore` (1–5): selector de satisfacción con chips numerados
 - `interruptionNote` (texto libre, opcional): nota de interrupciones
 - Botón "Omitir" → `onSkip({ cognitiveLoad: 3, happinessScore: 3 })`
@@ -1008,6 +1120,11 @@ Todos los hooks siguen el mismo patrón: encapsulan la llamada a la API y la lla
 | `OVERDUE_QUERY_KEY` | `['planning', 'overdue']` | `useDeferTask.ts` |
 | `CATEGORIES_QUERY_KEY` | `['categories']` | `useCategories.ts` |
 | `SMART_PICK_QUERY_KEY` *(S13)* | `['planning', 'smart-pick']` | `useSmartPick.ts` |
+| `PRODUCTIVITY_SUMMARY_QUERY_KEY` *(S14)* | `['analytics', 'summary']` | `useProductivitySummary.ts` |
+| `WEEKLY_INTENTION_QUERY_KEY` *(S14)* | `['analytics', 'weekly', monday]` | `useWeeklyIntention.ts` |
+| `FLOW_INDEX_QUERY_KEY` *(S14)* | `['analytics', 'flow-index']` | `useFlowIndex.ts` |
+| `CATEGORY_ANALYTICS_QUERY_KEY` *(S14)* | `['analytics', 'categories']` | `useCategoryAnalytics.ts` |
+| `SESSION_SCATTER_QUERY_KEY` *(S14)* | `['analytics', 'sessions']` | `useSessionScatter.ts` |
 
 ---
 
@@ -1134,6 +1251,57 @@ Query sin invalidación. Las categorías son datos del sistema fijos (seed en BD
 
 ---
 
+### `useProductivitySummary` (S14)
+```typescript
+queryKey: ['analytics', 'summary']
+queryFn: GET /analytics/summary
+// Devuelve ProductivitySummaryResponse con métricas generales de productividad
+```
+
+---
+
+### `useWeeklyIntention` (S14)
+```typescript
+queryKey: ['analytics', 'weekly', monday]
+queryFn: GET /analytics/weekly?date=<monday>
+// monday: lunes de la semana a analizar (YYYY-MM-DD)
+// Devuelve WeeklyIntentionResponse con completitud de la semana
+```
+
+---
+
+### `useFlowIndex` (S14)
+```typescript
+queryKey: ['analytics', 'flow-index']
+queryFn: GET /analytics/flow-index
+// Devuelve FlowIndexResponse:
+// { flowIndex, avgFocusMinutes, avgHappinessScore, totalSessionsAnalyzed }
+```
+
+---
+
+### `useCategoryAnalytics` (S14)
+```typescript
+queryKey: ['analytics', 'categories']
+queryFn: GET /analytics/categories
+// Devuelve CategoryAnalyticsResponse[]:
+// [{ categoryId, name, colorCode, tasksCompleted, totalFocusMinutes }]
+// Incluye entradas con categoryId null ("Sin categoría")
+```
+
+---
+
+### `useSessionScatter` (S14)
+```typescript
+queryKey: ['analytics', 'sessions']
+queryFn: GET /analytics/sessions
+// Devuelve SessionDataPoint[]:
+// [{ focusMinutes, cognitiveLoad, happinessScore }]
+// Datos de sesiones individuales para el cuadrante de Flow
+```
+
+---
+
 ## 18. Drag and Drop — Arquitectura
 
 ### Un solo DndContext
@@ -1194,6 +1362,13 @@ El `DndContext` vive en `dashboard/page.tsx`. `WeeklyContainer` y `DayColumn` **
 | **Heartbeat solo si pestaña activa y con interacción reciente (S13)** | `document.hasFocus() && idleMs < 60_000` — evita mantener sesiones vivas en pestañas olvidadas | `useFocusTimer.ts` |
 | **Finalizar tarea requiere dos requests (S13)** | `POST /focus/stop` (crea task_log) + `PATCH /tasks/{id}/status COMPLETED` — separados por diseño del backend | `FocusTimerView.tsx` |
 | **Cambio de tarea abandona la sesión previa (S13)** | `start()` detecta sesión de otra tarea → `POST /focus/abandon` antes de `POST /focus/start` — sin 409 | `useFocusTimer.ts` |
+| **Flow Index se muestra redondeado (S14/S15)** | `Math.round(flowIndex)` — evita decimales largos en la UI | `analytics/page.tsx` |
+| **Cuadrante de Flow: umbrales para cuadrantes (S14)** | `cognitiveLoad < 3` = bajo, `≥ 3` = alto; `happinessScore < 3` = bajo, `≥ 3` = alto; líneas de referencia en x=3 y y=3 | `FlowScatter.tsx` |
+| **CategoryChart incluye "Sin categoría" (S14)** | Entradas con `categoryId null` se renderizan igual que las categorizadas | `CategoryChart.tsx` |
+| **Detección de bajada de nivel (S15)** | Compara `gamification.level` con `prevLevelRef`; si es menor muestra `LevelDownModal` | `dashboard/page.tsx` |
+| **Banner de racha rota (S15)** | Si `prev > 1 && streakCount === 1`, muestra banner naranja con dismiss | `dashboard/page.tsx` |
+| **SVG focus ring eliminado (S15)** | `outline: none` en `.recharts-wrapper svg:focus` en globals.css | `app/globals.css` |
+| **Labels cognitivos simplificados (S15)** | 1 = "Fácil", 5 = "Difícil" (eliminados "Muy fácil" / "Muy difícil") | `StopFocusModal.tsx` |
 
 ---
 
@@ -1261,7 +1436,178 @@ Los datos se consideran frescos durante 60 segundos. El refetch automático ocur
 | **Polling de respaldo en `window.blur` (S13)** | Solo STOMP | Los mensajes WebSocket pueden perderse si la conexión se cierra mientras la pestaña está en background. El polling cada 30 s actúa como red de seguridad, permitiendo que el frontend sincronice el auto-pause del backend aunque el mensaje STOMP no haya llegado |
 | **`document.title` para el cronómetro (S13)** | Favicon dinámico | Cambiar el favicon requiere canvas + URL.createObjectURL y no funciona en todos los navegadores. `document.title` es universalmente soportado y suficiente para el caso de uso |
 | **`abandon` vs `stop` — separación conceptual (S13)** | Un solo endpoint con flag | `abandon` no crea `TaskLog` — es una cancelación limpia sin registro. `stop` registra la sesión en analytics. Si se usara un flag, la API perdería semántica clara y el backend necesitaría lógica condicional adicional |
+| **CSS Grid con `align-items: stretch` para analytics (S14)** | `align-items: start` o heights fijas | Con `stretch` (valor por defecto), FlowScatter y CategoryChart ocupan la misma altura sin necesidad de fijar un número de píxeles. `flex-1 min-h-0` en los wrappers de gráficas evita el overflow sin romper el layout |
+| **`cursor={false}` en Tooltip de FlowScatter (S14)** | Tooltip con cursor por defecto | El cursor por defecto de Recharts dibuja un rectángulo sobre el área del scatter, que en un chart de puntos resulta visualmente confuso. `cursor={false}` elimina ese artefacto |
+| **Color de CategoryChart desde `fill` del dato, no `Cell` (S14)** | `<Cell fill={...}>` por cada segmento | Cuando el color viene del objeto de datos (`fill` property), no es necesario iterar con `Cell`; Recharts lo aplica directamente. Reduce el JSX y la lógica de mapeo |
+| **`LevelDownModal` tema naranja, no rojo (S15)** | Rojo (como error) | La bajada de nivel es un evento de retroalimentación, no un error del sistema. El naranja transmite advertencia sin alarmar; es consistente con el color de los NN y el banner de racha rota |
+| **`outline: none` en `.recharts-wrapper svg:focus` (S15)** | Ignorar el focus ring | El SVG recibe foco al interactuar con el chart (hover/click), mostrando el outline azul del navegador sobre el gráfico. La regla CSS en globals.css elimina ese artefacto de forma global para todos los charts |
 
 ---
 
-*Documento actualizado — MindFlow v1.2 — Fase 3 parcial (S9–S13 completados).*
+## 22. Módulo Analytics — S14
+
+Sprint 14 añade una página dedicada de análisis de productividad accesible desde el Header.
+
+### `app/analytics/page.tsx`
+
+Página principal de analytics. Importa los 5 hooks y renderiza las 5 secciones usando el componente `Section`.
+
+**Arquitectura de layout:**
+- CSS Grid de 2 columnas en `lg+` (`grid-cols-1 lg:grid-cols-2`)
+- `Section` acepta `stretch?: boolean` para tarjetas que deben igualar la altura de su vecina
+- FlowScatter y CategoryChart están en la misma fila y reciben `stretch`
+- Los wrappers de `<FlowScatter>` y `<CategoryChart>` dentro de las tarjetas usan `flex-1 min-h-0`
+
+**Secciones:**
+
+| Sección | Descripción |
+|---------|-------------|
+| **Resumen** | Cards con métricas clave (sesiones, minutos totales, tareas completadas) — datos de `useProductivitySummary` |
+| **Intención Semanal** | Barra de progreso + porcentaje de completitud de la semana actual — datos de `useWeeklyIntention` |
+| **Flow Index** | Número destacado + subtítulo descriptivo — `Math.round(flowIndex)` para evitar decimales — datos de `useFlowIndex` |
+| **Cuadrante de Flow** | `<FlowScatter>` — datos de `useSessionScatter` |
+| **Categorías** | `<CategoryChart>` — datos de `useCategoryAnalytics` |
+
+---
+
+### `FlowScatter.tsx`
+
+Gráfica de dispersión (scatter plot) que ubica las sesiones de enfoque en un cuadrante 2×2 según carga cognitiva y satisfacción.
+
+**Props:**
+```typescript
+interface FlowScatterProps {
+  data: SessionDataPoint[];
+}
+```
+
+**Configuración Recharts:**
+- `<ScatterChart>` con `margin={{ top: 20, right: 20, bottom: 20, left: 20 }}`
+- Eje X: `cognitiveLoad` (1–5), label "Carga cognitiva"
+- Eje Y: `happinessScore` (1–5), label "Satisfacción"
+- `<ReferenceLine x={3}>` y `<ReferenceLine y={3}>` — dividen el área en 4 cuadrantes
+- `<Tooltip cursor={false}>` — evita el rectángulo de hover sobre el scatter
+
+**Cuadrantes y etiquetas:**
+
+| Cuadrante | cognitiveLoad | happinessScore | Label |
+|-----------|--------------|----------------|-------|
+| Arriba derecha | ≥ 3 (alto) | ≥ 3 (alto) | **Gratificante** |
+| Abajo derecha | ≥ 3 (alto) | < 3 (bajo) | **Drenante** |
+| Arriba izquierda | < 3 (bajo) | ≥ 3 (alto) | **Fácil** |
+| Abajo izquierda | < 3 (bajo) | < 3 (bajo) | **Vacío** |
+
+Las etiquetas de cuadrante se renderizan como texto SVG posicionado absolutamente sobre la gráfica.
+
+---
+
+### `CategoryChart.tsx`
+
+Gráfica de dona (donut) con distribución de tiempo y tareas por categoría, más una lista ordenada debajo.
+
+**Props:**
+```typescript
+interface CategoryChartProps {
+  data: CategoryAnalyticsResponse[];
+}
+```
+
+**Configuración Recharts:**
+- `<PieChart>` con `<Pie innerRadius={62} outerRadius={90}>`
+- Color de cada segmento: propiedad `fill` del objeto de datos (no necesita `<Cell>`)
+- Etiqueta central: número total de tareas completadas + `formatMinutes(totalMinutes)`
+- `formatMinutes(n)` convierte minutos a formato `"Xh Xm"` (e.g., `"2h 30m"`)
+
+**Lista debajo del donut:**
+- Categorías ordenadas por `totalFocusMinutes` descendente
+- Por cada categoría: punto de color + nombre + barra de progreso proporcional + porcentaje
+- Incluye entradas "Sin categoría" (`categoryId === null`) — se tratan igual que las categorizadas
+
+---
+
+## 23. Módulo Gamification UI — S15
+
+Sprint 15 añade retroalimentación visual de eventos negativos de gamificación: bajada de nivel y racha rota.
+
+### `LevelDownModal.tsx`
+
+Modal de notificación al bajar de nivel. Sigue el mismo patrón de animación que `LevelUpModal`.
+
+**Props:**
+```typescript
+interface LevelDownModalProps {
+  level: number;         // nuevo nivel (ya bajado)
+  levelLabel: string;    // nombre del nivel
+  onClose: () => void;
+}
+```
+
+**Diseño:**
+- Tema naranja: `border-orange-200 bg-orange-50 dark:bg-orange-950`
+- Emoji 📉 + subtítulo "Bajaste de nivel"
+- Número del nivel + `levelLabel`
+- Botón "Entendido" → `onClose()`
+
+**Animación:**
+- Framer Motion con spring animation (mismo patrón que `LevelUpModal`)
+- Entrance: escala 0.8 → 1.0, opacidad 0 → 1
+
+---
+
+### Integraciones en `dashboard/page.tsx` (S15)
+
+**Detección de bajada de nivel:**
+```typescript
+// useEffect que observa gamification.level
+if (prevLevelRef.current !== null && gamification.level < prevLevelRef.current) {
+  setLevelDownData({ level: gamification.level, levelLabel: gamification.levelLabel });
+}
+prevLevelRef.current = gamification.level;
+```
+
+**Detección de racha rota:**
+```typescript
+// useEffect que observa gamification.streakCount
+if (prevStreakRef.current !== null && prevStreakRef.current > 1 && gamification.streakCount === 1) {
+  setStreakBroken(true);
+}
+prevStreakRef.current = gamification.streakCount;
+```
+
+**Banner de racha rota:**
+```tsx
+{streakBroken && (
+  <div className="bg-orange-100 dark:bg-orange-950 border border-orange-300 ...">
+    <span>💔 Racha rota — perdiste 10 XP. ¡Hoy es un nuevo comienzo!</span>
+    <button onClick={() => setStreakBroken(false)}>×</button>
+  </div>
+)}
+```
+
+---
+
+### Correcciones UX (S15)
+
+**`app/globals.css` — eliminación de SVG focus ring:**
+```css
+.recharts-wrapper svg:focus {
+  outline: none;
+}
+```
+Elimina el outline azul del navegador que aparecía al interactuar con cualquier gráfica Recharts.
+
+**`StopFocusModal.tsx` — labels de carga cognitiva:**
+- Antes: 1 = "Muy fácil", 5 = "Muy difícil"
+- Después: 1 = "Fácil", 5 = "Difícil"
+- Motivación: los usuarios reportaban que "Muy fácil" tenía connotación negativa para tareas simples pero valiosas.
+
+**`analytics/page.tsx` — redondeo de Flow Index:**
+```typescript
+// Antes: flowIndex podía mostrarse como 3.666...
+// Después:
+Math.round(data.flowIndex)
+```
+
+---
+
+*MindFlow v1.3 — Fase 3 completa (S9–S15 completados).*

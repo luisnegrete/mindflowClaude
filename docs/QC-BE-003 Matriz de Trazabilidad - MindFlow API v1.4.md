@@ -1,13 +1,13 @@
 # QC-BE-003 — Matriz de Trazabilidad
-## MindFlow API v1.3
+## MindFlow API v1.4
 
 | Campo        | Valor                                              |
 |-------------|----------------------------------------------------|
 | Documento   | QC-BE-003                                          |
-| Versión     | 1.3                                                |
-| Fecha       | 2026-04-11                                         |
+| Versión     | 1.4                                                |
+| Fecha       | Abril 2026                                         |
 | Autor       | José Luis Negrete                                  |
-| Proyecto    | MindFlow API — Backend Sprints S1–S13              |
+| Proyecto    | MindFlow API — Backend Sprints S1–S15              |
 | Referencia  | QC-BE-001 Plan de Pruebas v1.4                     |
 |             | QC-BE-002 Especificación de Casos de Prueba v1.2   |
 
@@ -21,6 +21,7 @@
 | 1.1     | 2026-04-06 | Alineación con QC-BE-002 v1.1 (prefijos TC-TASK-, TC-ANLT-); corrección menor de totales     |
 | 1.2     | 2026-04-08 | +RF-019 y RF-020 (Tareas Rezagadas, Sprint S11); +TC-TASK-019, TC-PLAN-008→TC-PLAN-023, TC-E2E-003; total 80 TCs |
 | 1.3     | 2026-04-11 | S13 Focus Timer: +RF-021/022/023/024 y +RNF-08/09; TC-FOCUS-010 corregido (204); +TC-FOCUS-011/012/013, TC-TASK-020, TC-PLAN-024; GAP-002 parcialmente mitigado; total 85 TCs, 24 RF, 9 RNF |
+| 1.4     | Abril 2026 | José Luis Negrete | S14: RF-019 (flow-index), RF-020 (categories con null), RF-021 (sessions scatter), RF-022 (weekly intention); S15: RF-023 (event types LEVEL_DOWN/XP_PENALTY), RF-024 (streak penalty), RF-025 (NN penalty scheduler), RF-026 (level down), RF-027 (XP floor), RF-028 (summary events); TCs ANLT-005/006, GAMIF-007/008/009/010 |
 
 ---
 
@@ -46,7 +47,7 @@ Este documento establece la trazabilidad bidireccional entre los requisitos del 
 - Analizar el **impacto de un defecto**: dado un TC fallido, saber qué requisitos están en riesgo.
 - Demostrar al stakeholder la **completitud del plan de pruebas**.
 
-**Alcance**: Sprints S1–S13 del backend. No incluye frontend ni pruebas WebSocket automatizadas completas (requieren infraestructura adicional; ver GAP-002).
+**Alcance**: Sprints S1–S15 del backend. No incluye frontend ni pruebas WebSocket automatizadas completas (requieren infraestructura adicional; ver GAP-002).
 
 ---
 
@@ -72,7 +73,7 @@ Este documento establece la trazabilidad bidireccional entre los requisitos del 
 | RF-014 | XP al completar tarea: base × multiplicador NN; evento en `gamification_events`  | S7     | Gamification |
 | RF-015 | Progresión de nivel basada en XP acumulado                                        | S7     | Gamification |
 | RF-016 | Racha diaria: incrementa si hubo actividad ayer; reset si > 1 día sin actividad   | S7     | Gamification |
-| RF-017 | Resumen de productividad: `ProductivitySummaryResponse` y `FlowIndexResponse`    | S8     | Analytics    |
+| RF-017 | Resumen de productividad: `ProductivitySummaryResponse` con `currentLevel` y `experiencePoints` (S14 ext.) | S8/S14 | Analytics |
 | RF-018 | Resumen semanal: tareas planificadas vs completadas (Intention vs Reality)        | S8     | Analytics    |
 | RF-019 | Listar tareas rezagadas: tareas PENDING/IN_PROGRESS/PAUSED de semanas anteriores ordenadas por `planningWeek` ASC, `isNonNegotiable` DESC | S11 | Planning |
 | RF-020 | Diferir tarea rezagada: clonar como RAW + marcar original como DEFERRED + establecer `parentTaskId`; operación atómica (@Transactional) | S11 | Planning |
@@ -80,6 +81,17 @@ Este documento establece la trazabilidad bidireccional entre los requisitos del 
 | RF-022 | Persistencia de tiempo acumulado de enfoque: `focus_elapsed_seconds` en PostgreSQL persiste entre sesiones; cargado como `accumulatedSeconds` al iniciar nueva sesión; reseteado a 0 tras `stop()` | S13 | Focus |
 | RF-023 | Transición PAUSED → COMPLETED habilitada en la máquina de estados de tareas (necesaria para completar tras auto-pause) | S13 | Tasks |
 | RF-024 | Smart Pick incluye siempre tareas IN_PROGRESS y PAUSED sin restricción de fecha; solo PENDING respeta `targetDate ≤ hoy` | S13 | Planning |
+| RF-019-EXT | `GET /api/v1/analytics/summary` — retorna también `currentLevel` y `experiencePoints` (extensión S14 de RF-017) | S14 | Analytics |
+| RF-019-AN | `GET /api/v1/analytics/flow-index` — retorna `FlowIndexResponse`: `{flowIndex, avgFocusMinutes, avgHappinessScore, totalSessionsAnalyzed}`; fórmula: promedio ponderado `(duration_minutes × happiness_score)` de últimas 30 sesiones | S14 | Analytics |
+| RF-020-AN | `GET /api/v1/analytics/categories` — retorna `List<CategoryAnalyticsResponse>`: `{categoryId (nullable), name, colorCode, tasksCompleted, totalFocusMinutes}`; incluye tareas con `categoryId` null como "Sin categoría" | S14 | Analytics |
+| RF-021-AN | `GET /api/v1/analytics/sessions` — retorna `List<SessionDataPoint>`: `{focusMinutes, cognitiveLoad, happinessScore}`; últimas 30 sesiones para scatter chart | S14 | Analytics |
+| RF-022-AN | `GET /api/v1/analytics/weekly?date={monday}` — retorna `WeeklyIntentionResponse`: `{weekStart, weekEnd, planned, completed, fulfillmentRate, totalPlannedMinutes, totalFocusMinutes}` | S14 | Analytics |
+| RF-023-GM | `GamificationEventType` enum — nuevos valores: `LEVEL_DOWN`, `XP_PENALTY`; migración Flyway V5 actualiza CHECK constraint en BD | S15 | Gamification |
+| RF-024-GM | Penalización por streak roto: `updateStreak()` detecta racha rota (última actividad no fue ayer), aplica −10 XP vía `applyPenalty()`, guarda evento `XP_PENALTY` con `pointsEarned = -10` | S15 | Gamification |
+| RF-025-GM | Penalización NN incompleta: `DailyPenaltyScheduler` ejecuta a 23:55 diariamente (`@Scheduled cron="0 55 23 * * *"`), encuentra usuarios con tareas NN incompletas del día, aplica −20 XP por tarea vía `applyPenaltyAndSave()` (usa `@Transactional(REQUIRES_NEW)`) | S15 | Gamification |
+| RF-026-GM | Mecanismo de bajada de nivel: `checkLevelDown()` invocado tras cualquier penalización de XP; si `user.experiencePoints < currentLevelThreshold.xpRequired`, decrementa nivel y guarda evento `LEVEL_DOWN`; piso en nivel 1 | S15 | Gamification |
+| RF-027-GM | Protección de XP mínimo: `applyPenalty()` usa `Math.max(0, xp - loss)`, el XP nunca baja de 0 | S15 | Gamification |
+| RF-028-GM | `GET /api/v1/gamification/summary` — ahora incluye eventos `LEVEL_DOWN` y `XP_PENALTY` en `recentEvents` | S15 | Gamification |
 
 ### 2.2 Requisitos No Funcionales (RNF)
 
@@ -120,7 +132,7 @@ Este documento establece la trazabilidad bidireccional entre los requisitos del 
 | RF-014 | XP al completar tarea; evento gamification_events      | TC-GAMIF-001, TC-GAMIF-002, TC-GAMIF-003, TC-GAMIF-005, TC-E2E-001, TC-E2E-002                      | 1  | 6         |
 | RF-015 | Progresión de nivel                                    | TC-GAMIF-006                                                                                         | 0  | 1         |
 | RF-016 | Racha diaria                                           | TC-GAMIF-004, TC-E2E-001                                                                             | 1  | 2         |
-| RF-017 | Summary productividad + Flow Index                     | TC-ANLT-001, TC-ANLT-002, TC-ANLT-004, TC-E2E-002                                                   | 0  | 4         |
+| RF-017 | Summary productividad + Flow Index + currentLevel/XP   | TC-ANLT-001, TC-ANLT-002, TC-ANLT-004, TC-E2E-002                                                   | 0  | 4         |
 | RF-018 | Resumen semanal Intention vs Reality                   | TC-ANLT-003, TC-E2E-001                                                                              | 1  | 2         |
 | RF-019 | Listar tareas rezagadas                                | TC-PLAN-008, TC-PLAN-009, TC-PLAN-010, TC-PLAN-022, TC-E2E-003                                      | 5  | 5         |
 | RF-020 | Diferir tarea rezagada (clonar/DEFERRED/parentTaskId)  | TC-TASK-018, TC-PLAN-011, TC-PLAN-012, TC-PLAN-013, TC-PLAN-014, TC-PLAN-015, TC-PLAN-016, TC-PLAN-017, TC-PLAN-018, TC-PLAN-019, TC-PLAN-020, TC-PLAN-021, TC-PLAN-023, TC-E2E-003 | 10 | 14 |
@@ -128,6 +140,17 @@ Este documento establece la trazabilidad bidireccional entre los requisitos del 
 | RF-022 | Persistencia focus_elapsed_seconds / accumulatedSeconds | TC-FOCUS-012, TC-FOCUS-013                                                                          | 0  | 2         |
 | RF-023 | Transición PAUSED → COMPLETED habilitada               | TC-TASK-020                                                                                          | 0  | 1         |
 | RF-024 | Smart Pick incluye IN_PROGRESS/PAUSED sin restricción  | TC-PLAN-024                                                                                          | 0  | 1         |
+| RF-019-EXT | GET /analytics/summary — extiende con currentLevel y experiencePoints | TC-ANLT-001, TC-ANLT-002                                                    | 0  | 2         |
+| RF-019-AN | GET /analytics/flow-index — FlowIndexResponse         | TC-ANLT-004                                                                                          | 0  | 1         |
+| RF-020-AN | GET /analytics/categories — incluye null categoryId   | TC-ANLT-005                                                                                          | 0  | 1         |
+| RF-021-AN | GET /analytics/sessions — últimas 30 sesiones scatter  | TC-ANLT-006                                                                                          | 0  | 1         |
+| RF-022-AN | GET /analytics/weekly — WeeklyIntentionResponse        | TC-ANLT-003                                                                                          | 0  | 1         |
+| RF-023-GM | GamificationEventType: LEVEL_DOWN, XP_PENALTY (Flyway V5) | TC-GAMIF-007, TC-GAMIF-008, TC-GAMIF-009, TC-GAMIF-010                                          | 0  | 4         |
+| RF-024-GM | Penalización streak roto: −10 XP → XP_PENALTY event   | TC-GAMIF-007                                                                                         | 0  | 1         |
+| RF-025-GM | DailyPenaltyScheduler 23:55: −20 XP por tarea NN      | TC-GAMIF-008                                                                                         | 0  | 1         |
+| RF-026-GM | checkLevelDown tras penalización; piso nivel 1         | TC-GAMIF-009                                                                                         | 0  | 1         |
+| RF-027-GM | Math.max(0, xp - loss): XP nunca < 0                  | TC-GAMIF-010                                                                                         | 0  | 1         |
+| RF-028-GM | GET /gamification/summary incluye LEVEL_DOWN/XP_PENALTY | TC-GAMIF-007, TC-GAMIF-008, TC-GAMIF-009                                                           | 0  | 3         |
 
 ---
 
@@ -136,7 +159,7 @@ Este documento establece la trazabilidad bidireccional entre los requisitos del 
 | Req.   | Descripción (resumen)                        | TCs asociados                                                              | P1 | Total TCs  |
 |--------|----------------------------------------------|----------------------------------------------------------------------------|----|------------|
 | RNF-01 | Quick-In < 150 ms                            | TC-TASK-001 _(validar `responseTime < 150` en Bruno)_                      | 1  | 1          |
-| RNF-02 | Versionado `/api/v1/`                        | Implícito en todos los TCs (URL base usa `/api/v1/`)                       | —  | 85 (todos) |
+| RNF-02 | Versionado `/api/v1/`                        | Implícito en todos los TCs (URL base usa `/api/v1/`)                       | —  | 91 (todos) |
 | RNF-03 | Swagger UI disponible                        | _(smoke test manual: `GET /swagger-ui.html` → 200)_                        | —  | 1 manual   |
 | RNF-04 | Bean Validation en endpoints                 | TC-AUTH-004, TC-AUTH-005, TC-TASK-003, TC-TASK-013, TC-FOCUS-008, TC-PLAN-004 | 3 | 6        |
 | RNF-05 | Aislamiento de datos por usuario             | TC-TASK-007, TC-PLAN-010, TC-PLAN-016, TC-SEC-001, TC-SEC-002, TC-SEC-003 | 5  | 6          |
@@ -242,23 +265,29 @@ Este documento establece la trazabilidad bidireccional entre los requisitos del 
 
 ### Módulo GAMIFICATION
 
-| TC ID          | Título (resumen)                                | Requisitos validados    |
-|----------------|-------------------------------------------------|-------------------------|
-| TC-GAMIF-001   | Summary usuario nuevo (nivel 1, XP 0, streak 0) | RF-014, RF-015, RF-016 |
-| TC-GAMIF-002   | XP tarea normal (+10)                           | RF-014                  |
-| TC-GAMIF-003   | XP multiplicador NN (+20)                       | RF-014                  |
-| TC-GAMIF-004   | Streak incrementa al completar tarea            | RF-016                  |
-| TC-GAMIF-005   | Evento TASK_COMPLETED en gamification_events    | RF-014                  |
-| TC-GAMIF-006   | Level Up al superar umbral de XP                | RF-015                  |
+| TC ID          | Título (resumen)                                | Requisitos validados              |
+|----------------|-------------------------------------------------|-----------------------------------|
+| TC-GAMIF-001   | Summary usuario nuevo (nivel 1, XP 0, streak 0) | RF-014, RF-015, RF-016           |
+| TC-GAMIF-002   | XP tarea normal (+10)                           | RF-014                            |
+| TC-GAMIF-003   | XP multiplicador NN (+20)                       | RF-014                            |
+| TC-GAMIF-004   | Streak incrementa al completar tarea            | RF-016                            |
+| TC-GAMIF-005   | Evento TASK_COMPLETED en gamification_events    | RF-014                            |
+| TC-GAMIF-006   | Level Up al superar umbral de XP                | RF-015                            |
+| TC-GAMIF-007   | Streak reset dispara XP_PENALTY (−10 XP) *(v1.4)* | RF-024-GM, RF-023-GM, RF-028-GM |
+| TC-GAMIF-008   | Tarea NN incompleta a 23:55 dispara XP_PENALTY (−20 XP) *(v1.4)* | RF-025-GM, RF-023-GM, RF-028-GM |
+| TC-GAMIF-009   | Bajada de nivel cuando XP cae bajo umbral *(v1.4)* | RF-026-GM, RF-023-GM, RF-028-GM |
+| TC-GAMIF-010   | XP nunca baja de 0 (floor protection) *(v1.4)* | RF-027-GM                        |
 
 ### Módulo ANALYTICS
 
-| TC ID          | Título (resumen)                              | Requisitos validados    |
-|----------------|-----------------------------------------------|-------------------------|
-| TC-ANLT-001    | Summary de productividad con datos            | RF-017                  |
-| TC-ANLT-002    | Summary sin datos (usuario nuevo)             | RF-017                  |
-| TC-ANLT-003    | Weekly Intention con tareas planificadas      | RF-018                  |
-| TC-ANLT-004    | Flow Index con task_logs existentes           | RF-017                  |
+| TC ID          | Título (resumen)                              | Requisitos validados              |
+|----------------|-----------------------------------------------|-----------------------------------|
+| TC-ANLT-001    | Summary de productividad con datos            | RF-017, RF-019-EXT                |
+| TC-ANLT-002    | Summary sin datos (usuario nuevo)             | RF-017, RF-019-EXT                |
+| TC-ANLT-003    | Weekly Intention con tareas planificadas      | RF-018, RF-022-AN                 |
+| TC-ANLT-004    | Flow Index con task_logs existentes           | RF-017, RF-019-AN                 |
+| TC-ANLT-005    | GET /analytics/categories — incluye fila null categoryId *(v1.4)* | RF-020-AN |
+| TC-ANLT-006    | GET /analytics/sessions — retorna últimas 30 data points *(v1.4)* | RF-021-AN |
 
 ### Módulo SECURITY
 
@@ -283,41 +312,52 @@ Este documento establece la trazabilidad bidireccional entre los requisitos del 
 
 ### 6.1 Cobertura por requisito funcional
 
-| Req.   | TCs totales | TCs P1 | Estado de cobertura            |
-|--------|-------------|--------|--------------------------------|
-| RF-001 | 5           | 5      | ✅ Cubierto                    |
-| RF-002 | 8           | 8      | ✅ Cubierto                    |
-| RF-003 | 4           | 3      | ✅ Cubierto                    |
-| RF-004 | 3           | 2      | ✅ Cubierto                    |
-| RF-005 | 4           | 4      | ✅ Cubierto                    |
-| RF-006 | 2           | 0      | ⚠️ Solo P2 — ver GAP-001       |
-| RF-007 | 8           | 6      | ✅ Cubierto                    |
-| RF-008 | 1           | 0      | ⚠️ Solo P2 — ver GAP-001       |
-| RF-009 | 7           | 1      | ✅ Cubierto (E2E P1)           |
-| RF-010 | 3           | 1      | ✅ Cubierto (E2E P1)           |
-| RF-011 | 12          | 0      | ⚠️ Solo P2 (por diseño QC-BE-001) |
-| RF-012 | 3           | 0      | ⚠️ Solo P2 (por diseño QC-BE-001) |
-| RF-013 | 1           | 0      | ⚠️ Parcial — auto-pause verificado (TC-FOCUS-012 P2); Smart-Nudge STOMP fuera alcance — ver GAP-002 |
-| RF-014 | 6           | 1      | ✅ Cubierto (E2E P1)           |
-| RF-015 | 1           | 0      | ⚠️ Solo P3 — ver GAP-003       |
-| RF-016 | 2           | 1      | ✅ Cubierto (E2E P1)           |
-| RF-017 | 4           | 0      | ⚠️ Solo P2/P3 — ver GAP-004    |
-| RF-018 | 2           | 1      | ✅ Cubierto (E2E P1)           |
-| RF-019 | 5           | 5      | ✅ Cubierto                    |
-| RF-020 | 14          | 10     | ✅ Cubierto                    |
-| RF-021 | 1           | 0      | ⚠️ Solo P2 (S13, por diseño)  |
-| RF-022 | 2           | 0      | ⚠️ Solo P2 (S13, por diseño)  |
-| RF-023 | 1           | 0      | ⚠️ Solo P2 (S13, por diseño)  |
-| RF-024 | 1           | 0      | ⚠️ Solo P2 (S13, por diseño)  |
+| Req.       | TCs totales | TCs P1 | Estado de cobertura                |
+|------------|-------------|--------|------------------------------------|
+| RF-001     | 5           | 5      | ✅ Cubierto                        |
+| RF-002     | 8           | 8      | ✅ Cubierto                        |
+| RF-003     | 4           | 3      | ✅ Cubierto                        |
+| RF-004     | 3           | 2      | ✅ Cubierto                        |
+| RF-005     | 4           | 4      | ✅ Cubierto                        |
+| RF-006     | 2           | 0      | ⚠️ Solo P2 — ver GAP-001           |
+| RF-007     | 8           | 6      | ✅ Cubierto                        |
+| RF-008     | 1           | 0      | ⚠️ Solo P2 — ver GAP-001           |
+| RF-009     | 7           | 1      | ✅ Cubierto (E2E P1)               |
+| RF-010     | 3           | 1      | ✅ Cubierto (E2E P1)               |
+| RF-011     | 12          | 0      | ⚠️ Solo P2 (por diseño QC-BE-001)  |
+| RF-012     | 3           | 0      | ⚠️ Solo P2 (por diseño QC-BE-001)  |
+| RF-013     | 1           | 0      | ⚠️ Parcial — auto-pause verificado (TC-FOCUS-012 P2); Smart-Nudge STOMP fuera alcance — ver GAP-002 |
+| RF-014     | 6           | 1      | ✅ Cubierto (E2E P1)               |
+| RF-015     | 1           | 0      | ⚠️ Solo P3 — ver GAP-003           |
+| RF-016     | 2           | 1      | ✅ Cubierto (E2E P1)               |
+| RF-017     | 4           | 0      | ⚠️ Solo P2/P3 — ver GAP-004        |
+| RF-018     | 2           | 1      | ✅ Cubierto (E2E P1)               |
+| RF-019     | 5           | 5      | ✅ Cubierto                        |
+| RF-020     | 14          | 10     | ✅ Cubierto                        |
+| RF-021     | 1           | 0      | ⚠️ Solo P2 (S13, por diseño)       |
+| RF-022     | 2           | 0      | ⚠️ Solo P2 (S13, por diseño)       |
+| RF-023     | 1           | 0      | ⚠️ Solo P2 (S13, por diseño)       |
+| RF-024     | 1           | 0      | ⚠️ Solo P2 (S13, por diseño)       |
+| RF-019-EXT | 2           | 0      | ⚠️ Solo P3 (S14, módulo informativo) |
+| RF-019-AN  | 1           | 0      | ⚠️ Solo P3 (S14, módulo informativo) |
+| RF-020-AN  | 1           | 0      | ⚠️ Solo P3 (S14, módulo informativo) — ver GAP-007 |
+| RF-021-AN  | 1           | 0      | ⚠️ Solo P3 (S14, módulo informativo) |
+| RF-022-AN  | 1           | 0      | ⚠️ Solo P3 (S14, módulo informativo) |
+| RF-023-GM  | 4           | 0      | ⚠️ Solo P2 (S15, penalizaciones)   |
+| RF-024-GM  | 1           | 0      | ⚠️ Solo P2 (S15, penalizaciones)   |
+| RF-025-GM  | 1           | 0      | ⚠️ Solo P2 (S15, penalizaciones)   |
+| RF-026-GM  | 1           | 0      | ⚠️ Solo P2 (S15, penalizaciones)   |
+| RF-027-GM  | 1           | 0      | ⚠️ Solo P2 (S15, penalizaciones)   |
+| RF-028-GM  | 3           | 0      | ⚠️ Solo P2 (S15, penalizaciones)   |
 
-**Resumen RF**: 13 de 24 requisitos tienen cobertura P1 directa. 10 tienen cobertura solo P2/P3. 1 con cobertura parcial (RF-013: auto-pause @Transactional verificado, Smart-Nudge STOMP pendiente). 0 sin cobertura.
+**Resumen RF**: 13 de 34 requisitos tienen cobertura P1 directa. 20 tienen cobertura solo P2/P3. 1 con cobertura parcial (RF-013: auto-pause @Transactional verificado, Smart-Nudge STOMP pendiente). 0 sin cobertura.
 
 ### 6.2 Cobertura por requisito no funcional
 
 | Req.   | TCs totales | Estado de cobertura                               |
 |--------|-------------|---------------------------------------------------|
 | RNF-01 | 1           | ✅ Cubierto (validación `responseTime` Bruno)     |
-| RNF-02 | 85 (todos)  | ✅ Implícito en toda la suite                     |
+| RNF-02 | 91 (todos)  | ✅ Implícito en toda la suite                     |
 | RNF-03 | 1 manual    | ⚠️ Smoke test manual (sin .bru automatizado)     |
 | RNF-04 | 6           | ✅ Cubierto                                       |
 | RNF-05 | 6           | ✅ Cubierto (incluye TCs de overdue isolation)    |
@@ -329,10 +369,10 @@ Este documento establece la trazabilidad bidireccional entre los requisitos del 
 ### 6.3 Resumen global de cobertura
 
 ```
-Total requisitos RF:          24
-  Con cobertura P1:           13  (54%)
-  Solo P2–P3:                 10  (42%)
-  Parcial:                     1   (4%)  — RF-013 (auto-pause cubierto; Smart-Nudge STOMP fuera alcance)
+Total requisitos RF:          34
+  Con cobertura P1:           13  (38%)
+  Solo P2–P3:                 20  (59%)
+  Parcial:                     1   (3%)  — RF-013 (auto-pause cubierto; Smart-Nudge STOMP fuera alcance)
   Sin cobertura:               0   (0%)
 
 Total requisitos RNF:          9
@@ -340,10 +380,10 @@ Total requisitos RNF:          9
   Implícita en todos los TC:   1  (11%)
   Sin cobertura:               0   (0%)
 
-Total casos de prueba:        85
-  Prioridad P1:               32  (38%)
-  Prioridad P2:               46  (54%)
-  Prioridad P3:                7   (8%)
+Total casos de prueba:        91
+  Prioridad P1:               32  (35%)
+  Prioridad P2:               49  (54%)
+  Prioridad P3:               10  (11%)
 ```
 
 ---
@@ -415,6 +455,28 @@ Total casos de prueba:        85
 | **Gap**        | La API no permite crear tareas con `planningWeek` en el pasado. TC-PLAN-008 a TC-PLAN-023 y TC-E2E-003 requieren insertar datos directamente en PostgreSQL (ver Apéndice C de QC-BE-002) |
 | **Riesgo**     | Bajo operacionalmente; implica acceso a BD de pruebas |
 | **Acción**     | Documentado en QC-BE-002 Apéndice C. Considerar endpoint `POST /dev/tasks/seed-overdue` en perfil Spring `test` para eliminar dependencia de acceso directo a BD |
+
+---
+
+### GAP-007 — RF-020-AN (categories con null categoryId) requiere datos de prueba específicos
+
+| Campo          | Detalle |
+|----------------|---------|
+| **Requisito**  | RF-020-AN — `GET /analytics/categories` incluye fila "Sin categoría" para tareas sin categoría asignada |
+| **Gap**        | TC-ANLT-005 requiere tareas con `categoryId = null` completadas con `task_log`. La API no fuerza categoría, pero los datos de prueba deben incluir al menos una tarea sin categoría con foco registrado |
+| **Riesgo**     | Bajo — condición de datos reproducible manualmente |
+| **Acción**     | Documentar en QC-BE-002 el prerequisito de datos para TC-ANLT-005: crear tarea sin categoría, hacer focus + stop, luego llamar al endpoint |
+
+---
+
+### GAP-008 — RF-025-GM (DailyPenaltyScheduler) — difícil de automatizar con Bruno
+
+| Campo          | Detalle |
+|----------------|---------|
+| **Requisito**  | RF-025-GM — `DailyPenaltyScheduler` cron 23:55 |
+| **Gap**        | El scheduler depende de tiempo real o de un mecanismo de disparo manual. En Bruno no existe un trigger de scheduler; la prueba TC-GAMIF-008 debe invocar el endpoint interno o usar un perfil `test` que exponga un `POST /dev/trigger-daily-penalty` |
+| **Riesgo**     | Bajo — la lógica de `applyPenaltyAndSave()` es verificable en unidad; el scheduling es configuración Spring |
+| **Acción**     | Añadir endpoint de desarrollo `POST /dev/trigger-daily-penalty` en perfil `test` (no expuesto en producción) para facilitar TC-GAMIF-008 en Bruno |
 
 ---
 
@@ -533,6 +595,35 @@ Total casos de prueba:        85
 
 ---
 
+### Sprint S14 — Analytics Dashboard
+
+| Requisito    | TCs nuevos                                                                        |
+|--------------|-----------------------------------------------------------------------------------|
+| RF-019-EXT   | TC-ANLT-001, TC-ANLT-002 _(re-ejecutados con nuevos campos currentLevel/XP)_     |
+| RF-019-AN    | TC-ANLT-004 _(re-ejecutado con FlowIndexResponse completo)_                       |
+| RF-020-AN    | TC-ANLT-005 (categories con null categoryId como "Sin categoría")                 |
+| RF-021-AN    | TC-ANLT-006 (sessions — 30 data points para scatter chart)                        |
+| RF-022-AN    | TC-ANLT-003 _(re-ejecutado con WeeklyIntentionResponse extendido)_                |
+
+**TCs nuevos S14**: 2 (TC-ANLT-005, TC-ANLT-006) + 3 re-ejecutados (TC-ANLT-001/002/003/004) | + regresión S13 (39) = **41 en ejecución**
+
+---
+
+### Sprint S15 — Gamificación: Penalizaciones
+
+| Requisito    | TCs nuevos                                                                        |
+|--------------|-----------------------------------------------------------------------------------|
+| RF-023-GM    | TC-GAMIF-007, TC-GAMIF-008, TC-GAMIF-009, TC-GAMIF-010 _(valida nuevos tipos evento)_ |
+| RF-024-GM    | TC-GAMIF-007 (streak reset → XP_PENALTY −10 XP)                                   |
+| RF-025-GM    | TC-GAMIF-008 (NN incompleta 23:55 → XP_PENALTY −20 XP por tarea)                  |
+| RF-026-GM    | TC-GAMIF-009 (XP < umbral → LEVEL_DOWN)                                            |
+| RF-027-GM    | TC-GAMIF-010 (XP nunca < 0)                                                        |
+| RF-028-GM    | TC-GAMIF-007, TC-GAMIF-008, TC-GAMIF-009 _(summary incluye LEVEL_DOWN/XP_PENALTY)_ |
+
+**TCs nuevos S15**: 4 (TC-GAMIF-007/008/009/010) | + regresión S14 (41) = **45 en ejecución**
+
+---
+
 ### Resumen de esfuerzo de pruebas por sprint
 
 | Sprint | TCs nuevos    | TCs regresión (sprint anterior) | Total ejecución |
@@ -545,9 +636,11 @@ Total casos de prueba:        85
 | S8     | 6 + 2 E2E     | 6                               | 14              |
 | S11    | 19 + 1 E2E    | 14                              | 34              |
 | S13    | 5             | 34                              | 39              |
+| S14    | 2 (+3 re-ej.) | 39                              | 41              |
+| S15    | 4             | 41                              | 45              |
 
-> **Nota**: En entrega final (S13) se recomienda ejecutar la suite completa de **85 TCs**.
+> **Nota**: En entrega final (S15) se recomienda ejecutar la suite completa de **91 TCs**.
 
 ---
 
-*Documento QC-BE-003 v1.3 — Actualizado para Sprint S13 (Focus Timer completo). Agrega RF-021/022/023/024, RNF-08/09, 5 nuevos TCs (TC-FOCUS-011/012/013, TC-TASK-020, TC-PLAN-024), corrección TC-FOCUS-010 (204). GAP-002 parcialmente mitigado. Total 85 TCs, 24 RF, 9 RNF. Ver QC-BE-001 v1.4 para el plan de pruebas y QC-BE-002 v1.2 para los pasos detallados.*
+*Documento QC-BE-003 v1.4 — Actualizado para Sprints S14 (Analytics Dashboard) y S15 (Gamificación: Penalizaciones). Agrega RF-019-EXT, RF-019-AN a RF-022-AN (S14), RF-023-GM a RF-028-GM (S15); 6 nuevos TCs (TC-ANLT-005/006, TC-GAMIF-007/008/009/010); 2 nuevos GAPs (GAP-007/008). Total 91 TCs, 34 RF, 9 RNF. Ver QC-BE-001 v1.4 para el plan de pruebas y QC-BE-002 v1.2 para los pasos detallados.*

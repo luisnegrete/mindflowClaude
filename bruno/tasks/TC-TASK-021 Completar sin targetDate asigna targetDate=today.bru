@@ -1,0 +1,34 @@
+meta {
+  name: TC-TASK-021 Completar sin targetDate asigna targetDate=today
+  type: http
+  seq: 21
+}
+
+patch {
+  url: {{baseUrl}}/api/v1/tasks/{{taskIdNoDate}}/status
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{accessToken}}
+}
+
+body:json {
+  {
+    "status": "COMPLETED"
+  }
+}
+
+assert {
+  res.status: eq 200
+  res.body.status: eq COMPLETED
+  res.body.targetDate: isDefined
+}
+
+script:post-response {
+  const today = new Date().toISOString().slice(0, 10);
+  test("targetDate es la fecha de hoy", function() {
+    expect(res.body.targetDate).to.eq(today);
+  });
+}

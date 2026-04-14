@@ -1,0 +1,28 @@
+meta {
+  name: TC-FOCUS-012 Pause persiste focus_elapsed_seconds en PostgreSQL
+  type: http
+  seq: 12
+}
+
+post {
+  url: {{baseUrl}}/api/v1/focus/pause
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{accessToken}}
+}
+
+assert {
+  res.status: eq 200
+  res.body.status: eq PAUSED
+  res.body.elapsedSeconds: gte 1
+}
+
+// Verificación de integridad en BD (manual):
+// SELECT status, focus_elapsed_seconds FROM tasks WHERE task_id = :taskId;
+// → status = 'PAUSED'
+// → focus_elapsed_seconds > 0
+//
+// Pre-cond: sesión activa desde al menos 5 segundos (TC-FOCUS-001 ejecutado)

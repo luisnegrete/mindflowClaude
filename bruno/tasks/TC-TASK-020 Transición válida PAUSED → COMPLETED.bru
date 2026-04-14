@@ -1,0 +1,27 @@
+meta {
+  name: TC-TASK-020 Transición válida PAUSED → COMPLETED
+  type: http
+  seq: 20
+}
+
+patch {
+  url: {{baseUrl}}/api/v1/tasks/{{taskIdPaused}}/status
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{accessToken}}
+}
+
+body:json {
+  {
+    "status": "COMPLETED"
+  }
+}
+
+assert {
+  res.status: eq 200
+  res.body.status: eq COMPLETED
+  res.body.completedAt: isDefined
+}

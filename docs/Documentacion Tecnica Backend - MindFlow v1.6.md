@@ -1,11 +1,13 @@
-# Documentación Técnica Backend — MindFlow v1.5
+# Documentación Técnica Backend — MindFlow v1.6
 
 **Proyecto:** MindFlow — Sistema de Soporte Cognitivo  
-**Versión:** 1.5  
+**Versión:** 1.6  
 **Autor:** José Luis Negrete  
 **Fecha:** Abril 2026  
 **Stack:** Java 17 · Spring Boot 3.3.5 · PostgreSQL 15 · Redis 7  
-**Migraciones activas:** `V1__initial_schema.sql` (schema completo + triggers) · `V2__seed_categories.sql` (8 categorías sistema) · `V3__overdue_tasks.sql` (campo parent_task_id + estado DEFERRED) · `V4__focus_elapsed_seconds.sql` (campo focus_elapsed_seconds en tasks)
+**Migraciones activas:** `V1__initial_schema.sql` (schema completo + triggers) · `V2__seed_categories.sql` (8 categorías sistema) · `V3__overdue_tasks.sql` (campo parent_task_id + estado DEFERRED) · `V4__focus_elapsed_seconds.sql` (campo focus_elapsed_seconds en tasks) · `V5__gamification_penalties.sql` (eventos LEVEL_DOWN y XP_PENALTY)
+
+> **Cambios respecto a v1.5 (S14+S15 — Analytics Dashboard + Gamificación Penalizaciones):** `GamificationEventType` añade `LEVEL_DOWN` y `XP_PENALTY`. `GamificationService` incorpora penalizaciones: `applyPenalty()`, `applyPenaltyAndSave()`, `checkLevelDown()`; `updateStreak()` llama `applyPenalty(-10 XP)` al resetear racha previa > 1. Nuevo `DailyPenaltyScheduler` (@Scheduled cron 23:55) descuenta 20 XP por tarea No Negociable no completada del día. `TaskRepository` agrega `findUsersWithIncompleteNonNegotiableTasks` y corrige `sumActualMinutesCompletedForDate` con `ROUND`; `countCompletedByCategoryForUser` ahora incluye tareas sin categoría. `TaskService.updateStatus()` asigna `targetDate=hoy` y calcula `planningWeek` al completar tareas sin fecha. `PlanningService.smartPick()` corrige el comparador de grupos. `AnalyticsService.getCategoryAnalytics()` maneja `categoryId null`. Nuevo DTO `SessionDataPoint`. Migración V5 añadida.
 
 > **Cambios respecto a v1.4 (S13 — Focus Timer completo):** `Task.focusElapsedSeconds` nuevo campo para persistir tiempo de enfoque entre sesiones; `FocusSession.accumulatedSeconds` para cargarlo al reanudar. Transición `PAUSED → COMPLETED` habilitada en `TaskService`. `smartPick()` incluye siempre `IN_PROGRESS` y `PAUSED` sin restricción de fecha. `FocusTimerService`: `pause()` y `checkInactivity()` persisten `PAUSED` + `focus_elapsed_seconds` en PostgreSQL en `@Transactional`; `stop()` resetea `focus_elapsed_seconds = 0`; `getSession()` devuelve `Optional` → 204 cuando no hay sesión. Nuevo endpoint `POST /focus/abandon`. Migración V4 añadida.
 
@@ -33,6 +35,7 @@
 14. [Mapeo de Casos de Uso](#14-mapeo-de-casos-de-uso)
 15. [Flujos Principales](#15-flujos-principales)
 16. [Decisiones de Diseño](#16-decisiones-de-diseño)
+17. [Historial de Revisiones](#17-historial-de-revisiones)
 
 ---
 
@@ -76,6 +79,7 @@ MindFlow es un sistema de soporte cognitivo que cierra la brecha entre intenció
 │              CAPA DE SERVICIOS                       │
 │   TaskService · PlanningService · FocusTimerService  │
 │   GamificationService · AnalyticsService             │
+│   DailyPenaltyScheduler                              │
 └────────────┬─────────────┬───────────────────────────┘
              │             │
 ┌────────────▼──┐   ┌──────▼──────────────────────────┐
@@ -123,14 +127,14 @@ backend/src/main/java/com/negrete/mindflow/
 │   ├── TaskStatus.java               ← v1.3: +DEFERRED
 │   ├── TaskLog.java
 │   ├── GamificationEvent.java
-│   ├── GamificationEventType.java
+│   ├── GamificationEventType.java    ← v1.6: +LEVEL_DOWN, +XP_PENALTY
 │   ├── Category.java                 ← v1.4: nueva entidad (tabla categories)
 │   ├── CategoryPointsConfig.java
 │   └── LevelThreshold.java
 │
 ├── repository/                       ← Acceso a datos
 │   ├── UserRepository.java
-│   ├── TaskRepository.java           ← v1.3: +findOverdueTasks · v1.5: findCandidatesForSmartPick actualizado
+│   ├── TaskRepository.java           ← v1.3: +findOverdueTasks · v1.5: findCandidatesForSmartPick actualizado · v1.6: +findUsersWithIncompleteNonNegotiableTasks, ROUND en sumActualMinutes, null en countCompletedByCategory
 │   ├── TaskLogRepository.java
 │   ├── GamificationEventRepository.java
 │   ├── CategoryRepository.java       ← v1.4: nuevo
@@ -148,9 +152,10 @@ backend/src/main/java/com/negrete/mindflow/
 │   ├── TaskService.java
 │   ├── PlanningService.java          ← v1.3: +deferTask, +getOverdueTasks
 │   ├── FocusTimerService.java
-│   ├── GamificationService.java
+│   ├── GamificationService.java      ← v1.6: +applyPenalty, +applyPenaltyAndSave, +checkLevelDown; updateStreak modificado
+│   ├── DailyPenaltyScheduler.java    ← v1.6: nuevo — @Scheduled cron 23:55, penaliza NNs incompletas
 │   ├── CategoryService.java          ← v1.4: nuevo
-│   └── AnalyticsService.java
+│   └── AnalyticsService.java         ← v1.6: getCategoryAnalytics maneja categoryId null
 │
 ├── controller/                       ← Endpoints REST y WebSocket
 │   ├── AuthController.java
@@ -189,13 +194,16 @@ backend/src/main/java/com/negrete/mindflow/
     └── analytics/
         ├── ProductivitySummaryResponse.java
         ├── WeeklyIntentionResponse.java
-        └── FlowIndexResponse.java
+        ├── FlowIndexResponse.java
+        ├── CategoryAnalyticsResponse.java ← v1.6: categoryId ahora Integer (nullable)
+        └── SessionDataPoint.java          ← v1.6: nuevo DTO para sesiones de enfoque
 
 backend/src/main/resources/db/migration/
     ├── V1__initial_schema.sql
     ├── V2__seed_categories.sql
     ├── V3__overdue_tasks.sql         ← v1.3: nuevo
-    └── V4__focus_elapsed_seconds.sql ← v1.5: nuevo
+    ├── V4__focus_elapsed_seconds.sql ← v1.5: nuevo
+    └── V5__gamification_penalties.sql ← v1.6: nuevo — añade LEVEL_DOWN y XP_PENALTY al CHECK constraint
 ```
 
 ---
@@ -206,8 +214,8 @@ backend/src/main/resources/db/migration/
 Clase principal de la aplicación Spring Boot.
 
 - **Anotaciones:** `@SpringBootApplication`, `@EnableScheduling`
-- `@EnableScheduling` activa el scheduler que ejecuta el Smart-Nudge del Focus Timer cada minuto.
-- **Casos de uso:** UC-03 (Smart-Nudge automático por inactividad)
+- `@EnableScheduling` activa el scheduler que ejecuta el Smart-Nudge del Focus Timer cada minuto y el `DailyPenaltyScheduler` de penalizaciones a las 23:55.
+- **Casos de uso:** UC-03 (Smart-Nudge automático por inactividad), penalizaciones diarias por NNs incompletas
 
 ---
 
@@ -416,7 +424,7 @@ Mapea la tabla `gamification_events`. Trazabilidad de cada acción de gamificaci
 | `userId` | Usuario afectado |
 | `taskId` | Tarea que originó el evento (nullable) |
 | `eventType` | Tipo del evento (ver enum) |
-| `pointsEarned` | XP otorgado en este evento |
+| `pointsEarned` | XP otorgado en este evento (negativo en penalizaciones) |
 | `multiplier` | Multiplicador aplicado |
 | `meta` | JSONB con datos adicionales del evento |
 | `createdAt` | Timestamp del evento |
@@ -433,6 +441,8 @@ Enum con los tipos de eventos de gamificación.
 | `STREAK_RESET` | Al completar una tarea tras romper la racha |
 | `STREAK_FREEZE_USED` | Al consumir un freeze de racha |
 | `LEVEL_UP` | Al superar el umbral XP del siguiente nivel |
+| `LEVEL_DOWN` *(v1.6)* | Al bajar de nivel por pérdida de XP (mínimo nivel 1) |
+| `XP_PENALTY` *(v1.6)* | Al descontar XP por streak reset con racha previa > 1, o por NNs no completadas |
 | `BADGE_UNLOCKED` | Al desbloquear un logro (futuro) |
 
 ---
@@ -469,7 +479,7 @@ Mapea la tabla `level_thresholds`. Define cuánto XP se necesita para cada nivel
 
 - **Fórmula del seed:** `xp_required = ROUND(100 × nivel^1.5)`
 - **Niveles preconfigurados:** 1 (Principiante) al 10 (Maestro)
-- Usado por `GamificationService` para evaluar subida de nivel
+- Usado por `GamificationService` para evaluar subida y bajada de nivel
 
 ---
 
@@ -505,6 +515,9 @@ Extiende `JpaRepository<Task, Integer>`. Contiene las queries más ricas del sis
 | `sumPlannedMinutesForWeek` | Minutos planificados en semana (Analytics) |
 | `countNonNegotiableForDate` | Cuenta NNs activos para validación del límite 3/día |
 | `findOverdueTasks` *(v1.3)* | PENDING/IN_PROGRESS/PAUSED con `planning_week < lunes actual` |
+| `countCompletedByCategoryForUser` *(v1.6 mod.)* | Tareas completadas agrupadas por categoría — ahora incluye `categoryId IS NULL` (sin categoría) |
+| `sumActualMinutesCompletedForDate` *(v1.6 mod.)* | Usa `ROUND(focus_elapsed_seconds / 60.0)` en lugar de división entera — evita truncamiento |
+| `findUsersWithIncompleteNonNegotiableTasks` *(v1.6)* | Devuelve `List<Object[]>` con `[userId, taskCount]` de usuarios con NNs no completadas en una fecha dada — usado por `DailyPenaltyScheduler` |
 
 **`findOverdueTasks` — JPQL:**
 ```java
@@ -513,6 +526,16 @@ WHERE t.user.userId = :userId
   AND t.status IN ('PENDING', 'IN_PROGRESS', 'PAUSED')
   AND t.planningWeek < :currentMonday
 ORDER BY t.planningWeek ASC, t.isNonNegotiable DESC
+```
+
+**`findUsersWithIncompleteNonNegotiableTasks` — JPQL:**
+```java
+SELECT t.user.userId, COUNT(t)
+FROM Task t
+WHERE t.targetDate = :date
+  AND t.isNonNegotiable = true
+  AND t.status NOT IN ('COMPLETED', 'DEFERRED')
+GROUP BY t.user.userId
 ```
 
 ---
@@ -559,7 +582,7 @@ Extiende `JpaRepository<LevelThreshold, Integer>`.
 
 | Método | Uso |
 |--------|-----|
-| `findByLevel(Integer)` | Obtener umbral del nivel actual y siguiente |
+| `findByLevel(Integer)` | Obtener umbral del nivel actual y siguiente (usado en checkLevelUp y checkLevelDown) |
 
 ---
 
@@ -614,6 +637,9 @@ COMPLETED   → { }  // estado terminal
 // DEFERRED no está en VALID_TRANSITIONS — lo gestiona PlanningService exclusivamente
 ```
 
+**Asignación de targetDate al completar *(v1.6)*:**  
+Cuando `target == COMPLETED` y la tarea no tiene `targetDate` asignado, `updateStatus()` asigna automáticamente `targetDate = hoy` y calcula `planningWeek = previousOrSame(MONDAY)`. Esto garantiza que las tareas completadas desde el Inbox (sin planificar) queden correctamente trazadas en Analytics de semana.
+
 **Límite de No Negociables (doble capa):**
 1. **Java** (`create()`): `countNonNegotiableForDate()` verifica que haya < 3 NNs activos para la `targetDate` antes de persistir. Lanza `IllegalStateException` → 409.
 2. **BD**: trigger `fn_check_non_negotiable_limit` actúa como segunda línea de defensa. `GlobalExceptionHandler` captura la `DataAccessException` resultante → 409.
@@ -628,9 +654,19 @@ Servicio de planificación semanal. Implementa el contenedor semanal, Smart Pick
 **Responsabilidades:**
 - `assignToWeek()` — asigna `planning_week` (primera vez, **inmutable**: lanza `IllegalStateException` → 409 si ya estaba asignada) y `targetDate`; promueve `RAW → PENDING`
 - `getWeeklyContainer()` — devuelve todas las tareas de una semana con métricas agregadas (total tareas, minutos estimados, count NN)
-- `smartPick()` *(v1.5)* — sugiere candidatas para hoy: **tareas `IN_PROGRESS` y `PAUSED` siempre incluidas** sin restricción de fecha (se muestran primero) + `PENDING` con `targetDate ≤ hoy` o `targetDate IS NULL`, sin superar `daily_capacity_min` (480 min default); los No Negociables siempre se incluyen
+- `smartPick()` *(v1.6 corrección de comparador)* — sugiere candidatas para hoy ordenadas por grupos estrictos: **Grupo 1:** tareas con `targetDate = hoy` y `status = PENDING`; **Grupo 2:** `IN_PROGRESS` o `PAUSED` (siempre incluidas); **Grupo 3:** `targetDate IS NULL`; **Grupo 4:** resto. Dentro de cada grupo: NNs primero → prioridad → `createdAt`. Sin superar `daily_capacity_min` (480 min default); los No Negociables siempre se incluyen.
 - `getOverdueTasks()` *(v1.3)* — devuelve tareas PENDING/IN_PROGRESS/PAUSED con `planning_week < lunes actual`, ordenadas por semana ASC y No Negociables primero
 - `deferTask()` *(v1.3)* — transacción atómica: marca original como `DEFERRED` + crea clon `RAW` con `parentTaskId`
+
+**`smartPick()` — orden de grupos *(v1.6)*:**
+```java
+// Comparador corregido — retorno explícito por grupo:
+Grupo 1: targetDate == hoy AND status == PENDING  → return 1
+Grupo 2: status == IN_PROGRESS OR PAUSED          → return 2
+Grupo 3: targetDate == null                       → return 3
+Grupo 4: resto                                    → return 4
+// Dentro de cada grupo: isNonNegotiable DESC → priority → createdAt ASC
+```
 
 **`deferTask()` — lógica detallada:**
 ```
@@ -694,7 +730,7 @@ elapsedSeconds = accumulatedSeconds + (ahora - startTime) - totalPausedSeconds
 ---
 
 ### `GamificationService.java`
-Servicio de gamificación. Escucha `TaskCompletedEvent` y aplica la fórmula de XP, nivel y streak.
+Servicio de gamificación. Escucha `TaskCompletedEvent` y aplica la fórmula de XP, nivel y streak. En v1.6 incorpora el sistema de penalizaciones.
 
 **Responsabilidades:**
 - `onTaskCompleted()` — listener `@TransactionalEventListener(AFTER_COMMIT)`:
@@ -704,20 +740,48 @@ Servicio de gamificación. Escucha `TaskCompletedEvent` y aplica la fórmula de 
   4. Evalúa subida de nivel con `checkLevelUp()`
   5. Actualiza streak con `updateStreak()`
 - `getSummary()` — devuelve nivel, XP, progreso al siguiente nivel, streak y últimos 10 eventos
+- `applyPenaltyAndSave(userId, xpLost, reason)` *(v1.6)* — método **público** llamado por `DailyPenaltyScheduler`; carga el usuario, delega en `applyPenalty()`, llama `checkLevelDown()`, guarda el usuario; anotado con `@Transactional(propagation = REQUIRES_NEW)` para que cada penalización sea atómica e independiente
+- `applyPenalty(user, xpLost, reason)` *(v1.6)* — método **privado**; descuenta XP (floor 0 — el XP nunca baja de cero), registra un evento `XP_PENALTY` con el reason en `meta`, llama `checkLevelDown()`
+- `checkLevelDown(user)` *(v1.6)* — si `user.experiencePoints < xp_required` del nivel actual, decrementa `user.level` y registra evento `LEVEL_DOWN`; el nivel mínimo es 1 (nunca baja de Principiante)
+- `updateStreak()` *(v1.6 modificado)* — al producirse `STREAK_RESET` con racha previa `> 1`, llama `applyPenalty(-10 XP, "streak_reset")` antes de resetear
 
-**Fórmula de XP:**
+**Constantes de penalización *(v1.6)*:**
+```java
+private static final int XP_STREAK_PENALTY = 10;  // penalización por romper racha
+private static final int XP_NN_PENALTY     = 20;  // penalización por NN no completada
+```
+
+**Fórmula de XP (recompensa):**
 ```
 XP = base_points
      × (multiplier_nn    si isNonNegotiable)
      × (multiplier_happy si última task_log.happiness_score = 5)
 ```
 
-**Lógica de streak:**
+**Lógica de streak (v1.6):**
 - `lastStreakDate = ayer` → `streakCount++`, evento `STREAK_INCREMENT`
 - `lastStreakDate = hoy` → sin cambio (ya contó hoy)
-- cualquier otro caso → `streakCount = 1`, evento `STREAK_RESET`
+- cualquier otro caso con `streakCount > 1` → `applyPenalty(-10 XP, "streak_reset")`, luego `streakCount = 1`, evento `STREAK_RESET`
+- cualquier otro caso con `streakCount <= 1` → `streakCount = 1`, evento `STREAK_RESET` (sin penalización)
 
-**Casos de uso:** Gamificación completa — XP logarítmico, niveles, streaks diarios
+**Casos de uso:** Gamificación completa — XP logarítmico, niveles, streaks diarios, penalizaciones
+
+---
+
+### `DailyPenaltyScheduler.java` *(v1.6)*
+Scheduler que evalúa al final del día si el usuario completó sus tareas No Negociables.
+
+- **Package:** `service`
+- **Anotaciones:** `@Component`, `@Scheduled(cron = "0 55 23 * * *")` — se ejecuta cada día a las 23:55
+- **Lógica:**
+  1. Llama `TaskRepository.findUsersWithIncompleteNonNegotiableTasks(LocalDate.now())` para obtener los usuarios con NNs pendientes o en progreso al final del día
+  2. Por cada resultado `[userId, taskCount]`, llama `GamificationService.applyPenaltyAndSave(userId, XP_NN_PENALTY * taskCount, "nn_incomplete")` — penaliza 20 XP por cada NN no completada
+  3. Cada llamada a `applyPenaltyAndSave` corre en su propia transacción (`REQUIRES_NEW`), lo que garantiza que el fallo de una penalización no revierta las demás
+
+**Ejemplo:**
+```
+Usuario con 2 NNs no completadas → applyPenaltyAndSave(userId, 40, "nn_incomplete")
+```
 
 ---
 
@@ -728,6 +792,7 @@ Servicio de analytics. Calcula métricas de productividad desde PostgreSQL.
 - `getSummary()` — tareas creadas, completadas, tasa de completitud, minutos totales de enfoque, streak, nivel, XP
 - `getWeeklyIntention()` — para una semana dada: tareas planificadas vs completadas, porcentaje de cumplimiento, minutos planificados vs reales de enfoque
 - `getFlowIndex()` — promedio de `(duration_minutes × happiness_score)` de los últimos 30 días
+- `getCategoryAnalytics()` *(v1.6 corregido)* — agrupa tareas completadas por categoría; ahora maneja correctamente `row[0] == null` (tareas sin categoría asignada); cuando `categoryId` es `null`, la entrada se etiqueta como "Sin categoría" (`cat` puede ser null — se evalúa condicionalmente antes de acceder a sus campos)
 
 **Índice de Flow:**
 ```
@@ -735,7 +800,7 @@ flowIndex = Σ(duration_minutes_i × happiness_i) / n_sesiones
 ```
 Valores más altos indican sesiones largas con alta satisfacción — el estado óptimo de trabajo.
 
-**Casos de uso:** Dashboard Intención vs Realidad, Matriz Flow Zone, métricas de productividad
+**Casos de uso:** Dashboard Intención vs Realidad, Matriz Flow Zone, métricas de productividad, Analytics de Categorías
 
 ---
 
@@ -838,6 +903,8 @@ Servicio de categorías del sistema.
 | GET | `/summary` | Resumen general de productividad | 200 |
 | GET | `/weekly?date=` | Intención vs Realidad semanal | 200 |
 | GET | `/flow-index` | Índice de Flow últimos 30 días | 200 |
+| GET | `/categories` | Analytics de completitud por categoría | 200 |
+| GET | `/sessions` | Sesiones de enfoque con carga cognitiva y satisfacción | 200 |
 
 ---
 
@@ -912,6 +979,8 @@ Los DTOs usan **Java Records** — inmutables por defecto, sin boilerplate, y co
 | `ProductivitySummaryResponse` | Total creadas, completadas, tasa de completitud, minutos enfoque, streak, nivel, XP |
 | `WeeklyIntentionResponse` | Semana, planificadas, completadas, `fulfillmentRate`, minutos planificados vs reales |
 | `FlowIndexResponse` | `flowIndex`, `avgFocusMinutes`, `avgHappinessScore`, total sesiones analizadas |
+| `CategoryAnalyticsResponse` *(v1.6 mod.)* | `categoryId: Integer` (nullable — puede ser null para "Sin categoría"), `categoryName`, `tasksCompleted`, `totalFocusMinutes`, `colorCode` |
+| `SessionDataPoint` *(v1.6)* | DTO para series temporales de sesiones: `focusMinutes: double`, `cognitiveLoad: int`, `happinessScore: int` — usado por el endpoint `/analytics/sessions` para alimentar gráficas de dispersión en el frontend |
 
 ---
 
@@ -999,6 +1068,20 @@ ALTER TABLE tasks
 
 > **Propósito:** Permite que el cronómetro del Focus Timer acumule tiempo entre sesiones. Al pausar, el tiempo transcurrido se guarda aquí. Al iniciar una nueva sesión sobre la misma tarea, este valor se carga en `FocusSession.accumulatedSeconds` para que el cronómetro continúe desde donde se dejó. Se resetea a 0 al hacer `stop()` (tarea completada).
 
+### `V5__gamification_penalties.sql` *(v1.6)*
+```sql
+-- Ampliar el CHECK constraint de gamification_events para incluir los nuevos tipos
+ALTER TABLE gamification_events DROP CONSTRAINT IF EXISTS gamification_events_event_type_check;
+ALTER TABLE gamification_events
+    ADD CONSTRAINT gamification_events_event_type_check
+    CHECK (event_type IN (
+        'TASK_COMPLETED', 'STREAK_INCREMENT', 'STREAK_RESET',
+        'STREAK_FREEZE_USED', 'LEVEL_UP', 'LEVEL_DOWN', 'XP_PENALTY', 'BADGE_UNLOCKED'
+    ));
+```
+
+> **Propósito:** Añade `LEVEL_DOWN` y `XP_PENALTY` al constraint de tipos de eventos. El patrón `DROP/ADD` es el mismo que V3 — necesario porque el constraint original era anónimo (nombre auto-generado por PostgreSQL). La operación es idempotente gracias al `IF NOT EXISTS`.
+
 ---
 
 ## 14. Mapeo de Casos de Uso
@@ -1026,6 +1109,9 @@ ALTER TABLE tasks
 | RNF-13: Atomicidad defer *(v1.3)* | `@Transactional` en `deferTask()` | — | — |
 | RNF-15: Auto-pause consistente Redis↔BD *(v1.5)* | `@Transactional` en `checkInactivity()` | — | — |
 | RNF-16: GET session → 204 sin 404 *(v1.5)* | `Optional` en `getSession()` | `FocusController` | GET `/focus/session` |
+| Dashboard Analytics — Categorías *(v1.6)* | `AnalyticsService.getCategoryAnalytics()` | `AnalyticsController` | GET `/analytics/categories` |
+| Penalización por streak roto *(v1.6)* | `GamificationService.updateStreak()` → `applyPenalty()` | Automático (evento) | — |
+| Penalización diaria NNs incompletas *(v1.6)* | `DailyPenaltyScheduler` → `applyPenaltyAndSave()` | Automático (cron) | — |
 | Dashboard Intención vs Realidad | `AnalyticsService.getWeeklyIntention()` | `AnalyticsController` | GET `/analytics/weekly` |
 | Índice de Flow | `AnalyticsService.getFlowIndex()` | `AnalyticsController` | GET `/analytics/flow-index` |
 | Gamificación — XP/nivel/streak | `GamificationService.onTaskCompleted()` | `GamificationController` | Automático (evento) |
@@ -1086,6 +1172,8 @@ POST /tasks/quick [RAW]  →  PUT /tasks/{id} [RAW]  →  PUT /planning/tasks/{i
                                                ↓
                                     [AFTER_COMMIT] GamificationService
                                     → XP + nivel + streak
+                                    → Si streak roto con racha previa > 1: applyPenalty(-10 XP)
+                                    → checkLevelDown() si XP cayó
 ```
 
 ### Flujo de diferimiento de tarea rezagada *(v1.3)*
@@ -1120,7 +1208,31 @@ TaskService.updateStatus(COMPLETED)
               ├─► save GamificationEvent(TASK_COMPLETED)
               ├─► user.experiencePoints += xp
               ├─► checkLevelUp() → save LEVEL_UP si corresponde
-              └─► updateStreak() → save STREAK_INCREMENT o STREAK_RESET
+              └─► updateStreak()
+                    ├─► STREAK_INCREMENT (racha sigue)
+                    └─► STREAK_RESET (racha rota)
+                          ├─► Si streakCount > 1: applyPenalty(-10 XP, "streak_reset")
+                          │     └─► save XP_PENALTY + checkLevelDown()
+                          └─► streakCount = 1
+```
+
+### Flujo de penalización diaria por NNs *(v1.6)*
+
+```
+23:55 — @Scheduled DailyPenaltyScheduler
+  → TaskRepository.findUsersWithIncompleteNonNegotiableTasks(today)
+  → Por cada [userId, count]:
+      GamificationService.applyPenaltyAndSave(userId, 20 × count, "nn_incomplete")
+        [REQUIRES_NEW]
+        → Carga user
+        → applyPenalty(user, xpLost, "nn_incomplete")
+            → user.experiencePoints = max(0, xp - penalización)
+            → save GamificationEvent(XP_PENALTY, meta: { reason })
+            → checkLevelDown(user)
+                → Si xp < umbral nivel actual:
+                    user.level = max(1, level - 1)
+                    save GamificationEvent(LEVEL_DOWN)
+        → userRepository.save(user)
 ```
 
 ---
@@ -1147,7 +1259,23 @@ TaskService.updateStatus(COMPLETED)
 | **`getSession()` → `Optional` + 204** *(v1.5)* | Lanzar `EntityNotFoundException` → 404 | La ausencia de sesión es el estado normal (no un error). Retornar 404 genera ruido de errores en la consola del browser. El cliente distingue 200 (hay sesión) de 204 (no hay sesión) sin tratarlo como fallo |
 | **`@Transactional` en `checkInactivity()`** *(v1.5)* | Transacciones separadas para Redis y PostgreSQL | El auto-pause debe ser atómico: si falla la escritura en PostgreSQL, no se debe marcar como pausada en Redis ni enviar el nudge. La anotación garantiza que ambas escrituras sean parte del mismo contexto transaccional |
 | **`startLockRef` en el frontend** *(v1.5)* | Throttling de requests | React StrictMode invoca los effects dos veces en desarrollo. Un `useRef` como mutex (`startLockRef`) previene que el segundo llamado al `start()` genere un 409 simultáneo al primero, sin afectar el comportamiento en producción |
+| **`REQUIRES_NEW` en `applyPenaltyAndSave`** *(v1.6)* | Transacción compartida con el caller | El scheduler puede penalizar a múltiples usuarios. Si una penalización falla, no debe revertir las demás. `REQUIRES_NEW` aísla cada penalización en su propia transacción |
+| **`categoryId: Integer` (nullable) en `CategoryAnalyticsResponse`** *(v1.6)* | Omitir tareas sin categoría | Las tareas capturadas sin clasificar representan trabajo real; excluirlas del analytics distorsionaría las métricas. La entrada "Sin categoría" con `categoryId = null` mantiene el total coherente |
+| **`ROUND` vs división entera en `sumActualMinutes`** *(v1.6)* | Mantener división entera | La división entera trunca: 89 segundos → 1 min en lugar de 2. `ROUND` produce el valor más fiel al tiempo real de trabajo del usuario |
+| **`targetDate = hoy` al completar sin fecha** *(v1.6)* | No asignar fecha al completar | Las tareas completadas desde el Inbox (sin planificar) necesitan `targetDate` y `planningWeek` para aparecer correctamente en los analytics de semana. La asignación automática al momento de completar preserva la integridad del dashboard |
 
 ---
 
-*Documento actualizado como parte del desarrollo de MindFlow v1.5 — Fase 3 parcial (S9–S13 completados).*
+## 17. Historial de Revisiones
+
+| Versión | Fecha | Cambios |
+|---------|-------|---------|
+| v1.0 | Ene 2026 | Documento inicial — S9/S10: Quick-In, Auth, JWT, Task, entidades base |
+| v1.3 | Feb 2026 | S11: DEFERRED, parentTaskId, deferTask, findOverdueTasks, migración V3 |
+| v1.4 | Mar 2026 | S12: Módulo Categorías — entidad Category, CategoryRepository, CategoryService, CategoryController, CategoryResponse, endpoint GET /categories |
+| v1.5 | Mar 2026 | S13: Focus Timer — focusElapsedSeconds, accumulatedSeconds, FocusTimerService completo, abandon, getSession → Optional, auto-pause @Transactional, migración V4 |
+| v1.6 | Abr 2026 | S14+S15: Analytics Dashboard + Gamificación Penalizaciones — GamificationEventType +LEVEL_DOWN +XP_PENALTY; GamificationService +applyPenalty +applyPenaltyAndSave +checkLevelDown, updateStreak modificado; DailyPenaltyScheduler nuevo; TaskRepository +findUsersWithIncompleteNonNegotiableTasks +ROUND en sumActualMinutes, null en countCompletedByCategory; TaskService.updateStatus asigna targetDate al completar; PlanningService.smartPick comparador corregido; AnalyticsService maneja categoryId null; CategoryAnalyticsResponse.categoryId nullable; SessionDataPoint nuevo DTO; migración V5 |
+
+---
+
+*Documento actualizado como parte del desarrollo de MindFlow v1.6 — Fase 3 (S9–S15 completados).*

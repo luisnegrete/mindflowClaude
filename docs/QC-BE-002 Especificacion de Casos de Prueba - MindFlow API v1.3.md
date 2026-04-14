@@ -1,14 +1,16 @@
 # QC-002 — Especificación de Casos de Prueba
-## MindFlow API v1.2
+## MindFlow API v1.3
 
 | Campo        | Valor                                          |
 |-------------|------------------------------------------------|
 | Documento   | QC-002                                         |
-| Versión     | 1.2                                            |
-| Fecha       | 2026-04-11                                     |
+| Versión     | 1.3                                            |
+| Fecha       | 2026-04-14                                     |
 | Autor       | José Luis Negrete                              |
-| Proyecto    | MindFlow API — Backend S1–S13                  |
-| Referencia  | QC-001 Plan de Pruebas v1.4                    |
+| Proyecto    | MindFlow API — Backend S1–S15                  |
+| Referencia  | QC-001 Plan de Pruebas v1.5                    |
+
+> **Cambios respecto a v1.2 (S14+S15 — Analytics completo + Gamificación Penalizaciones):** 5 nuevos TCs de Analytics (TC-ANALYTICS-001 a 005: summary, weekly, flow-index, categories con bucket null "Sin categoría", sessions); nuevo §10 Módulo GAMIFICATION-PENALTIES con 6 TCs (TC-GAMIF-007 a 012: streak penalty -10 XP, sin penalización primer día, XP floor=0, LEVEL_DOWN, nivel mínimo=1, recentEvents XP_PENALTY); TC-PLAN-025 (Smart Pick orden de prioridad); TC-TASK-021 (targetDate=today en COMPLETED sin fecha). Total: ~102 casos (+13 vs v1.2).
 
 > **Cambios respecto a v1.1 (S13 — Focus Timer completo):** TC-FOCUS-010 corregido (204 No Content, no 404), TC-FOCUS-011 abandon sin TaskLog, TC-FOCUS-012 persistencia elapsed en BD, TC-FOCUS-013 accumulated seconds en inicio; TC-TASK-020 (PAUSED→COMPLETED válida); TC-PLAN-024 (Smart Pick incluye PAUSED/IN_PROGRESS sin restricción de fecha). Total: 89 casos (+6 vs v1.1).
 
@@ -27,9 +29,10 @@
 7. [Módulo ANALYTICS — Métricas de Productividad](#7-módulo-analytics)
 8. [Módulo SECURITY — Controles de Acceso](#8-módulo-security)
 9. [Módulo E2E — Flujos Extremo a Extremo](#9-módulo-e2e)
-10. [Apéndice A — Mapa de casos por módulo](#apéndice-a--mapa-de-casos-de-prueba-por-módulo)
-11. [Apéndice B — Dependencias entre casos](#apéndice-b--dependencias-entre-casos-de-prueba)
-12. [Apéndice C — SQL de preparación de datos (Rezagadas)](#apéndice-c--sql-de-preparación-de-datos-rezagadas)
+10. [Módulo GAMIFICATION-PENALTIES — Penalizaciones XP (S15)](#10-módulo-gamification-penalties)
+11. [Apéndice A — Mapa de casos por módulo](#apéndice-a--mapa-de-casos-de-prueba-por-módulo)
+12. [Apéndice B — Dependencias entre casos](#apéndice-b--dependencias-entre-casos-de-prueba)
+13. [Apéndice C — SQL de preparación de datos (Rezagadas)](#apéndice-c--sql-de-preparación-de-datos-rezagadas)
 
 ---
 
@@ -921,6 +924,43 @@ HTTP 200 OK
 
 ---
 
+### TC-TASK-021 — Completar tarea sin targetDate asigna targetDate=today automáticamente *(v1.3)*
+
+| Campo      | Detalle |
+|------------|---------|
+| **Prioridad** | P2 Alto |
+| **Req.**      | RF-023, RF-009 |
+| **Pre-cond.** | Tarea en estado IN_PROGRESS o PAUSED **sin** `targetDate` asignado |
+
+**Motivo** — En S15, al completar una tarea sin `targetDate`, `TaskService.updateStatus()` asigna automáticamente `targetDate = today` para que la tarea quede correctamente ubicada temporalmente y el `planningWeek` pueda calcularse si es necesario.
+
+**Endpoint** — `PATCH /api/v1/tasks/{taskId}/status`
+
+**Datos de entrada**
+```json
+{ "status": "COMPLETED" }
+```
+
+**Resultado esperado**
+```
+HTTP 200 OK
+{
+  "taskId": <taskId>,
+  "status": "COMPLETED",
+  "targetDate": "<fecha_actual_YYYY-MM-DD>"
+}
+```
+
+**Verificación en BD:**
+```sql
+SELECT status, target_date, planning_week
+FROM tasks
+WHERE task_id = :taskId;
+-- Esperado: status='COMPLETED', target_date = CURRENT_DATE, planning_week calculado correctamente
+```
+
+---
+
 ## 4. Módulo PLANNING
 
 ### TC-PLAN-001 — Asignar tarea a semana de planificación (primera vez)
@@ -1566,6 +1606,32 @@ VALUES (
   NOW()
 );
 ```
+
+---
+
+### TC-PLAN-025 — Smart Pick devuelve tareas en orden de prioridad correcto *(v1.3)*
+
+| Campo      | Detalle |
+|------------|---------|
+| **Prioridad** | P2 Alto |
+| **Req.**      | RF-010, RF-024 |
+| **Pre-cond.** | Existen tareas: (a) PENDING con `targetDate = today`, (b) tarea IN_PROGRESS o PAUSED, (c) tarea PENDING sin `targetDate` |
+
+**Motivo** — En S15, `PlanningService.smartPick()` garantiza el siguiente orden de prioridad: 1) tareas de hoy (`targetDate = today`), 2) tareas en progreso (IN_PROGRESS) o pausadas (PAUSED), 3) tareas sin fecha (`targetDate` nulo).
+
+**Endpoint** — `GET /api/v1/planning/smart-pick`
+
+**Resultado esperado**
+```
+HTTP 200 OK
+[
+  { "taskId": <id_hoy>,        "status": "PENDING",     "targetDate": "<hoy>" },
+  { "taskId": <id_en_progreso>,"status": "IN_PROGRESS", ... },
+  { "taskId": <id_sin_fecha>,  "status": "PENDING",     "targetDate": null }
+]
+```
+
+El primer elemento del array debe ser la tarea con `targetDate = today`; las tareas sin fecha deben aparecer al final.
 
 ---
 

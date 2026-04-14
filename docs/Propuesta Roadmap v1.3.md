@@ -1,9 +1,9 @@
 # Propuesta de Roadmap — MindFlow
-## Versión 1.1
+## Versión 1.3
 
 **Proyecto:** MindFlow — Sistema de Soporte Cognitivo  
 **Documento:** Propuesta de Roadmap  
-**Versión:** 1.2  
+**Versión:** 1.3  
 **Autor:** José Luis Negrete  
 **Fecha:** Abril 2026  
 **Estado:** Activo
@@ -76,8 +76,8 @@ A continuación el mapa de las cuatro fases, seguido del calendario detallado se
 | **S11** | **Contenedor semanal + Drag & Drop** — dnd-kit, columnas por día, No Negociables resaltados, contador NN | ChatGPT | Mover tareas entre días con Drag & Drop sincronizado al backend |
 | **S12** | **Enriquecimiento de Tarea (US-03)** — Panel/modal de edición desde Inbox: categoría, prioridad, esfuerzo estimado, descripción; autosave al editar | ChatGPT + Claude | Tarea en Inbox editable con todos los campos; cambios persistidos en backend |
 | **S13** | **Modo Enfoque + Smart Pick** — Smart Pick muestra candidatas del día (PENDING) + siempre IN_PROGRESS/PAUSED; barra de capacidad diaria. Focus Timer: cronómetro en **Web Worker** (preciso en background), título de pestaña `⏱ MM:SS / ⏸ Pausado`. Smart-Nudge vía STOMP WebSocket a los 10 min + polling fallback cada 30 s en pestaña oculta + notificación nativa del OS. Auto-pause a los 12 min: persiste `task.status = PAUSED` + `focus_elapsed_seconds` en PostgreSQL dentro de `@Transactional`. Cierre de pestaña: `beforeunload` con `fetch keepalive`. Recuperación de sesión Redis al re-entrar al timer. Modal de cierre con cognitive_load + happiness_score. Transición PAUSED→COMPLETED habilitada. `GET /focus/session` devuelve 204 en lugar de 404. `POST /focus/abandon` para cambio de tarea sin registrar TaskLog | ChatGPT + Claude | Focus Timer funcional end-to-end: timer preciso en background, nudge + auto-pause con persistencia en BD, Smart Pick con sesión recuperable |
-| **S14** | **Dashboard de Analytics** — Recharts: tiempo estimado vs real, distribución por categoría, scatter cognitivo/felicidad | ChatGPT | 3 gráficos con datos reales del backend |
-| **S15** | **Gamificación en UI** — Barra XP animada (Framer Motion), confetti, badges, streak counter en header | ChatGPT | Flujo completo: completar tarea → puntos → animación → nivel |
+| **S14** | **Dashboard de Analytics** — 5 endpoints REST (summary, weekly, flow-index, categories, sessions); Recharts BarChart intención vs realidad (tareas + minutos, últimas 4 semanas); cuadrante Flow 2×2 HTML/Tailwind (⚡Flujo / 😌Fácil / 😓Agotado / 😶Desconectado, umbral=3); donut de Categorías Recharts con label central total tareas + tiempo, lista de barras, incluye "Sin categoría" (#94a3b8); KPI Cards (SummaryCards); 5 hooks independientes (useAnalyticsSummary, useLast4Weeks, useFlowIndex, useCategoryAnalytics, useFocusSessions); `cursor={false}` en tooltips; `outline:none` SVG Recharts en globals.css | ChatGPT + Claude | Dashboard de analytics con 5 secciones alimentadas por datos reales del backend |
+| **S15** | **Gamificación UI completa** — XpBar animada (Framer Motion) con nivel + nombre + racha (100% fijo en nivel 10); LevelUpModal con confetti; LevelDownModal naranja (📉) al detectar bajada de nivel; penalización −10 XP al romper racha activa (STREAK_RESET); penalización −20 XP por tarea NN incumplida (XP_PENALTY); DailyPenaltyScheduler cron 23:55; checkLevelDown con nivel mínimo 1; Flyway V5 amplía CHECK constraint (LEVEL_DOWN, XP_PENALTY); dashboard detecta level down y streak broken (banner naranja); fixes: Smart Pick orden 4 grupos (hoy+PENDING / IN_PROGRESS+PAUSED / sin fecha / resto) + asignación automática targetDate; DayColumn Math.round para segundos; Inbox refresh al completar/cerrar sesión de foco; StopFocusModal etiquetas "Fácil"/"Difícil"; SmartPickPanel mutateAsync + try/catch + assignIfNeeded + banner de error | ChatGPT + Claude | Flujo completo gamificación: completar tarea → XP → animación → nivel; penalizaciones activas; analytics operativo |
 
 ---
 
@@ -132,8 +132,9 @@ Con experiencia básica en Docker, la **semana 16** puede ser la más frustrante
 | 1.0 | Marzo 2026 | José Luis Negrete | Versión inicial — 17 semanas, 4 fases, ~125h totales |
 | 1.1 | Abril 2026 | José Luis Negrete | S12 agregado: Enriquecimiento de Tarea (US-03); S12–S14 renumerados a S13–S15; Fase 4 pasa a S16–S18; total 18 semanas, ~130h |
 | 1.2 | Abril 2026 | José Luis Negrete | S13 actualizado con entregables reales del sprint: Smart Pick (PAUSED/IN_PROGRESS siempre visibles, barra de capacidad), Web Worker timer, título de pestaña, Smart-Nudge STOMP + polling fallback + notificación OS, auto-pause `@Transactional` con persistencia en BD, `beforeunload keepalive`, recuperación de sesión Redis, modal cognitive_load/happiness_score, transición PAUSED→COMPLETED, `GET /session → 204`, `POST /abandon` |
+| 1.3 | Abril 2026 | José Luis Negrete | S14 actualizado con entregables reales: 5 endpoints REST analytics, Recharts BarChart (tareas + minutos), cuadrante Flow 2×2 HTML/Tailwind, donut Categorías con "Sin categoría", KPI Cards, 5 hooks independientes, fixes CSS Recharts. S15 actualizado con entregables reales: XpBar Framer Motion, LevelUpModal confetti, LevelDownModal naranja, penalizaciones −10/−20 XP, DailyPenaltyScheduler 23:55, checkLevelDown, Flyway V5, fixes Smart Pick (4 grupos + asignación automática targetDate), DayColumn Math.round, Inbox refresh tras Focus Timer, StopFocusModal etiquetas "Fácil"/"Difícil" |
 
 ---
 
-*Propuesta de Roadmap — MindFlow v1.2*  
+*Propuesta de Roadmap — MindFlow v1.3*  
 *Autor: José Luis Negrete · Abril 2026*
