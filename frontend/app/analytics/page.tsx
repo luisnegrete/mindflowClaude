@@ -1,5 +1,6 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
 import Header from '@/components/ui/Header';
 import SummaryCards from '@/components/analytics/SummaryCards';
 import WeeklyChart from '@/components/analytics/WeeklyChart';
@@ -31,6 +32,7 @@ function Skeleton({ h = 'h-48' }: { h?: string }) {
 }
 
 export default function AnalyticsPage() {
+  const t = useTranslations('analytics');
   const summary = useAnalyticsSummary();
   const { weeks, isLoading: weeksLoading } = useLast4Weeks();
   const flowIndex = useFlowIndex();
@@ -45,10 +47,10 @@ export default function AnalyticsPage() {
         {/* Título */}
         <div>
           <h1 className="text-xl font-bold text-gray-900 dark:text-gray-100">
-            Insights
+            {t('title')}
           </h1>
           <p className="text-sm text-gray-500 dark:text-gray-400 mt-0.5">
-            Resumen de tu productividad y calidad de enfoque
+            {t('subtitle')}
           </p>
         </div>
 
@@ -62,13 +64,13 @@ export default function AnalyticsPage() {
         ) : null}
 
         {/* Gráfico semanal */}
-        <Section title="Intención vs Realidad — Últimas 4 semanas">
+        <Section title={t('intentionVsReality')}>
           {weeksLoading ? <Skeleton h="h-96" /> : <WeeklyChart weeks={weeks} />}
         </Section>
 
         {/* Categorías + Flow en grid de 2 columnas */}
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-          <Section title="Calidad de Enfoque — Cognitivo vs Bienestar" stretch>
+          <Section title={t('focusQualitySection')} stretch>
             {flowIndex.isLoading || sessions.isLoading
               ? <Skeleton h="h-64" />
               : flowIndex.data && sessions.data
@@ -76,7 +78,7 @@ export default function AnalyticsPage() {
               : null}
           </Section>
 
-          <Section title="Distribución por categoría" stretch>
+          <Section title={t('categoryDistributionSection')} stretch>
             {categories.isLoading
               ? <Skeleton h="h-64" />
               : <CategoryChart data={categories.data ?? []} />}

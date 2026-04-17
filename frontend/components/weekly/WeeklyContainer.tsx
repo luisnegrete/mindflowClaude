@@ -1,5 +1,6 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
 import { useWeeklyContainer } from '@/hooks/useWeeklyContainer';
 import { toISODate, addDays, getWeekDays, getMondayOf, formatMinutes } from '@/lib/dates';
 import DayColumn from './DayColumn';
@@ -11,6 +12,7 @@ interface Props {
 }
 
 export default function WeeklyContainer({ weekDate, onWeekChange }: Props) {
+  const t = useTranslations('weekly');
   const weekDays = getWeekDays(new Date(weekDate + 'T00:00:00'));
   const { data, isLoading, isError } = useWeeklyContainer(weekDate);
 
@@ -42,7 +44,7 @@ export default function WeeklyContainer({ weekDate, onWeekChange }: Props) {
         <button
           onClick={prevWeek}
           className="text-gray-400 hover:text-gray-700 dark:hover:text-gray-200 transition-colors"
-          aria-label="Semana anterior"
+          aria-label={t('previousWeek')}
         >
           ←
         </button>
@@ -50,7 +52,7 @@ export default function WeeklyContainer({ weekDate, onWeekChange }: Props) {
         <button
           onClick={nextWeek}
           className="text-gray-400 hover:text-gray-700 dark:hover:text-gray-200 transition-colors"
-          aria-label="Semana siguiente"
+          aria-label={t('nextWeek')}
         >
           →
         </button>
@@ -58,15 +60,15 @@ export default function WeeklyContainer({ weekDate, onWeekChange }: Props) {
         {!isCurrentWeek && (
           <button
             onClick={goToCurrentWeek}
-            className="text-xs text-blue-500 hover:text-blue-700 dark:hover:text-blue-300 transition-colors underline underline-offset-2"
+            className="text-xs text-brand-500 hover:text-brand-700 dark:hover:text-brand-300 transition-colors underline underline-offset-2"
           >
-            Hoy
+            {t('currentWeek')}
           </button>
         )}
 
         {data && (
           <span className="ml-auto text-xs text-gray-400">
-            {data.totalTasks} tareas · Tiempo estimado: {formatMinutes(data.totalEstimatedMinutes)} · No Negociables: {data.nonNegotiableCount}
+            {t('statsLine', { tasks: data.totalTasks, time: formatMinutes(data.totalEstimatedMinutes), nn: data.nonNegotiableCount })}
           </span>
         )}
       </div>
@@ -81,7 +83,7 @@ export default function WeeklyContainer({ weekDate, onWeekChange }: Props) {
       )}
 
       {isError && (
-        <p className="text-sm text-red-500">Error al cargar el contenedor semanal.</p>
+        <p className="text-sm text-red-500">{t('noTasks')}</p>
       )}
 
       {/* Columnas */}
@@ -103,7 +105,7 @@ export default function WeeklyContainer({ weekDate, onWeekChange }: Props) {
 
           {unassigned.length > 0 && (
             <div className="mt-4">
-              <p className="text-xs text-gray-400 mb-2">Sin día asignado</p>
+              <p className="text-xs text-gray-400 mb-2">{t('unassigned')}</p>
               <div className="flex flex-wrap gap-2">
                 {unassigned.map((task) => (
                   <div

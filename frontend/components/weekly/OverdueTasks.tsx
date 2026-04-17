@@ -1,25 +1,27 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
 import { useOverdueTasks } from '@/hooks/useOverdueTasks';
 import { useDeferTask } from '@/hooks/useDeferTask';
 import { TaskResponse } from '@/lib/types';
 
 export default function OverdueTasks() {
+  const t = useTranslations('overdue');
   const { data: tasks, isLoading } = useOverdueTasks();
   const { mutate: defer, isPending } = useDeferTask();
 
   if (isLoading || !tasks || tasks.length === 0) return null;
 
   const statusLabel: Record<string, string> = {
-    PENDING: 'Pendiente',
-    IN_PROGRESS: 'En progreso',
-    PAUSED: 'Pausada',
+    PENDING: t('statusPending'),
+    IN_PROGRESS: t('statusInProgress'),
+    PAUSED: t('statusPaused'),
   };
 
   return (
     <div>
       <h2 className="text-xs font-semibold uppercase tracking-widest text-amber-500 dark:text-amber-400 mb-3">
-        Rezagadas de semanas anteriores
+        {t('title')}
       </h2>
       <div className="space-y-2">
         {tasks.map((task: TaskResponse) => (
@@ -41,7 +43,7 @@ export default function OverdueTasks() {
               disabled={isPending}
               className="shrink-0 rounded-lg border border-amber-300 dark:border-amber-700 bg-white dark:bg-gray-900 px-3 py-1 text-xs font-medium text-amber-700 dark:text-amber-300 hover:bg-amber-100 dark:hover:bg-amber-900 transition-colors disabled:opacity-50"
             >
-              Retomar
+              {t('defer')}
             </button>
           </div>
         ))}

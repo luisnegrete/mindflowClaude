@@ -1,5 +1,6 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
 import { motion, AnimatePresence } from 'framer-motion';
 
 interface Props {
@@ -9,6 +10,7 @@ interface Props {
 }
 
 export default function LevelDownModal({ level, levelLabel, onClose }: Props) {
+  const t = useTranslations('gamification');
   return (
     <AnimatePresence>
       <motion.div
@@ -41,7 +43,7 @@ export default function LevelDownModal({ level, levelLabel, onClose }: Props) {
             animate={{ opacity: 1, y: 0 }}
             transition={{ delay: 0.2 }}
           >
-            Bajaste de nivel
+            {t('levelDown')}
           </motion.p>
 
           <motion.h2
@@ -50,7 +52,7 @@ export default function LevelDownModal({ level, levelLabel, onClose }: Props) {
             animate={{ opacity: 1, y: 0 }}
             transition={{ delay: 0.3 }}
           >
-            Nivel {level}
+            {t('level')} {level}
           </motion.h2>
 
           <motion.p
@@ -68,7 +70,7 @@ export default function LevelDownModal({ level, levelLabel, onClose }: Props) {
             animate={{ opacity: 1, y: 0 }}
             transition={{ delay: 0.45 }}
           >
-            Completa tareas y mantén tu racha para recuperar tu nivel.
+            {t('levelDownMessage', { level })}
           </motion.p>
 
           <motion.button
@@ -78,7 +80,7 @@ export default function LevelDownModal({ level, levelLabel, onClose }: Props) {
             transition={{ delay: 0.5 }}
             onClick={onClose}
           >
-            Entendido
+            {t('close')}
           </motion.button>
         </motion.div>
       </motion.div>

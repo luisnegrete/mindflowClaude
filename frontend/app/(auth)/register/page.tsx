@@ -61,7 +61,7 @@ export default function RegisterPage() {
               onInvalid={(e) => {
                 e.currentTarget.setCustomValidity('El nombre de usuario es requerido');
               }}
-              className="w-full rounded-lg border border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-900 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+              className="w-full rounded-lg border border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-900 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500"
             />
           </div>
 
@@ -82,7 +82,7 @@ export default function RegisterPage() {
                 if (input.validity.valueMissing) input.setCustomValidity('El correo es requerido');
                 else if (input.validity.typeMismatch) input.setCustomValidity('Ingresa un correo electrónico válido');
               }}
-              className="w-full rounded-lg border border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-900 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+              className="w-full rounded-lg border border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-900 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500"
             />
           </div>
 
@@ -109,7 +109,7 @@ export default function RegisterPage() {
           <button
             type="submit"
             disabled={loading || !form.username || !form.email || !form.password}
-            className="w-full rounded-lg bg-blue-600 hover:bg-blue-700 disabled:opacity-50 disabled:cursor-not-allowed text-white font-medium py-2 text-sm transition-colors"
+            className="w-full rounded-lg bg-brand-600 hover:bg-brand-700 disabled:opacity-50 disabled:cursor-not-allowed text-white font-medium py-2 text-sm transition-colors"
           >
             {loading ? 'Creando cuenta…' : 'Crear cuenta'}
           </button>
@@ -117,7 +117,7 @@ export default function RegisterPage() {
 
         <p className="mt-4 text-center text-sm text-gray-500 dark:text-gray-400">
           ¿Ya tienes cuenta?{' '}
-          <Link href="/login" className="text-blue-600 hover:underline">
+          <Link href="/login" className="text-brand-600 hover:underline">
             Inicia sesión
           </Link>
         </p>

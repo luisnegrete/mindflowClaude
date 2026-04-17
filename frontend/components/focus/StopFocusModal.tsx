@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import { useTranslations } from 'next-intl';
 import { StopFocusRequest } from '@/lib/types';
 
 interface Props {
@@ -9,7 +10,6 @@ interface Props {
   onSkip: () => void;
 }
 
-const COGNITIVE_LABELS = ['Muy fácil', 'Fácil', 'Normal', 'Difícil', 'Agotador'];
 const COGNITIVE_COLORS = [
   { active: 'bg-green-500 border-green-500', idle: 'border-green-200 text-green-600 dark:border-green-800 dark:text-green-400' },
   { active: 'bg-lime-500 border-lime-500',   idle: 'border-lime-200 text-lime-600 dark:border-lime-800 dark:text-lime-400' },
@@ -19,9 +19,11 @@ const COGNITIVE_COLORS = [
 ];
 
 const HAPPINESS_EMOJIS = ['😞', '😕', '😐', '🙂', '😄'];
-const HAPPINESS_LABELS = ['Muy mal', 'Mal', 'Regular', 'Bien', '¡Excelente!'];
 
 export default function StopFocusModal({ isPending, onConfirm, onSkip }: Props) {
+  const t = useTranslations('focus');
+  const COGNITIVE_LABELS = [t('cognitiveVeryLow'), t('cognitiveLow'), t('cognitiveMedium'), t('cognitiveHigh'), t('cognitiveVeryHigh')];
+  const HAPPINESS_LABELS = [t('happinessVeryLow'), t('happinessLow'), t('happinessMedium'), t('happinessHigh'), t('happinessVeryHigh')];
   const [cognitiveLoad, setCognitiveLoad] = useState<number | null>(null);
   const [happinessScore, setHappinessScore] = useState<number | null>(null);
   const [note, setNote] = useState('');
@@ -44,17 +46,17 @@ export default function StopFocusModal({ isPending, onConfirm, onSkip }: Props) 
         {/* Título */}
         <div>
           <h3 className="text-sm font-semibold text-gray-900 dark:text-gray-100">
-            Antes de cerrar…
+            {t('stopTitle')}
           </h3>
           <p className="text-xs text-gray-500 dark:text-gray-400 mt-0.5">
-            Tu respuesta ayuda a MindFlow a sugerirte mejores tareas.
+            {t('stopSubtitle')}
           </p>
         </div>
 
         {/* Carga cognitiva */}
         <div>
           <p className="text-xs font-medium text-gray-700 dark:text-gray-300 mb-2">
-            ¿Qué tan difícil fue la tarea?
+            {t('cognitive')}
           </p>
           <div className="flex gap-1.5">
             {[1, 2, 3, 4, 5].map((n) => {
@@ -77,8 +79,8 @@ export default function StopFocusModal({ isPending, onConfirm, onSkip }: Props) 
             })}
           </div>
           <div className="flex justify-between mt-1 px-0.5">
-            <span className="text-xs text-gray-400 dark:text-gray-500">Fácil</span>
-            <span className="text-xs text-gray-400 dark:text-gray-500">Difícil</span>
+            <span className="text-xs text-gray-400 dark:text-gray-500">{t('cognitiveLow')}</span>
+            <span className="text-xs text-gray-400 dark:text-gray-500">{t('cognitiveHigh')}</span>
           </div>
           <p className="mt-0.5 text-xs text-center text-gray-400 dark:text-gray-500 h-4">
             {cognitiveLoad !== null ? COGNITIVE_LABELS[cognitiveLoad - 1] : ''}
@@ -88,7 +90,7 @@ export default function StopFocusModal({ isPending, onConfirm, onSkip }: Props) 
         {/* Estado de ánimo con emojis */}
         <div>
           <p className="text-xs font-medium text-gray-700 dark:text-gray-300 mb-2">
-            ¿Cómo te sentiste con la tarea?
+            {t('happiness')}
           </p>
           <div className="flex gap-1.5">
             {HAPPINESS_EMOJIS.map((emoji, i) => {
@@ -101,7 +103,7 @@ export default function StopFocusModal({ isPending, onConfirm, onSkip }: Props) 
                   onClick={() => setHappinessScore(n)}
                   className={`flex-1 rounded-lg border py-2 text-lg transition-all ${
                     isSelected
-                      ? 'border-blue-500 bg-blue-50 dark:bg-blue-900/40 scale-110'
+                      ? 'border-brand-500 bg-brand-50 dark:bg-brand-900/40 scale-110'
                       : 'border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 opacity-50 hover:opacity-80'
                   }`}
                 >
@@ -118,14 +120,14 @@ export default function StopFocusModal({ isPending, onConfirm, onSkip }: Props) 
         {/* Nota opcional */}
         <div>
           <label className="block text-xs font-medium text-gray-700 dark:text-gray-300 mb-1">
-            Nota <span className="font-normal text-gray-400">(opcional)</span>
+            {t('noteLabel')} <span className="font-normal text-gray-400">{t('noteOptional')}</span>
           </label>
           <textarea
             value={note}
             onChange={(e) => setNote(e.target.value)}
-            placeholder="¿Algo que interrumpió tu flujo?"
+            placeholder={t('notePlaceholder')}
             rows={2}
-            className="w-full rounded-lg border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-800 px-3 py-2 text-xs resize-none focus:outline-none focus:ring-2 focus:ring-blue-500"
+            className="w-full rounded-lg border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-800 px-3 py-2 text-xs resize-none focus:outline-none focus:ring-2 focus:ring-brand-500"
           />
         </div>
 
@@ -137,15 +139,15 @@ export default function StopFocusModal({ isPending, onConfirm, onSkip }: Props) 
             disabled={isPending}
             className="flex-1 rounded-lg border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 text-xs font-medium text-gray-500 dark:text-gray-400 py-2.5 hover:bg-gray-50 dark:hover:bg-gray-700 disabled:opacity-50 transition-colors"
           >
-            Saltar encuesta
+            {t('stopCancel')}
           </button>
           <button
             type="button"
             onClick={handleConfirm}
             disabled={!canConfirm}
-            className="flex-1 rounded-lg bg-blue-600 hover:bg-blue-700 disabled:opacity-40 text-white text-xs font-medium py-2.5 transition-colors"
+            className="flex-1 rounded-lg bg-brand-600 hover:bg-brand-700 disabled:opacity-40 text-white text-xs font-medium py-2.5 transition-colors"
           >
-            {isPending ? 'Guardando…' : 'Finalizar sesión'}
+            {isPending ? '…' : t('stopConfirm')}
           </button>
         </div>
       </div>

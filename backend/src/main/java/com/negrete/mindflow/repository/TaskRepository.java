@@ -174,17 +174,17 @@ public interface TaskRepository extends JpaRepository<Task, Integer> {
                         """)
         List<Object[]> countCompletedByCategoryForUser(@Param("userId") Integer userId);
 
-        // Tareas rezagadas: PENDING, IN_PROGRESS o PAUSED de semanas anteriores
+        // Tareas rezagadas: PENDING, IN_PROGRESS o PAUSED con targetDate anterior a hoy
         @Query("""
                         SELECT t FROM Task t
                         WHERE t.user.userId = :userId
                           AND t.status IN ('PENDING', 'IN_PROGRESS', 'PAUSED')
-                          AND t.planningWeek < :currentMonday
-                        ORDER BY t.planningWeek ASC, t.isNonNegotiable DESC
+                          AND t.targetDate < :today
+                        ORDER BY t.targetDate ASC, t.isNonNegotiable DESC
                         """)
         List<Task> findOverdueTasks(
                         @Param("userId") Integer userId,
-                        @Param("currentMonday") LocalDate currentMonday);
+                        @Param("today") LocalDate today);
 
         // Conteo de No Negociables activos para un usuario en una fecha dada (excluye COMPLETED)
         @Query("""

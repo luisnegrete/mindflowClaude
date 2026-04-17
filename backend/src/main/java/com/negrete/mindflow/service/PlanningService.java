@@ -120,11 +120,11 @@ public class PlanningService {
         User user = resolveUser(email);
         Task original = resolveTask(taskId, user.getUserId());
 
-        LocalDate currentMonday = LocalDate.now().with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY));
+        LocalDate today = LocalDate.now();
 
-        if (original.getPlanningWeek() == null || !original.getPlanningWeek().isBefore(currentMonday)) {
+        if (original.getTargetDate() == null || !original.getTargetDate().isBefore(today)) {
             throw new IllegalStateException(
-                    "Solo se pueden diferir tareas de semanas anteriores.");
+                    "Solo se pueden diferir tareas con fecha objetivo en el pasado.");
         }
 
         if (original.getStatus() == TaskStatus.COMPLETED || original.getStatus() == TaskStatus.DEFERRED) {
@@ -159,8 +159,7 @@ public class PlanningService {
     @Transactional(readOnly = true)
     public List<TaskResponse> getOverdueTasks(String email) {
         User user = resolveUser(email);
-        LocalDate currentMonday = LocalDate.now().with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY));
-        return taskRepository.findOverdueTasks(user.getUserId(), currentMonday)
+        return taskRepository.findOverdueTasks(user.getUserId(), LocalDate.now())
                 .stream().map(TaskResponse::from).toList();
     }
 

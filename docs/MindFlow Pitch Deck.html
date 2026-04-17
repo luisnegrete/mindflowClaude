@@ -1,0 +1,832 @@
+<!DOCTYPE html>
+<html>
+<head>
+<title>MindFlow Pitch Deck.md</title>
+<meta http-equiv="Content-type" content="text/html;charset=UTF-8">
+
+<style>
+/* https://github.com/microsoft/vscode/blob/master/extensions/markdown-language-features/media/markdown.css */
+/*---------------------------------------------------------------------------------------------
+ *  Copyright (c) Microsoft Corporation. All rights reserved.
+ *  Licensed under the MIT License. See License.txt in the project root for license information.
+ *--------------------------------------------------------------------------------------------*/
+
+body {
+	font-family: var(--vscode-markdown-font-family, -apple-system, BlinkMacSystemFont, "Segoe WPC", "Segoe UI", "Ubuntu", "Droid Sans", sans-serif);
+	font-size: var(--vscode-markdown-font-size, 14px);
+	padding: 0 26px;
+	line-height: var(--vscode-markdown-line-height, 22px);
+	word-wrap: break-word;
+}
+
+#code-csp-warning {
+	position: fixed;
+	top: 0;
+	right: 0;
+	color: white;
+	margin: 16px;
+	text-align: center;
+	font-size: 12px;
+	font-family: sans-serif;
+	background-color:#444444;
+	cursor: pointer;
+	padding: 6px;
+	box-shadow: 1px 1px 1px rgba(0,0,0,.25);
+}
+
+#code-csp-warning:hover {
+	text-decoration: none;
+	background-color:#007acc;
+	box-shadow: 2px 2px 2px rgba(0,0,0,.25);
+}
+
+body.scrollBeyondLastLine {
+	margin-bottom: calc(100vh - 22px);
+}
+
+body.showEditorSelection .code-line {
+	position: relative;
+}
+
+body.showEditorSelection .code-active-line:before,
+body.showEditorSelection .code-line:hover:before {
+	content: "";
+	display: block;
+	position: absolute;
+	top: 0;
+	left: -12px;
+	height: 100%;
+}
+
+body.showEditorSelection li.code-active-line:before,
+body.showEditorSelection li.code-line:hover:before {
+	left: -30px;
+}
+
+.vscode-light.showEditorSelection .code-active-line:before {
+	border-left: 3px solid rgba(0, 0, 0, 0.15);
+}
+
+.vscode-light.showEditorSelection .code-line:hover:before {
+	border-left: 3px solid rgba(0, 0, 0, 0.40);
+}
+
+.vscode-light.showEditorSelection .code-line .code-line:hover:before {
+	border-left: none;
+}
+
+.vscode-dark.showEditorSelection .code-active-line:before {
+	border-left: 3px solid rgba(255, 255, 255, 0.4);
+}
+
+.vscode-dark.showEditorSelection .code-line:hover:before {
+	border-left: 3px solid rgba(255, 255, 255, 0.60);
+}
+
+.vscode-dark.showEditorSelection .code-line .code-line:hover:before {
+	border-left: none;
+}
+
+.vscode-high-contrast.showEditorSelection .code-active-line:before {
+	border-left: 3px solid rgba(255, 160, 0, 0.7);
+}
+
+.vscode-high-contrast.showEditorSelection .code-line:hover:before {
+	border-left: 3px solid rgba(255, 160, 0, 1);
+}
+
+.vscode-high-contrast.showEditorSelection .code-line .code-line:hover:before {
+	border-left: none;
+}
+
+img {
+	max-width: 100%;
+	max-height: 100%;
+}
+
+a {
+	text-decoration: none;
+}
+
+a:hover {
+	text-decoration: underline;
+}
+
+a:focus,
+input:focus,
+select:focus,
+textarea:focus {
+	outline: 1px solid -webkit-focus-ring-color;
+	outline-offset: -1px;
+}
+
+hr {
+	border: 0;
+	height: 2px;
+	border-bottom: 2px solid;
+}
+
+h1 {
+	padding-bottom: 0.3em;
+	line-height: 1.2;
+	border-bottom-width: 1px;
+	border-bottom-style: solid;
+}
+
+h1, h2, h3 {
+	font-weight: normal;
+}
+
+table {
+	border-collapse: collapse;
+}
+
+table > thead > tr > th {
+	text-align: left;
+	border-bottom: 1px solid;
+}
+
+table > thead > tr > th,
+table > thead > tr > td,
+table > tbody > tr > th,
+table > tbody > tr > td {
+	padding: 5px 10px;
+}
+
+table > tbody > tr + tr > td {
+	border-top: 1px solid;
+}
+
+blockquote {
+	margin: 0 7px 0 5px;
+	padding: 0 16px 0 10px;
+	border-left-width: 5px;
+	border-left-style: solid;
+}
+
+code {
+	font-family: Menlo, Monaco, Consolas, "Droid Sans Mono", "Courier New", monospace, "Droid Sans Fallback";
+	font-size: 1em;
+	line-height: 1.357em;
+}
+
+body.wordWrap pre {
+	white-space: pre-wrap;
+}
+
+pre:not(.hljs),
+pre.hljs code > div {
+	padding: 16px;
+	border-radius: 3px;
+	overflow: auto;
+}
+
+pre code {
+	color: var(--vscode-editor-foreground);
+	tab-size: 4;
+}
+
+/** Theming */
+
+.vscode-light pre {
+	background-color: rgba(220, 220, 220, 0.4);
+}
+
+.vscode-dark pre {
+	background-color: rgba(10, 10, 10, 0.4);
+}
+
+.vscode-high-contrast pre {
+	background-color: rgb(0, 0, 0);
+}
+
+.vscode-high-contrast h1 {
+	border-color: rgb(0, 0, 0);
+}
+
+.vscode-light table > thead > tr > th {
+	border-color: rgba(0, 0, 0, 0.69);
+}
+
+.vscode-dark table > thead > tr > th {
+	border-color: rgba(255, 255, 255, 0.69);
+}
+
+.vscode-light h1,
+.vscode-light hr,
+.vscode-light table > tbody > tr + tr > td {
+	border-color: rgba(0, 0, 0, 0.18);
+}
+
+.vscode-dark h1,
+.vscode-dark hr,
+.vscode-dark table > tbody > tr + tr > td {
+	border-color: rgba(255, 255, 255, 0.18);
+}
+
+</style>
+
+<style>
+/* Tomorrow Theme */
+/* http://jmblog.github.com/color-themes-for-google-code-highlightjs */
+/* Original theme - https://github.com/chriskempson/tomorrow-theme */
+
+/* Tomorrow Comment */
+.hljs-comment,
+.hljs-quote {
+	color: #8e908c;
+}
+
+/* Tomorrow Red */
+.hljs-variable,
+.hljs-template-variable,
+.hljs-tag,
+.hljs-name,
+.hljs-selector-id,
+.hljs-selector-class,
+.hljs-regexp,
+.hljs-deletion {
+	color: #c82829;
+}
+
+/* Tomorrow Orange */
+.hljs-number,
+.hljs-built_in,
+.hljs-builtin-name,
+.hljs-literal,
+.hljs-type,
+.hljs-params,
+.hljs-meta,
+.hljs-link {
+	color: #f5871f;
+}
+
+/* Tomorrow Yellow */
+.hljs-attribute {
+	color: #eab700;
+}
+
+/* Tomorrow Green */
+.hljs-string,
+.hljs-symbol,
+.hljs-bullet,
+.hljs-addition {
+	color: #718c00;
+}
+
+/* Tomorrow Blue */
+.hljs-title,
+.hljs-section {
+	color: #4271ae;
+}
+
+/* Tomorrow Purple */
+.hljs-keyword,
+.hljs-selector-tag {
+	color: #8959a8;
+}
+
+.hljs {
+	display: block;
+	overflow-x: auto;
+	color: #4d4d4c;
+	padding: 0.5em;
+}
+
+.hljs-emphasis {
+	font-style: italic;
+}
+
+.hljs-strong {
+	font-weight: bold;
+}
+</style>
+
+<style>
+/*
+ * Markdown PDF CSS
+ */
+
+ body {
+	font-family: -apple-system, BlinkMacSystemFont, "Segoe WPC", "Segoe UI", "Ubuntu", "Droid Sans", sans-serif, "Meiryo";
+	padding: 0 12px;
+}
+
+pre {
+	background-color: #f8f8f8;
+	border: 1px solid #cccccc;
+	border-radius: 3px;
+	overflow-x: auto;
+	white-space: pre-wrap;
+	overflow-wrap: break-word;
+}
+
+pre:not(.hljs) {
+	padding: 23px;
+	line-height: 19px;
+}
+
+blockquote {
+	background: rgba(127, 127, 127, 0.1);
+	border-color: rgba(0, 122, 204, 0.5);
+}
+
+.emoji {
+	height: 1.4em;
+}
+
+code {
+	font-size: 14px;
+	line-height: 19px;
+}
+
+/* for inline code */
+:not(pre):not(.hljs) > code {
+	color: #C9AE75; /* Change the old color so it seems less like an error */
+	font-size: inherit;
+}
+
+/* Page Break : use <div class="page"/> or <div class="page"></div> to insert page break
+-------------------------------------------------------- */
+.page {
+	page-break-after: always;
+}
+
+</style>
+
+<script src="https://unpkg.com/mermaid/dist/mermaid.min.js"></script>
+</head>
+<body>
+  <script>
+    mermaid.initialize({
+      startOnLoad: true,
+      theme: document.body.classList.contains('vscode-dark') || document.body.classList.contains('vscode-high-contrast')
+          ? 'dark'
+          : 'default'
+    });
+  </script>
+<!-- _class: cover -->
+<div class="badge">Producto · Abril 2026</div>
+<h1 id="-mindflow">🧠 MindFlow</h1>
+<p><strong>El cerebro externo que los equipos de alto rendimiento necesitan.</strong></p>
+<p><em>Captura · Planifica · Enfócate · Aprende</em></p>
+<hr>
+<h2 id="el-problema-real">El problema real</h2>
+<blockquote>
+<p>&quot;Tengo muchas tareas pero no sé por cuál empezar.&quot;</p>
+</blockquote>
+<br>
+<div class="columns">
+<div>
+<p><strong>La mente dispersa moderna</strong></p>
+<ul>
+<li>El trabajador promedio cambia de tarea cada <strong>3 minutos</strong></li>
+<li><strong>43%</strong> del tiempo se pierde en reorientar el foco</li>
+<li>Las listas de tareas generan ansiedad, no claridad</li>
+<li>Las herramientas actuales premian la <em>cantidad</em>, no la <em>intención</em></li>
+</ul>
+</div>
+<div>
+<p><strong>Lo que falta en el mercado</strong></p>
+<div class="card">💭 Captura instantánea sin fricción</div>
+<br>
+<div class="card">🎯 Enfoque en lo que realmente importa hoy</div>
+<br>
+<div class="card">📊 Datos de bienestar, no solo de productividad</div>
+</div>
+</div>
+<hr>
+<h2 id="la-solución-mindflow">La solución: MindFlow</h2>
+<br>
+<div style="text-align:center; margin-bottom:32px;">
+  <span class="pill">Captura</span>
+  <span style="color:#6b7280;">→</span>
+  <span class="pill">Planifica</span>
+  <span style="color:#6b7280;">→</span>
+  <span class="pill">Enfócate</span>
+  <span style="color:#6b7280;">→</span>
+  <span class="pill-purple">Aprende</span>
+  <span style="color:#6b7280;">→</span>
+  <span class="pill-green">Crece</span>
+</div>
+<p>MindFlow es un <strong>sistema de soporte cognitivo</strong> que transforma la gestión de tareas en un ciclo de mejora continua. No es otra lista — es un proceso.</p>
+<div class="columns-3">
+<div class="card">
+<p><strong>🏃 Sin fricción</strong>
+Captura una idea en menos de 2 segundos. Sin categorías obligatorias, sin formularios.</p>
+</div>
+<div class="card">
+<p><strong>🧭 Con intención</strong>
+Planifica tu semana alrededor de lo que no es negociable. El sistema te protege del exceso.</p>
+</div>
+<div class="card">
+<p><strong>📈 Con aprendizaje</strong>
+Descubre si tus tareas más pesadas coinciden con tus peores momentos del día.</p>
+</div>
+</div>
+<hr>
+<h2 id="-captura-rápida--quick-in">⚡ Captura Rápida — Quick-In</h2>
+<blockquote>
+<p>&quot;Tuve una idea en la reunión. Estaba en mi inbox en 2 segundos.&quot;</p>
+</blockquote>
+<br>
+<div class="columns">
+<div>
+<p><strong>El problema que resuelve</strong></p>
+<p>La fricción de capturar interrumpe el flujo. Si anotar algo toma más de 5 segundos, se pierde o distrae.</p>
+<p><strong>Cómo funciona</strong></p>
+<ol>
+<li>Un campo de texto siempre visible en el dashboard</li>
+<li>Enter → la tarea aparece en el <strong>Inbox</strong> al instante (Optimistic UI)</li>
+<li>Sin campos obligatorios — solo el título</li>
+<li>El enriquecimiento (categoría, prioridad, tiempo) es opcional y posterior</li>
+</ol>
+</div>
+<div>
+<div class="card-accent">
+<p><strong>Estado en el sistema</strong></p>
+<pre class="hljs"><code><div>RAW  →  enriquecimiento posterior
+         ↓
+      PENDING  →  planificación
+</div></code></pre>
+</div>
+<br>
+<div class="card">
+<p>✅ <strong>Respuesta del servidor en &lt; 150 ms</strong>
+✅ <strong>Rollback automático si falla la red</strong>
+✅ <strong>Disponible en móvil y desktop</strong></p>
+</div>
+</div>
+</div>
+<hr>
+<h2 id="-planificación-semanal-intencional">📅 Planificación Semanal Intencional</h2>
+<blockquote>
+<p>&quot;Arrastro mis tareas del inbox al día que corresponde. El sistema me avisa si me paso de 8 horas.&quot;</p>
+</blockquote>
+<br>
+<div class="columns">
+<div>
+<p><strong>Contenedor Semanal</strong></p>
+<ul>
+<li>Vista de 7 días con drag &amp; drop</li>
+<li>Límite de <strong>8h por día</strong> (respeta la capacidad real)</li>
+<li>Días pasados bloqueados — no se puede planificar en el pasado</li>
+</ul>
+<p><strong>Los 3 No Negociables (NN)</strong></p>
+<ul>
+<li>Máximo 3 compromisos críticos por día</li>
+<li>Resaltados visualmente con indicador naranja</li>
+<li>El sistema bloquea el cuarto NN automáticamente</li>
+</ul>
+</div>
+<div>
+<div class="card">
+<p><strong>¿Por qué 3?</strong></p>
+<p>El método de los &quot;3 triunfos diarios&quot; viene de la psicología cognitiva: el cerebro puede sostener atención profunda en 3 prioridades antes de entrar en sobrecarga.</p>
+</div>
+<br>
+<p><strong>Tareas rezagadas</strong>
+Las tareas no completadas de semanas anteriores aparecen destacadas en ámbar. Un clic las <em>retoma</em> sin perder el historial.</p>
+</div>
+</div>
+<hr>
+<h2 id="-smart-pick--qué-hago-ahora">🤖 Smart Pick — &quot;¿Qué hago ahora?&quot;</h2>
+<blockquote>
+<p>&quot;Cuando no sé por dónde empezar, presiono el botón y el sistema me sugiere la tarea correcta.&quot;</p>
+</blockquote>
+<br>
+<div class="columns">
+<div>
+<p><strong>El algoritmo considera:</strong></p>
+<ol>
+<li>🔥 Tareas con <code>targetDate = hoy</code> → primero</li>
+<li>▶️ Tareas <code>IN_PROGRESS</code> o <code>PAUSED</code> → siempre visibles (retomar es más eficiente que empezar)</li>
+<li>📋 Tareas <code>PENDING</code> dentro de la capacidad disponible del día</li>
+<li>⭐ No Negociables y prioridad Alta → al frente</li>
+</ol>
+</div>
+<div>
+<div class="card">
+<p><strong>Barra de capacidad diaria</strong></p>
+<pre class="hljs"><code><div>Disponible: 3h 20m / 8h
+████████████░░░░░░░░░░  42%
+</div></code></pre>
+<p>La decisión es visible antes de aceptar la sugerencia.</p>
+</div>
+<br>
+<div class="card-accent">
+<p>💡 Seleccionar una tarea abre el <strong>Focus Timer</strong> directamente. El cambio de tarea abandona la sesión anterior sin pérdida de datos.</p>
+</div>
+</div>
+</div>
+<hr>
+<h2 id="️-focus-timer--modo-enfoque">⏱️ Focus Timer — Modo Enfoque</h2>
+<blockquote>
+<p>&quot;Al activar el timer, la pantalla se limpia. Solo existe la tarea y el tiempo.&quot;</p>
+</blockquote>
+<br>
+<div class="columns">
+<div>
+<p><strong>Diseñado para el trabajo profundo</strong></p>
+<ul>
+<li>Cronómetro preciso con <strong>Web Worker</strong> — no se degrada en pestañas en background</li>
+<li>Si el usuario se distrae: detección de inactividad a los <strong>10 min</strong> → nudge inteligente</li>
+<li>Si no responde en 12 min: <strong>auto-pause</strong> automático con persistencia en BD</li>
+<li>Al cerrar la pestaña: pausa automática vía <code>fetch keepalive</code></li>
+</ul>
+</div>
+<div>
+<p><strong>Al finalizar</strong></p>
+<div class="card">
+<p>El usuario registra:</p>
+<ul>
+<li>😓 <strong>Carga Cognitiva</strong> (1–5)</li>
+<li>😊 <strong>Nivel de Felicidad</strong> (1–5)</li>
+<li>📝 Nota de interrupción (opcional)</li>
+</ul>
+<p><em>Estos datos alimentan el Analytics.</em></p>
+</div>
+<br>
+<div class="card-accent">
+<p>El tiempo acumulado <strong>nunca se pierde</strong> — si la sesión se interrumpe, el próximo start retoma desde donde quedó.</p>
+</div>
+</div>
+</div>
+<hr>
+<h2 id="-analytics--el-espejo-de-datos">📊 Analytics — El espejo de datos</h2>
+<blockquote>
+<p>&quot;No solo cuánto trabajé — cómo me sentí haciéndolo.&quot;</p>
+</blockquote>
+<br>
+<div class="columns">
+<div>
+<p><strong>Dashboard de 5 métricas</strong></p>
+<div class="card" style="margin-bottom:12px;">
+📈 <strong>Resumen de productividad</strong><br>
+<span style="font-size:0.9rem;">Tareas, tasa de completado, focus total, nivel</span>
+</div>
+<div class="card" style="margin-bottom:12px;">
+🗓️ <strong>Intención vs Realidad</strong><br>
+<span style="font-size:0.9rem;">Lo planeado vs lo completado cada semana</span>
+</div>
+<div class="card">
+💡 <strong>Flow Index</strong><br>
+<span style="font-size:0.9rem;">Promedio ponderado: tiempo × felicidad</span>
+</div>
+</div>
+<div>
+<p><strong>Cuadrante de Flow</strong></p>
+<pre class="hljs"><code><div>Felicidad ▲
+   5 │ Fácil  │ Gratificante
+     │        │
+   3 │────────┼────────
+     │        │
+   1 │ Vacío  │ Drenante
+     └────────┴───────► Carga
+              3         5
+</div></code></pre>
+<p>Identifica visualmente qué tareas te dan energía y cuáles te agotan.</p>
+<p><strong>Desglose por categoría</strong>
+Donut chart con tiempo de foco y % de completado por área de trabajo.</p>
+</div>
+</div>
+<hr>
+<h2 id="-gamificación--progresión-con-consecuencias">🎮 Gamificación — Progresión con consecuencias</h2>
+<blockquote>
+<p>&quot;Subir de nivel se siente bien. Perder la racha duele. Ambas cosas funcionan.&quot;</p>
+</blockquote>
+<br>
+<div class="columns">
+<div>
+<p><strong>Sistema de XP y niveles</strong></p>
+<table>
+<thead>
+<tr>
+<th>Nivel</th>
+<th>Nombre</th>
+<th>XP necesario</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td>Aprendiz</td>
+<td>100</td>
+</tr>
+<tr>
+<td>3</td>
+<td>Pensador</td>
+<td>520</td>
+</tr>
+<tr>
+<td>5</td>
+<td>Estratega</td>
+<td>1,118</td>
+</tr>
+<tr>
+<td>8</td>
+<td>Visionario</td>
+<td>2,263</td>
+</tr>
+<tr>
+<td>10</td>
+<td>Maestro</td>
+<td>3,162</td>
+</tr>
+</tbody>
+</table>
+<p><em>Fórmula: <code>100 × nivel^1.5</code></em></p>
+</div>
+<div>
+<p><strong>Mecánicas de penalización (motivación real)</strong></p>
+<div class="card" style="margin-bottom:10px;">
+💔 <strong>Racha rota</strong> → −10 XP<br>
+<span style="font-size:0.9rem;">Si no completaste nada ayer</span>
+</div>
+<div class="card" style="margin-bottom:10px;">
+❌ <strong>NN incompleto</strong> → −20 XP por tarea<br>
+<span style="font-size:0.9rem;">Evaluado a las 23:55 cada día</span>
+</div>
+<div class="card">
+📉 <strong>Bajada de nivel</strong><br>
+<span style="font-size:0.9rem;">Si el XP cae por debajo del umbral — con modal motivacional</span>
+</div>
+</div>
+</div>
+<hr>
+<!-- _class: dark -->
+<h2 id="️-stack-tecnológico">🏗️ Stack Tecnológico</h2>
+<p><em>Construido para durar. Cada decisión tiene un porqué.</em></p>
+<br>
+<div class="columns">
+<div>
+<p><strong>Backend</strong>
+<span class="pill">Java 17</span> <span class="pill">Spring Boot 3</span>
+<span class="pill">PostgreSQL</span> <span class="pill">Redis</span>
+<span class="pill">WebSocket STOMP</span> <span class="pill">Flyway</span>
+<span class="pill">JWT + Refresh Token</span></p>
+<br>
+<p><strong>Arquitectura</strong></p>
+<ul>
+<li>Spring Events desacoplados para Gamificación</li>
+<li>Redis para estado efímero del Focus Timer</li>
+<li><code>@Transactional(REQUIRES_NEW)</code> para penalizaciones</li>
+<li>Scheduled jobs para racha y penalizaciones NN</li>
+</ul>
+</div>
+<div>
+<p><strong>Frontend</strong>
+<span class="pill-purple">Next.js 14 App Router</span>
+<span class="pill-purple">TypeScript</span>
+<span class="pill-purple">TanStack Query</span>
+<span class="pill-purple">Tailwind CSS</span>
+<span class="pill-purple">Framer Motion</span>
+<span class="pill-purple">Recharts</span>
+<span class="pill-purple">dnd-kit</span></p>
+<br>
+<p><strong>Decisiones clave</strong></p>
+<ul>
+<li>Optimistic UI en todas las mutaciones</li>
+<li>Web Worker para cronómetro preciso en background</li>
+<li>Zustand + persist para estado de auth</li>
+<li><code>staleTime: Infinity</code> en datos de sistema</li>
+</ul>
+</div>
+</div>
+<hr>
+<!-- _class: dark -->
+<h2 id="-calidad-y-confiabilidad">🔒 Calidad y Confiabilidad</h2>
+<br>
+<div class="columns-3">
+<div style="text-align:center;">
+<div class="metric">91</div>
+<div class="metric-label">Casos de prueba<br>API (Backend)</div>
+</div>
+<div style="text-align:center;">
+<div class="metric">128</div>
+<div class="metric-label">Casos de prueba<br>Frontend</div>
+</div>
+<div style="text-align:center;">
+<div class="metric">15</div>
+<div class="metric-label">Sprints<br>completados</div>
+</div>
+</div>
+<br>
+<div class="columns">
+<div>
+<p><strong>Garantías técnicas</strong></p>
+<ul>
+<li>Diferimiento atómico (<code>@Transactional</code>) — no hay DEFERRED sin clon</li>
+<li>XP nunca negativo (<code>Math.max(0, xp - loss)</code>)</li>
+<li>Nivel mínimo garantizado: nivel 1</li>
+<li>Sesión de Focus nunca pierde tiempo acumulado</li>
+<li>Rollback automático en toda la UI</li>
+</ul>
+</div>
+<div>
+<p><strong>Cobertura de documentación</strong></p>
+<ul>
+<li>PRD v1.5 · Roadmap v1.3</li>
+<li>Doc. Técnica Backend v1.6 · Frontend v1.3</li>
+<li>Plan de pruebas BE + FE</li>
+<li>Matrices de trazabilidad RF → TC</li>
+<li>Colecciones Bruno para cada endpoint</li>
+</ul>
+</div>
+</div>
+<hr>
+<h2 id="️-estado-actual-y-roadmap">🗺️ Estado actual y roadmap</h2>
+<br>
+<p><strong>Completado (S1–S15)</strong></p>
+<p><span class="pill-green">✅ Auth + Inbox</span>
+<span class="pill-green">✅ Planificación Semanal</span>
+<span class="pill-green">✅ Focus Timer</span>
+<span class="pill-green">✅ Smart Pick</span>
+<span class="pill-green">✅ Tareas Rezagadas</span>
+<span class="pill-green">✅ Analytics Dashboard</span>
+<span class="pill-green">✅ Gamificación + Penalizaciones</span></p>
+<br>
+<p><strong>Próximos sprints</strong></p>
+<table>
+<thead>
+<tr>
+<th>Sprint</th>
+<th>Feature</th>
+<th>Valor</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>S16</td>
+<td>Badges y logros desbloqueables</td>
+<td>Hitos motivacionales personalizados</td>
+</tr>
+<tr>
+<td>S17</td>
+<td>Modo colaborativo (equipos)</td>
+<td>Visibilidad de cargas entre miembros</td>
+</tr>
+<tr>
+<td>S18</td>
+<td>Notificaciones push + recordatorios</td>
+<td>Cierre del ciclo offline</td>
+</tr>
+<tr>
+<td>S19</td>
+<td>App móvil nativa (React Native)</td>
+<td>Captura desde cualquier contexto</td>
+</tr>
+<tr>
+<td>S20</td>
+<td>IA: sugerencias de planificación</td>
+<td>Aprendizaje de patrones personales</td>
+</tr>
+</tbody>
+</table>
+<hr>
+<h2 id="-por-qué-mindflow-gana">🎯 ¿Por qué MindFlow gana?</h2>
+<br>
+<div class="columns">
+<div>
+<p><strong>vs. Todoist / Things</strong>
+Los gestores de tareas clásicos listan — MindFlow <em>procesa</em>. La diferencia entre un inbox lleno y un día intencional.</p>
+<br>
+<p><strong>vs. Notion / ClickUp</strong>
+Exceso de configuración, ausencia de flujo. MindFlow tiene opiniones: 3 NN, 8h máximo, una tarea a la vez.</p>
+<br>
+<p><strong>vs. Forest / Pomodoro apps</strong>
+El timer solo no basta. MindFlow conecta el tiempo de foco con datos de bienestar, planificación y progresión.</p>
+</div>
+<div>
+<div class="card" style="border-left-color: #7c3aed;">
+<p><strong>El diferenciador real</strong></p>
+<p>MindFlow es la primera herramienta que conecta los 4 pilares:</p>
+<ol>
+<li><strong>Captura</strong> sin fricción</li>
+<li><strong>Planificación</strong> con límites intencionales</li>
+<li><strong>Ejecución</strong> con datos de bienestar</li>
+<li><strong>Retroalimentación</strong> gamificada con consecuencias reales</li>
+</ol>
+<p><em>No es una lista. Es un sistema.</em></p>
+</div>
+</div>
+</div>
+<hr>
+<!-- _class: accent -->
+<h2 id="únete-a-mindflow">Únete a MindFlow</h2>
+<br>
+<p><strong>Para equipos técnicos</strong>
+El stack está documentado, los endpoints están probados, las colecciones Bruno están listas. El onboarding de un nuevo developer toma horas, no días.</p>
+<br>
+<p><strong>Para usuarios finales</strong>
+Si alguna vez terminaste el día sin saber qué hiciste, o empezaste la semana con buenas intenciones y la terminaste con culpa — MindFlow es para ti.</p>
+<br>
+<hr>
+<p><em>&quot;La productividad no es hacer más cosas. Es hacer las cosas correctas, en el momento correcto, sin destruirte en el proceso.&quot;</em></p>
+<br>
+<p><strong>José Luis Negrete</strong> · Fundador &amp; Developer
+📧 Disponible para demos y conversaciones</p>
+<p><em>MindFlow v1.5 · Abril 2026</em></p>
+
+</body>
+</html>

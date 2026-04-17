@@ -64,7 +64,7 @@ export default function LoginPage() {
                 if (input.validity.valueMissing) input.setCustomValidity('El correo es requerido');
                 else if (input.validity.typeMismatch) input.setCustomValidity('Ingresa un correo electrónico válido');
               }}
-              className="w-full rounded-lg border border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-900 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+              className="w-full rounded-lg border border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-900 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500"
             />
           </div>
 
@@ -89,7 +89,7 @@ export default function LoginPage() {
           <button
             type="submit"
             disabled={loading}
-            className="w-full rounded-lg bg-blue-600 hover:bg-blue-700 disabled:opacity-50 text-white font-medium py-2 text-sm transition-colors"
+            className="w-full rounded-lg bg-brand-600 hover:bg-brand-700 disabled:opacity-50 text-white font-medium py-2 text-sm transition-colors"
           >
             {loading ? 'Iniciando sesión…' : 'Iniciar sesión'}
           </button>
@@ -97,7 +97,7 @@ export default function LoginPage() {
 
         <p className="mt-4 text-center text-sm text-gray-500 dark:text-gray-400">
           ¿No tienes cuenta?{' '}
-          <Link href="/register" className="text-blue-600 hover:underline">
+          <Link href="/register" className="text-brand-600 hover:underline">
             Regístrate
           </Link>
         </p>
