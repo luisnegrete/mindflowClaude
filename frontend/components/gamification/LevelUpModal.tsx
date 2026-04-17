@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useRef } from 'react';
+import { useTranslations } from 'next-intl';
 import { motion, AnimatePresence } from 'framer-motion';
 import confetti from 'canvas-confetti';
 
@@ -11,6 +12,7 @@ interface Props {
 }
 
 export default function LevelUpModal({ level, levelLabel, onClose }: Props) {
+  const t = useTranslations('gamification');
   const hasConfettiRef = useRef(false);
 
   useEffect(() => {
@@ -58,7 +60,7 @@ export default function LevelUpModal({ level, levelLabel, onClose }: Props) {
         onClick={onClose}
       >
         <motion.div
-          className="relative w-full max-w-sm rounded-3xl border border-indigo-200 dark:border-indigo-800 bg-white dark:bg-gray-900 shadow-2xl px-8 py-10 text-center"
+          className="relative w-full max-w-sm rounded-3xl border border-brand-200 dark:border-brand-800 bg-white dark:bg-gray-900 shadow-2xl px-8 py-10 text-center"
           initial={{ scale: 0.7, opacity: 0 }}
           animate={{ scale: 1, opacity: 1 }}
           exit={{ scale: 0.85, opacity: 0 }}
@@ -76,12 +78,12 @@ export default function LevelUpModal({ level, levelLabel, onClose }: Props) {
           </motion.div>
 
           <motion.p
-            className="text-xs font-semibold uppercase tracking-widest text-indigo-500 dark:text-indigo-400 mb-1"
+            className="text-xs font-semibold uppercase tracking-widest text-brand-500 dark:text-brand-400 mb-1"
             initial={{ opacity: 0, y: 8 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ delay: 0.2 }}
           >
-            ¡Subiste de nivel!
+            {t('levelUp')}
           </motion.p>
 
           <motion.h2
@@ -90,11 +92,11 @@ export default function LevelUpModal({ level, levelLabel, onClose }: Props) {
             animate={{ opacity: 1, y: 0 }}
             transition={{ delay: 0.3 }}
           >
-            Nivel {level}
+            {t('level')} {level}
           </motion.h2>
 
           <motion.p
-            className="text-lg font-semibold text-indigo-600 dark:text-indigo-400 mb-6"
+            className="text-lg font-semibold text-brand-600 dark:text-brand-400 mb-6"
             initial={{ opacity: 0, y: 8 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ delay: 0.4 }}
@@ -103,13 +105,13 @@ export default function LevelUpModal({ level, levelLabel, onClose }: Props) {
           </motion.p>
 
           <motion.button
-            className="w-full rounded-xl bg-indigo-600 hover:bg-indigo-700 active:bg-indigo-800 text-white font-semibold py-3 transition-colors"
+            className="w-full rounded-xl bg-brand-600 hover:bg-brand-700 active:bg-brand-800 text-white font-semibold py-3 transition-colors"
             initial={{ opacity: 0, y: 8 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ delay: 0.5 }}
             onClick={onClose}
           >
-            ¡Seguir adelante!
+            {t('close')}
           </motion.button>
         </motion.div>
       </motion.div>

@@ -8,6 +8,7 @@ import { TaskResponse, WeeklyContainerResponse } from '@/lib/types';
 import { useDeleteTask } from '@/hooks/useDeleteTask';
 import { useAssignToWeek } from '@/hooks/useAssignToWeek';
 import { weeklyQueryKey } from '@/hooks/useWeeklyContainer';
+import { useTranslations } from 'next-intl';
 import { getMondayOf, toISODate, getWeekDays, formatDayLabel, isPast, formatMinutes } from '@/lib/dates';
 import TaskEditPanel from './TaskEditPanel';
 
@@ -18,6 +19,7 @@ interface Props {
 const SWIPE_THRESHOLD = 80;
 
 export default function InboxCard({ task }: Props) {
+  const t = useTranslations('inbox');
   const { mutate: deleteTask, isPending: deleting } = useDeleteTask();
   const { mutate: assignToWeek, isPending: assigning } = useAssignToWeek();
   const queryClient = useQueryClient();
@@ -83,7 +85,7 @@ export default function InboxCard({ task }: Props) {
   function handlePlanDay(targetDate: string) {
     // Validación: tiempo estimado obligatorio para planificar
     if (!task.estimatedMinutes || task.estimatedMinutes <= 0) {
-      setNnPlanError('Esta tarea no tiene tiempo estimado. Edítala y asígnale una duración antes de planificarla.');
+      setNnPlanError(t('nnNoTime'));
       return;
     }
 
@@ -95,7 +97,7 @@ export default function InboxCard({ task }: Props) {
 
       if (dayNnCount >= 3) {
         const label = formatDayLabel(new Date(targetDate + 'T00:00:00'));
-        setNnPlanError(`El día ${label} ya tiene 3 tareas No Negociables. Elige otro día o libera un espacio.`);
+        setNnPlanError(t('nnLimit', { day: label }));
         return;
       }
     }
@@ -115,7 +117,7 @@ export default function InboxCard({ task }: Props) {
       if (dayMinutes + taskMinutes > 480) {
         const label = formatDayLabel(new Date(targetDate + 'T00:00:00'));
         setNnPlanError(
-          `El día ${label} ya tiene ${formatMinutes(dayMinutes)} planificados. Agregar esta tarea (${formatMinutes(taskMinutes)}) superaría el límite de 8h.`,
+          t('timeLimit', { day: label, planned: formatMinutes(dayMinutes), task: formatMinutes(taskMinutes) }),
         );
         return;
       }
@@ -166,7 +168,7 @@ export default function InboxCard({ task }: Props) {
               <span title="No Negociable" className="shrink-0 h-2 w-2 rounded-full bg-orange-500" />
             )}
             <p
-              className="text-sm truncate cursor-pointer hover:text-blue-600 dark:hover:text-blue-400 transition-colors"
+              className="text-sm truncate cursor-pointer hover:text-brand-600 dark:hover:text-brand-400 transition-colors"
               onClick={() => { setConfirming(false); setPlanning(false); setEditing((v) => !v); }}
             >
               {task.title}
@@ -181,7 +183,7 @@ export default function InboxCard({ task }: Props) {
               disabled={assigning}
               aria-label="Planificar tarea"
               title="Planificar"
-              className="text-gray-400 hover:text-blue-500 transition-colors p-1"
+              className="text-gray-400 hover:text-brand-500 transition-colors p-1"
             >
               <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
@@ -228,11 +230,11 @@ export default function InboxCard({ task }: Props) {
           onClick={() => setPlanning(false)}
         >
           <div
-            className="w-full max-w-sm rounded-xl border border-blue-200 dark:border-blue-900 bg-blue-50 dark:bg-blue-950 px-4 py-4"
+            className="w-full max-w-sm rounded-xl border border-brand-200 dark:border-brand-900 bg-brand-50 dark:bg-brand-950 px-4 py-4"
             onClick={(e) => e.stopPropagation()}
           >
-            <p className="text-sm font-semibold text-blue-700 dark:text-blue-300 mb-3">
-              ¿A qué día planificas esta tarea?
+            <p className="text-sm font-semibold text-brand-700 dark:text-brand-300 mb-3">
+              {t('planTitle')}
             </p>
 
             {nnPlanError && (
@@ -250,7 +252,7 @@ export default function InboxCard({ task }: Props) {
                     key={dateStr}
                     onClick={() => handlePlanDay(dateStr)}
                     disabled={assigning}
-                    className="rounded-lg border border-blue-300 dark:border-blue-700 bg-white dark:bg-gray-900 px-3 py-1.5 text-xs font-medium hover:bg-blue-100 dark:hover:bg-blue-900 transition-colors capitalize disabled:opacity-50"
+                    className="rounded-lg border border-brand-300 dark:border-brand-700 bg-white dark:bg-gray-900 px-3 py-1.5 text-xs font-medium hover:bg-brand-100 dark:hover:bg-brand-900 transition-colors capitalize disabled:opacity-50"
                   >
                     {formatDayLabel(day)}
                   </button>
@@ -261,7 +263,7 @@ export default function InboxCard({ task }: Props) {
               onClick={() => { setPlanning(false); setNnPlanError(null); }}
               className="mt-3 text-xs text-gray-400 hover:text-gray-600 dark:hover:text-gray-300 transition-colors"
             >
-              Cancelar
+              {t('planCancel')}
             </button>
           </div>
         </div>
@@ -270,20 +272,20 @@ export default function InboxCard({ task }: Props) {
       {/* Confirmación de eliminación */}
       {confirming && (
         <div className="flex items-center justify-between rounded-xl border border-red-200 dark:border-red-900 bg-red-50 dark:bg-red-950 px-4 py-2 text-sm">
-          <span className="text-red-700 dark:text-red-300">¿Eliminar esta tarea?</span>
+          <span className="text-red-700 dark:text-red-300">{t('confirmDelete')}</span>
           <div className="flex gap-2">
             <button
               onClick={cancelDelete}
               className="text-gray-500 hover:text-gray-700 dark:hover:text-gray-300 px-2 py-1 rounded transition-colors"
             >
-              Cancelar
+              {t('confirmDeleteNo')}
             </button>
             <button
               onClick={confirmDelete}
               disabled={deleting}
               className="bg-red-500 hover:bg-red-600 disabled:opacity-50 text-white px-3 py-1 rounded text-xs font-medium transition-colors"
             >
-              {deleting ? '…' : 'Sí, eliminar'}
+              {deleting ? '…' : t('confirmDeleteYes')}
             </button>
           </div>
         </div>

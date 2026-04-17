@@ -22,12 +22,14 @@ import { useAuthStore } from '@/store/authStore';
 import { useAssignToWeek } from '@/hooks/useAssignToWeek';
 import { weeklyQueryKey } from '@/hooks/useWeeklyContainer';
 import { useGamification } from '@/hooks/useGamification';
+import { useTranslations } from 'next-intl';
 import { getMondayOf, toISODate, formatDayLabel, formatMinutes } from '@/lib/dates';
 import { TaskResponse, WeeklyContainerResponse } from '@/lib/types';
 import SmartPickPanel from '@/components/focus/SmartPickPanel';
 import FocusTimerView from '@/components/focus/FocusTimerView';
 
 export default function DashboardPage() {
+  const t = useTranslations('dashboard');
   const user = useAuthStore((s) => s.user);
   const hasHydrated = useAuthStore((s) => s._hasHydrated);
   const { mutate: assignToWeek } = useAssignToWeek();
@@ -86,7 +88,7 @@ export default function DashboardPage() {
 
     // Validación: tiempo estimado obligatorio para planificar
     if (!task.estimatedMinutes || task.estimatedMinutes <= 0) {
-      setNnWarning('Esta tarea no tiene tiempo estimado. Asígnale una duración antes de planificarla.');
+      setNnWarning(t('nnNoTime'));
       setTimeout(() => setNnWarning(null), 4000);
       return;
     }
@@ -99,7 +101,7 @@ export default function DashboardPage() {
 
       if (dayNnCount >= 3) {
         const label = formatDayLabel(new Date(targetDate + 'T00:00:00'));
-        setNnWarning(`El día ${label} ya tiene 3 tareas No Negociables. Libera un espacio antes de agregar más.`);
+        setNnWarning(t('nnLimit', { day: label }));
         setTimeout(() => setNnWarning(null), 4000);
         return;
       }
@@ -118,9 +120,7 @@ export default function DashboardPage() {
     const taskMinutes = task.estimatedMinutes ?? 0;
     if (taskMinutes > 0 && dayMinutes + taskMinutes > 480) {
       const label = formatDayLabel(new Date(targetDate + 'T00:00:00'));
-      setNnWarning(
-        `El día ${label} ya tiene ${formatMinutes(dayMinutes)} planificados. Agregar esta tarea (${formatMinutes(taskMinutes)}) superaría el límite de 8h.`,
-      );
+      setNnWarning(t('timeLimit', { day: label, planned: formatMinutes(dayMinutes), task: formatMinutes(taskMinutes) }));
       setTimeout(() => setNnWarning(null), 5000);
       return;
     }
@@ -151,16 +151,16 @@ export default function DashboardPage() {
           {/* Saludo + botón Smart Pick */}
           <div className="flex items-start justify-between gap-4">
             <h1 className="text-2xl font-bold">
-              {hasHydrated ? `Hola, ${user?.username} 👋` : 'Cargando…'}
+              {hasHydrated ? t('greeting', { name: user?.username ?? '' }) : t('loading')}
             </h1>
             <button
               onClick={() => setSmartPickOpen(true)}
-              className="shrink-0 flex items-center gap-2 rounded-xl bg-blue-600 hover:bg-blue-700 active:bg-blue-800 text-white text-sm font-medium px-4 py-2.5 transition-colors shadow-sm"
+              className="shrink-0 flex items-center gap-2 rounded-xl bg-brand-600 hover:bg-brand-700 active:bg-brand-800 text-white text-sm font-medium px-4 py-2.5 transition-colors shadow-sm"
             >
               <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 10V3L4 14h7v7l9-11h-7z" />
               </svg>
-              ¿Qué hago ahora?
+              {t('smartPickButton')}
             </button>
           </div>
 
@@ -172,13 +172,13 @@ export default function DashboardPage() {
             <div className="flex items-center justify-between gap-3 rounded-xl border border-orange-200 dark:border-orange-800 bg-orange-50 dark:bg-orange-950/40 px-4 py-3">
               <div className="flex items-center gap-2 text-sm text-orange-700 dark:text-orange-300">
                 <span className="text-base">💔</span>
-                <span className="font-medium">Racha rota</span>
-                <span className="text-orange-500 dark:text-orange-400">— perdiste 10 XP. ¡Hoy es un nuevo comienzo!</span>
+                <span className="font-medium">{t('streakBroken')}</span>
+                <span className="text-orange-500 dark:text-orange-400">— {t('streakBrokenMessage')}</span>
               </div>
               <button
                 onClick={() => setStreakBroken(false)}
                 className="text-orange-400 hover:text-orange-600 dark:hover:text-orange-200 transition-colors text-lg leading-none"
-                aria-label="Cerrar"
+                aria-label={t('close')}
               >
                 ×
               </button>
@@ -191,12 +191,12 @@ export default function DashboardPage() {
           {/* Inbox */}
           <div>
             <h2 className="text-xs font-semibold uppercase tracking-widest text-gray-400 mb-3">
-              Captura rápida
+              {t('quickCapture')}
             </h2>
             <QuickInBar />
 
             <h2 className="text-xs font-semibold uppercase tracking-widest text-gray-400 mb-3">
-              Inbox
+              {t('inbox')}
             </h2>
             <InboxList />
           </div>
@@ -204,7 +204,7 @@ export default function DashboardPage() {
           {/* Contenedor semanal — ancho completo */}
           <div>
             <h2 className="text-xs font-semibold uppercase tracking-widest text-gray-400 mb-3">
-              Semana
+              {t('week')}
             </h2>
             <WeeklyContainer weekDate={weekDate} onWeekChange={setWeekDate} />
           </div>

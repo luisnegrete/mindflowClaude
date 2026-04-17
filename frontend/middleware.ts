@@ -1,26 +1,41 @@
+import createMiddleware from 'next-intl/middleware';
 import { NextRequest, NextResponse } from 'next/server';
+import { routing } from './i18n/routing';
 
-const PUBLIC_PATHS = ['/login', '/register'];
+const intlMiddleware = createMiddleware(routing);
+
+const PUBLIC_SEGMENTS = ['login', 'register'];
 
 export function middleware(request: NextRequest) {
   const { pathname } = request.nextUrl;
   const token = request.cookies.get('mindflow_access')?.value;
 
-  const isPublic = PUBLIC_PATHS.some((p) => pathname.startsWith(p));
+  // Determinar si la ruta (con o sin locale) es pública
+  // Ejemplos: /login, /es/login, /en/register
+  const segments = pathname.split('/').filter(Boolean);
+  const locales = routing.locales as readonly string[];
+  const pathWithoutLocale = locales.includes(segments[0])
+    ? '/' + segments.slice(1).join('/')
+    : pathname;
 
-  // Authenticated user visiting public route → go to dashboard
+  const isPublic = PUBLIC_SEGMENTS.some((p) => pathWithoutLocale.startsWith('/' + p));
+
+  // Usuario autenticado en ruta pública → dashboard
   if (isPublic && token) {
-    return NextResponse.redirect(new URL('/dashboard', request.url));
+    const locale = locales.includes(segments[0]) ? segments[0] : routing.defaultLocale;
+    return NextResponse.redirect(new URL(`/${locale}/dashboard`, request.url));
   }
 
-  // Unauthenticated user visiting protected route → go to login
+  // Usuario no autenticado en ruta protegida → login
   if (!isPublic && !token) {
-    return NextResponse.redirect(new URL('/login', request.url));
+    const locale = locales.includes(segments[0]) ? segments[0] : routing.defaultLocale;
+    return NextResponse.redirect(new URL(`/${locale}/login`, request.url));
   }
 
-  return NextResponse.next();
+  // Delegar enrutamiento de locale a next-intl
+  return intlMiddleware(request);
 }
 
 export const config = {
-  matcher: ['/((?!_next/static|_next/image|favicon.ico|api).*)'],
+  matcher: ['/((?!_next/static|_next/image|.*\\..*|api).*)'],
 };

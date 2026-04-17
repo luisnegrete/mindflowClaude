@@ -1,6 +1,8 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
+import { useTranslations } from 'next-intl';
+import { useLocale } from 'next-intl';
 import { useQueryClient } from '@tanstack/react-query';
 import { TaskResponse, StopFocusRequest } from '@/lib/types';
 import { apiClient, getAccessToken } from '@/lib/axios';
@@ -9,10 +11,10 @@ import { useCategories } from '@/hooks/useCategories';
 import { INBOX_QUERY_KEY } from '@/hooks/useInbox';
 import StopFocusModal from './StopFocusModal';
 
-const PRIORITY_META: Record<string, { label: string; className: string }> = {
-  LOW:    { label: 'Baja',  className: 'bg-blue-100 dark:bg-blue-900/40 text-blue-700 dark:text-blue-300' },
-  MEDIUM: { label: 'Media', className: 'bg-yellow-100 dark:bg-yellow-900/40 text-yellow-700 dark:text-yellow-300' },
-  HIGH:   { label: 'Alta',  className: 'bg-red-100 dark:bg-red-900/40 text-red-700 dark:text-red-300' },
+const PRIORITY_CLASS: Record<string, string> = {
+  LOW:    'bg-brand-100 dark:bg-brand-900/40 text-brand-700 dark:text-brand-300',
+  MEDIUM: 'bg-yellow-100 dark:bg-yellow-900/40 text-yellow-700 dark:text-yellow-300',
+  HIGH:   'bg-red-100 dark:bg-red-900/40 text-red-700 dark:text-red-300',
 };
 
 interface Props {
@@ -30,6 +32,14 @@ function formatElapsed(seconds: number): string {
 }
 
 export default function FocusTimerView({ task, onClose }: Props) {
+  const t = useTranslations('focus');
+  const tTask = useTranslations('taskEdit');
+  const locale = useLocale();
+  const PRIORITY_META: Record<string, { label: string; className: string }> = {
+    LOW:    { label: tTask('priorityLow'),    className: PRIORITY_CLASS.LOW },
+    MEDIUM: { label: tTask('priorityMedium'), className: PRIORITY_CLASS.MEDIUM },
+    HIGH:   { label: tTask('priorityHigh'),   className: PRIORITY_CLASS.HIGH },
+  };
   const { session, localElapsed, isPending, nudge, error, start, pause, resume, stop, dismissNudge } =
     useFocusTimer();
   const queryClient = useQueryClient();
@@ -64,7 +74,7 @@ export default function FocusTimerView({ task, onClose }: Props) {
     if (session.status === 'ACTIVE') {
       document.title = `⏱ ${formatElapsed(localElapsed)} — MindFlow`;
     } else {
-      document.title = `⏸ Pausado — MindFlow`;
+      document.title = `⏸ ${t('statusPaused')} — MindFlow`;
     }
   }, [localElapsed, session?.status]); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -129,7 +139,7 @@ export default function FocusTimerView({ task, onClose }: Props) {
           <div className="flex items-start justify-between gap-3">
             <div className="min-w-0 flex-1">
               <p className="text-xs text-gray-500 dark:text-gray-400 font-medium uppercase tracking-wide mb-0.5">
-                Modo enfoque
+                {t('focusMode')}
               </p>
               <h2 className="text-sm font-semibold text-gray-900 dark:text-gray-100 break-words leading-snug">
                 {task.title}
@@ -145,7 +155,7 @@ export default function FocusTimerView({ task, onClose }: Props) {
                     ? 'bg-yellow-400'
                     : 'bg-gray-300 dark:bg-gray-600'
                 }`}
-                title={isActive ? 'Activo' : isPaused ? 'Pausado' : 'Iniciando…'}
+                title={isActive ? t('statusActive') : isPaused ? t('statusPaused') : t('statusStarting')}
               />
               {/* Close button — only when session is active */}
               {session && (
@@ -163,7 +173,7 @@ export default function FocusTimerView({ task, onClose }: Props) {
                   }}
                   disabled={isPending}
                   className="text-gray-400 hover:text-gray-600 dark:hover:text-gray-200 disabled:opacity-40 transition-colors"
-                  title="Cerrar modo enfoque"
+                  title={t('close')}
                 >
                   <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
@@ -190,11 +200,11 @@ export default function FocusTimerView({ task, onClose }: Props) {
               );
             })()}
             {task.isNonNegotiable && (
-              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-medium bg-purple-100 dark:bg-purple-900/40 text-purple-700 dark:text-purple-300">
+              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-medium bg-brand-100 dark:bg-brand-900/40 text-brand-700 dark:text-brand-300">
                 <svg xmlns="http://www.w3.org/2000/svg" className="h-3 w-3" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
                 </svg>
-                No negociable
+                {tTask('nonNegotiable')}
               </span>
             )}
             {task.estimatedMinutes > 0 && (
@@ -210,7 +220,7 @@ export default function FocusTimerView({ task, onClose }: Props) {
                 <svg xmlns="http://www.w3.org/2000/svg" className="h-3 w-3" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
                 </svg>
-                {new Date(task.targetDate + 'T12:00:00').toLocaleDateString('es-MX', { weekday: 'short', day: 'numeric', month: 'short' })}
+                {new Date(task.targetDate + 'T12:00:00').toLocaleDateString(locale, { weekday: 'short', day: 'numeric', month: 'short' })}
               </span>
             )}
             {task.categoryId && categories && (() => {
@@ -248,7 +258,7 @@ export default function FocusTimerView({ task, onClose }: Props) {
             {session ? formatElapsed(localElapsed) : '—'}
           </span>
           <p className={`mt-1.5 text-xs ${error ? 'text-red-500' : 'text-gray-400 dark:text-gray-500'}`}>
-            {error ?? (isActive ? 'En curso' : isPaused ? 'Pausado' : 'Iniciando sesión…')}
+            {error ?? (isActive ? t('statusActive') : isPaused ? t('statusPaused') : t('statusStarting'))}
           </p>
         </div>
 
@@ -258,7 +268,7 @@ export default function FocusTimerView({ task, onClose }: Props) {
             <span className="shrink-0 mt-0.5 h-2 w-2 rounded-full bg-orange-500" />
             <div className="flex-1 min-w-0">
               <p className="text-xs font-semibold text-orange-800 dark:text-orange-200">
-                {nudge.type === 'AUTO_PAUSE' ? 'Sesión pausada automáticamente' : 'Aviso de inactividad'}
+                {nudge.type === 'AUTO_PAUSE' ? t('nudgeAutoPause') : t('nudgeInactivity')}
               </p>
               <p className="text-xs text-orange-700 dark:text-orange-300 mt-0.5">{nudge.message}</p>
             </div>
@@ -286,7 +296,7 @@ export default function FocusTimerView({ task, onClose }: Props) {
               <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4" fill="currentColor" viewBox="0 0 24 24">
                 <path d="M6 4h4v16H6zm8 0h4v16h-4z" />
               </svg>
-              Pausar
+              {t('pauseFocus')}
             </button>
           )}
           {isPaused && (
@@ -294,12 +304,12 @@ export default function FocusTimerView({ task, onClose }: Props) {
               type="button"
               onClick={resume}
               disabled={isPending}
-              className="flex-1 flex items-center justify-center gap-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-sm font-medium text-white py-3 disabled:opacity-50 transition-colors"
+              className="flex-1 flex items-center justify-center gap-2 rounded-xl bg-brand-600 hover:bg-brand-700 text-sm font-medium text-white py-3 disabled:opacity-50 transition-colors"
             >
               <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4" fill="currentColor" viewBox="0 0 24 24">
                 <path d="M8 5v14l11-7z" />
               </svg>
-              Continuar
+              {t('resumeFocus')}
             </button>
           )}
 
@@ -314,7 +324,7 @@ export default function FocusTimerView({ task, onClose }: Props) {
               <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M5 13l4 4L19 7" />
               </svg>
-              Finalizar Tarea
+              {t('completeFocus')}
             </button>
           )}
 
@@ -325,7 +335,7 @@ export default function FocusTimerView({ task, onClose }: Props) {
               onClick={onClose}
               className="flex-1 rounded-xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 text-sm font-medium text-gray-700 dark:text-gray-300 py-3 hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors"
             >
-              Cancelar
+              {t('cancel')}
             </button>
           )}
           {!session && error && (
@@ -334,9 +344,9 @@ export default function FocusTimerView({ task, onClose }: Props) {
                 type="button"
                 onClick={() => start(task)}
                 disabled={isPending}
-                className="flex-1 rounded-xl bg-blue-600 hover:bg-blue-700 disabled:opacity-50 text-white text-sm font-medium py-3 transition-colors"
+                className="flex-1 rounded-xl bg-brand-600 hover:bg-brand-700 disabled:opacity-50 text-white text-sm font-medium py-3 transition-colors"
               >
-                Reintentar
+                {t('retry')}
               </button>
               <button
                 type="button"
@@ -344,7 +354,7 @@ export default function FocusTimerView({ task, onClose }: Props) {
                 disabled={isPending}
                 className="flex-1 rounded-xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 text-sm font-medium text-gray-700 dark:text-gray-300 py-3 hover:bg-gray-50 dark:hover:bg-gray-700 disabled:opacity-50 transition-colors"
               >
-                Cerrar
+                {t('close')}
               </button>
             </>
           )}
@@ -362,10 +372,10 @@ export default function FocusTimerView({ task, onClose }: Props) {
                 </span>
                 <div>
                   <p className="text-sm font-semibold text-gray-900 dark:text-gray-100">
-                    ¿Cerrar el modo enfoque?
+                    {t('closeConfirmTitle')}
                   </p>
                   <p className="text-xs text-gray-500 dark:text-gray-400 mt-1 leading-relaxed">
-                    Al cerrar, la tarea se pausará automáticamente. Podrás retomarla desde Smart Pick cuando quieras continuar.
+                    {t('closeConfirmDesc')}
                   </p>
                 </div>
               </div>
@@ -376,7 +386,7 @@ export default function FocusTimerView({ task, onClose }: Props) {
                   disabled={isPending}
                   className="flex-1 rounded-xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 text-xs font-medium text-gray-700 dark:text-gray-300 py-2.5 hover:bg-gray-50 dark:hover:bg-gray-700 disabled:opacity-50 transition-colors"
                 >
-                  Continuar trabajando
+                  {t('keepWorking')}
                 </button>
                 <button
                   type="button"
@@ -391,7 +401,7 @@ export default function FocusTimerView({ task, onClose }: Props) {
                   }}
                   className="flex-1 rounded-xl bg-yellow-500 hover:bg-yellow-600 disabled:opacity-50 text-white text-xs font-medium py-2.5 transition-colors"
                 >
-                  {isPending ? 'Pausando…' : 'Pausar y cerrar'}
+                  {isPending ? t('pausing') : t('pauseAndClose')}
                 </button>
               </div>
             </div>

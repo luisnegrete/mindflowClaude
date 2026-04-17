@@ -1,9 +1,11 @@
 'use client';
 
 import { useRef, useState } from 'react';
+import { useTranslations } from 'next-intl';
 import { useQuickCreate } from '@/hooks/useQuickCreate';
 
 export default function QuickInBar() {
+  const t = useTranslations('inbox');
   const [title, setTitle] = useState('');
   const inputRef = useRef<HTMLInputElement>(null);
   const { mutate, isPending } = useQuickCreate();
@@ -34,16 +36,16 @@ export default function QuickInBar() {
         ref={inputRef}
         autoFocus
         type="text"
-        placeholder="Captura una idea… (Enter para guardar)"
+        placeholder={t('placeholder')}
         value={title}
         onChange={(e) => setTitle(e.target.value)}
         onKeyDown={handleKeyDown}
-        className="flex-1 rounded-xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-900 px-4 py-3 text-sm placeholder:text-gray-400 focus:outline-none focus:ring-2 focus:ring-blue-500 transition-shadow"
+        className="flex-1 rounded-xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-900 px-4 py-3 text-sm placeholder:text-gray-400 focus:outline-none focus:ring-2 focus:ring-brand-500 transition-shadow"
       />
       <button
         type="submit"
         disabled={isPending || !title.trim()}
-        className="rounded-xl bg-blue-600 hover:bg-blue-700 disabled:opacity-40 text-white px-4 py-3 text-sm font-medium transition-colors"
+        className="rounded-xl bg-brand-600 hover:bg-brand-700 disabled:opacity-40 text-white px-4 py-3 text-sm font-medium transition-colors"
       >
         {isPending ? '…' : '+'}
       </button>

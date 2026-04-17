@@ -1,5 +1,6 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
 import { motion } from 'framer-motion';
 import { GamificationSummaryResponse } from '@/lib/types';
 
@@ -8,6 +9,7 @@ interface Props {
 }
 
 export default function XpBar({ data }: Props) {
+  const t = useTranslations('gamification');
   const { level, levelLabel, xpProgress, xpForNextLevel, streakCount } = data;
 
   // xpForNextLevel es el XP total requerido para el siguiente nivel.
@@ -21,7 +23,7 @@ export default function XpBar({ data }: Props) {
       <div className="flex items-center justify-between mb-2">
         {/* Nivel + label */}
         <div className="flex items-center gap-2">
-          <span className="flex items-center justify-center w-8 h-8 rounded-full bg-indigo-100 dark:bg-indigo-900/50 text-sm font-bold text-indigo-600 dark:text-indigo-400">
+          <span className="flex items-center justify-center w-8 h-8 rounded-full bg-brand-100 dark:bg-brand-900/50 text-sm font-bold text-brand-600 dark:text-brand-400">
             {level}
           </span>
           <div>
@@ -41,7 +43,7 @@ export default function XpBar({ data }: Props) {
             {streakCount}
           </span>
           <span className="text-xs text-orange-500 dark:text-orange-500">
-            {streakCount === 1 ? 'día' : 'días'}
+            {t('streak')}
           </span>
         </div>
       </div>
@@ -49,14 +51,14 @@ export default function XpBar({ data }: Props) {
       {/* Barra de progreso */}
       <div className="h-2 rounded-full bg-gray-100 dark:bg-gray-800 overflow-hidden">
         <motion.div
-          className="h-full rounded-full bg-gradient-to-r from-indigo-500 to-violet-500"
+          className="h-full rounded-full bg-gradient-to-r from-brand-500 to-brand-500"
           initial={{ width: 0 }}
           animate={{ width: `${pct}%` }}
           transition={{ duration: 0.8, ease: 'easeOut' }}
         />
       </div>
       <p className="text-xs text-gray-400 dark:text-gray-500 mt-1 text-right">
-        {pct}% al nivel {level + 1}
+        {pct}% · {t('level')} {level + 1}
       </p>
     </div>
   );

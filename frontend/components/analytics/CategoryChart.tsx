@@ -1,5 +1,6 @@
 'use client';
 
+import { useEffect, useState } from 'react';
 import {
   PieChart, Pie, Tooltip, ResponsiveContainer,
 } from 'recharts';
@@ -11,7 +12,9 @@ interface Props {
 }
 
 export default function CategoryChart({ data }: Props) {
-  // Include "Sin categoría" entries (categoryId null) — filter only truly empty rows
+  const [mounted, setMounted] = useState(false);
+  useEffect(() => setMounted(true), []);
+
   const filtered = data.filter((c) => c.tasksCompleted > 0);
 
   if (filtered.length === 0) {
@@ -36,28 +39,30 @@ export default function CategoryChart({ data }: Props) {
     <div className="flex flex-col gap-4 flex-1 min-h-0">
       {/* Donut con label central */}
       <div className="relative" style={{ height: 220 }}>
-        <ResponsiveContainer width="100%" height="100%">
-          <PieChart>
-            <Pie
-              data={pieData}
-              dataKey="value"
-              nameKey="name"
-              cx="50%"
-              cy="50%"
-              innerRadius={62}
-              outerRadius={90}
-              paddingAngle={3}
-              stroke="none"
-            />
-            <Tooltip
-              cursor={false}
-              formatter={(value, name, props) => [
-                `${value} tareas · ${formatMinutes((props.payload as { focusMinutes: number }).focusMinutes)}`,
-                name,
-              ]}
-            />
-          </PieChart>
-        </ResponsiveContainer>
+        {mounted && (
+          <ResponsiveContainer width="100%" height="100%" minWidth={0}>
+            <PieChart>
+              <Pie
+                data={pieData}
+                dataKey="value"
+                nameKey="name"
+                cx="50%"
+                cy="50%"
+                innerRadius={62}
+                outerRadius={90}
+                paddingAngle={3}
+                stroke="none"
+              />
+              <Tooltip
+                cursor={false}
+                formatter={(value, name, props) => [
+                  `${value} tareas · ${formatMinutes((props.payload as { focusMinutes: number }).focusMinutes)}`,
+                  name,
+                ]}
+              />
+            </PieChart>
+          </ResponsiveContainer>
+        )}
 
         {/* Label central */}
         <div className="absolute inset-0 flex flex-col items-center justify-center pointer-events-none">

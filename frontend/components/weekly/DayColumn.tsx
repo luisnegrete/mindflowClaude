@@ -42,7 +42,7 @@ export default function DayColumn({ date, tasks, weekDate }: Props) {
   return (
     <div className="flex flex-col min-w-[140px] flex-1">
       {/* Header del día */}
-      <div className={`mb-2 px-1 ${today ? 'text-blue-600 dark:text-blue-400' : past ? 'text-gray-300 dark:text-gray-600' : 'text-gray-500 dark:text-gray-400'}`}>
+      <div className={`mb-2 px-1 ${today ? 'text-brand-600 dark:text-brand-400' : past ? 'text-gray-300 dark:text-gray-600' : 'text-gray-500 dark:text-gray-400'}`}>
         <p className={`text-xs font-semibold uppercase tracking-wide capitalize ${today ? 'font-bold' : ''}`}>
           {formatDayLabel(date)}
         </p>
@@ -75,7 +75,7 @@ export default function DayColumn({ date, tasks, weekDate }: Props) {
                     ? 'bg-red-500'
                     : usedPct >= 85
                     ? 'bg-orange-400'
-                    : 'bg-blue-500'
+                    : 'bg-brand-500'
                 }`}
                 style={{ width: `${usedPct}%` }}
               />
@@ -91,7 +91,7 @@ export default function DayColumn({ date, tasks, weekDate }: Props) {
           past
             ? 'bg-gray-100 dark:bg-gray-800/30 border border-gray-200 dark:border-gray-800 opacity-60'
             : isOver
-            ? 'bg-blue-50 dark:bg-blue-950 border-2 border-blue-400 border-dashed'
+            ? 'bg-brand-50 dark:bg-brand-950 border-2 border-brand-400 border-dashed'
             : 'bg-gray-200 dark:bg-gray-800/50 border border-gray-200 dark:border-gray-700'
         }`}
       >

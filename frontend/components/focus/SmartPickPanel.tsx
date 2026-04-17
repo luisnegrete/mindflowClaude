@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import { useTranslations } from 'next-intl';
 import { TaskResponse } from '@/lib/types';
 import { useSmartPick } from '@/hooks/useSmartPick';
 import { useUpdateTask } from '@/hooks/useUpdateTask';
@@ -12,9 +13,8 @@ interface Props {
   onClose: () => void;
 }
 
-const PRIORITY_LABEL: Record<string, string> = { LOW: 'Baja', MEDIUM: 'Media', HIGH: 'Alta' };
 const PRIORITY_COLORS: Record<string, string> = {
-  LOW: 'bg-blue-100 text-blue-700 dark:bg-blue-900/50 dark:text-blue-300',
+  LOW: 'bg-brand-100 text-brand-700 dark:bg-brand-900/50 dark:text-brand-300',
   MEDIUM: 'bg-yellow-100 text-yellow-700 dark:bg-yellow-900/50 dark:text-yellow-300',
   HIGH: 'bg-red-100 text-red-700 dark:bg-red-900/50 dark:text-red-300',
 };
@@ -30,6 +30,13 @@ interface EstimatePrompt {
 }
 
 export default function SmartPickPanel({ onSelect, onClose }: Props) {
+  const t = useTranslations('focus');
+  const tTask = useTranslations('taskEdit');
+  const PRIORITY_LABEL: Record<string, string> = {
+    LOW: tTask('priorityLow'),
+    MEDIUM: tTask('priorityMedium'),
+    HIGH: tTask('priorityHigh'),
+  };
   const { data, isLoading, isError, refetch } = useSmartPick(true);
   const { mutateAsync: updateTask, isPending: updating } = useUpdateTask();
   const { mutateAsync: assignToWeek, isPending: assigning } = useAssignToWeek();
@@ -80,7 +87,7 @@ export default function SmartPickPanel({ onSelect, onClose }: Props) {
       const assigned = await assignIfNeeded(task);
       onSelect(assigned);
     } catch {
-      setAssignError('No se pudo asignar la tarea al día de hoy. Intenta de nuevo.');
+      setAssignError(t('smartPickAssignError'));
     }
   }
 
@@ -89,12 +96,12 @@ export default function SmartPickPanel({ onSelect, onClose }: Props) {
     const mins = parseInt(estimateInput, 10);
 
     if (!estimateInput || isNaN(mins) || mins <= 0) {
-      setEstimateError('Ingresa un número de minutos válido.');
+      setEstimateError(t('smartPickEstimateError'));
       return;
     }
     if (mins > estimatePrompt.available) {
       setEstimateError(
-        `El tiempo estimado (${formatMinutes(mins)}) supera el tiempo disponible (${formatMinutes(estimatePrompt.available)}). Ingresa un valor menor.`,
+        t('smartPickOverAvailable', { time: formatMinutes(mins), max: formatMinutes(estimatePrompt.available) }),
       );
       return;
     }
@@ -117,7 +124,7 @@ export default function SmartPickPanel({ onSelect, onClose }: Props) {
       const assigned = await assignIfNeeded(updated);
       onSelect(assigned);
     } catch {
-      setEstimateError('No se pudo guardar el tiempo estimado. Intenta de nuevo.');
+      setEstimateError(t('smartPickSaveError'));
     }
   }
 
@@ -135,10 +142,10 @@ export default function SmartPickPanel({ onSelect, onClose }: Props) {
           <div className="flex items-center justify-between">
             <div>
               <h2 className="text-base font-semibold text-gray-900 dark:text-gray-100">
-                ¿Qué hacer ahora?
+                {t('smartPickTitle')}
               </h2>
               <p className="text-xs text-gray-500 dark:text-gray-400 mt-0.5">
-                Sugerencias para hoy basadas en tu capacidad disponible
+                {t('smartPickSubtitle')}
               </p>
             </div>
             <button
@@ -155,7 +162,7 @@ export default function SmartPickPanel({ onSelect, onClose }: Props) {
           {data && (
             <div className="mt-3">
               <div className="flex justify-between text-xs text-gray-500 dark:text-gray-400 mb-1">
-                <span>Capacidad del día</span>
+                <span>{t('smartPickCapacity')}</span>
                 <span>
                   <span className="font-medium text-gray-700 dark:text-gray-300">
                     {formatMinutes(data.minutesAlreadyPlanned)}
@@ -164,13 +171,13 @@ export default function SmartPickPanel({ onSelect, onClose }: Props) {
                   {formatMinutes(data.dailyCapacityMinutes)}
                   {' · '}
                   <span className={`font-medium ${data.minutesAvailable > 0 ? 'text-green-600 dark:text-green-400' : 'text-red-500'}`}>
-                    {formatMinutes(data.minutesAvailable)} disponibles
+                    {formatMinutes(data.minutesAvailable)} {t('smartPickAvailable')}
                   </span>
                 </span>
               </div>
               <div className="h-1.5 rounded-full bg-gray-100 dark:bg-gray-800 overflow-hidden">
                 <div
-                  className="h-full rounded-full bg-blue-500 transition-all"
+                  className="h-full rounded-full bg-brand-500 transition-all"
                   style={{
                     width: `${Math.min(100, (data.minutesAlreadyPlanned / data.dailyCapacityMinutes) * 100)}%`,
                   }}
@@ -184,11 +191,10 @@ export default function SmartPickPanel({ onSelect, onClose }: Props) {
         {estimatePrompt && (
           <div className="px-5 py-4 border-b border-gray-100 dark:border-gray-800 bg-amber-50 dark:bg-amber-950/30">
             <p className="text-sm font-semibold text-amber-800 dark:text-amber-300 mb-0.5">
-              Esta tarea no tiene tiempo estimado
+              {t('smartPickNoEstimate')}
             </p>
             <p className="text-xs text-amber-700 dark:text-amber-400 mb-3">
-              "{estimatePrompt.task.title}" — Ingresa cuántos minutos necesitas.
-              Máximo disponible: <span className="font-semibold">{formatMinutes(estimatePrompt.available)}</span>.
+              {t('smartPickEstimatePrompt', { title: estimatePrompt.task.title, max: formatMinutes(estimatePrompt.available) })}
             </p>
             <div className="flex gap-2">
               <div className="flex-1">
@@ -204,7 +210,7 @@ export default function SmartPickPanel({ onSelect, onClose }: Props) {
                     autoFocus
                     className="w-24 rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-800 px-3 py-1.5 text-sm text-gray-900 dark:text-gray-100 focus:outline-none focus:ring-2 focus:ring-amber-400"
                   />
-                  <span className="text-xs text-gray-500 dark:text-gray-400">minutos</span>
+                  <span className="text-xs text-gray-500 dark:text-gray-400">{t('smartPickMinutes')}</span>
                 </div>
                 {estimateError && (
                   <p className="text-xs text-red-600 dark:text-red-400 mt-1">{estimateError}</p>
@@ -215,13 +221,13 @@ export default function SmartPickPanel({ onSelect, onClose }: Props) {
                 disabled={updating || assigning}
                 className="shrink-0 rounded-lg bg-amber-500 hover:bg-amber-600 disabled:opacity-50 text-white text-xs font-semibold px-3 py-1.5 transition-colors"
               >
-                {updating || assigning ? '…' : 'Confirmar'}
+                {updating || assigning ? '…' : t('smartPickConfirm')}
               </button>
               <button
                 onClick={() => setEstimatePrompt(null)}
                 className="shrink-0 text-xs text-gray-400 hover:text-gray-600 dark:hover:text-gray-300 transition-colors"
               >
-                Cancelar
+                {t('smartPickCancel')}
               </button>
             </div>
           </div>
@@ -247,13 +253,13 @@ export default function SmartPickPanel({ onSelect, onClose }: Props) {
           {isError && (
             <div className="text-center py-6">
               <p className="text-sm text-gray-500 dark:text-gray-400 mb-3">
-                No se pudieron cargar las sugerencias
+                {t('smartPickLoadError')}
               </p>
               <button
                 onClick={() => refetch()}
-                className="text-xs text-blue-600 dark:text-blue-400 hover:underline"
+                className="text-xs text-brand-600 dark:text-brand-400 hover:underline"
               >
-                Reintentar
+                {t('smartPickRetry')}
               </button>
             </div>
           )}
@@ -262,10 +268,10 @@ export default function SmartPickPanel({ onSelect, onClose }: Props) {
             <div className="text-center py-8">
               <p className="text-2xl mb-2">🎉</p>
               <p className="text-sm font-medium text-gray-700 dark:text-gray-300">
-                ¡Sin pendientes para hoy!
+                {t('smartPickAllDone')}
               </p>
               <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">
-                No hay tareas candidatas dentro de tu capacidad disponible.
+                {t('smartPickAllDoneDesc')}
               </p>
             </div>
           )}
@@ -273,7 +279,7 @@ export default function SmartPickPanel({ onSelect, onClose }: Props) {
           {data && data.suggestions.length > 0 && (
             <div className="flex flex-col gap-2">
               <p className="text-xs text-gray-400 dark:text-gray-500 mb-1">
-                Selecciona una tarea para iniciar el modo enfoque
+                {t('smartPickHint')}
               </p>
               {data.suggestions.map((task) => {
                 const noEstimate = !task.estimatedMinutes || task.estimatedMinutes === 0;
@@ -281,14 +287,14 @@ export default function SmartPickPanel({ onSelect, onClose }: Props) {
                   <button
                     key={task.taskId}
                     onClick={() => handleTaskClick(task)}
-                    className={`w-full text-left rounded-xl border px-4 py-3 transition-all group hover:border-blue-400 dark:hover:border-blue-500 hover:bg-blue-50 dark:hover:bg-blue-950/40 ${STATUS_BG[task.status] ?? 'bg-gray-50 dark:bg-gray-800 border-gray-200 dark:border-gray-700'}`}
+                    className={`w-full text-left rounded-xl border px-4 py-3 transition-all group hover:border-brand-400 dark:hover:border-brand-500 hover:bg-brand-50 dark:hover:bg-brand-950/40 ${STATUS_BG[task.status] ?? 'bg-gray-50 dark:bg-gray-800 border-gray-200 dark:border-gray-700'}`}
                   >
                     <div className="flex items-start gap-3">
                       {task.isNonNegotiable && (
                         <span className="mt-1 shrink-0 h-2 w-2 rounded-full bg-orange-500" />
                       )}
                       <div className="flex-1 min-w-0">
-                        <p className="text-sm font-medium text-gray-800 dark:text-gray-100 break-words leading-snug group-hover:text-blue-700 dark:group-hover:text-blue-300 transition-colors">
+                        <p className="text-sm font-medium text-gray-800 dark:text-gray-100 break-words leading-snug group-hover:text-brand-700 dark:group-hover:text-brand-300 transition-colors">
                           {task.title}
                         </p>
                         {task.description && (
@@ -304,7 +310,7 @@ export default function SmartPickPanel({ onSelect, onClose }: Props) {
                           )}
                           {noEstimate ? (
                             <span className="text-xs text-amber-500 dark:text-amber-400 font-medium">
-                              Sin tiempo estimado
+                              {t('smartPickNoEstimateLabel')}
                             </span>
                           ) : (
                             <span className="text-xs text-gray-400 dark:text-gray-500">
@@ -315,7 +321,7 @@ export default function SmartPickPanel({ onSelect, onClose }: Props) {
                       </div>
                       <svg
                         xmlns="http://www.w3.org/2000/svg"
-                        className="h-4 w-4 text-gray-300 dark:text-gray-600 group-hover:text-blue-500 shrink-0 mt-0.5 transition-colors"
+                        className="h-4 w-4 text-gray-300 dark:text-gray-600 group-hover:text-brand-500 shrink-0 mt-0.5 transition-colors"
                         fill="none" viewBox="0 0 24 24" stroke="currentColor"
                       >
                         <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />

@@ -1,5 +1,6 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
 import { motion } from 'framer-motion';
 import { ProductivitySummaryResponse } from '@/lib/types';
 import { formatMinutes } from '@/lib/dates';
@@ -30,18 +31,20 @@ function Card({ label, value, sub, color }: {
 }
 
 export default function SummaryCards({ data }: Props) {
+  const t = useTranslations('analytics');
+  const tg = useTranslations('gamification');
   return (
     <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
       <Card
-        label="Tareas completadas"
+        label={t('completedTasks')}
         value={String(data.totalTasksCompleted)}
-        sub={`de ${data.totalTasksCreated} creadas`}
+        sub={`/ ${data.totalTasksCreated} ${t('tasks')}`}
         color="text-green-600 dark:text-green-400"
       />
       <Card
-        label="Tasa de completación"
+        label={t('completionRate')}
         value={`${data.completionRate}%`}
-        sub="tareas terminadas / creadas"
+        sub={t('tasks')}
         color={data.completionRate >= 70
           ? 'text-green-600 dark:text-green-400'
           : data.completionRate >= 40
@@ -49,15 +52,15 @@ export default function SummaryCards({ data }: Props) {
           : 'text-red-500 dark:text-red-400'}
       />
       <Card
-        label="Tiempo en enfoque"
+        label={t('totalFocusTime')}
         value={formatMinutes(data.totalFocusMinutes)}
-        sub="acumulado total"
-        color="text-blue-600 dark:text-blue-400"
+        sub={t('week')}
+        color="text-brand-600 dark:text-brand-400"
       />
       <Card
-        label="Racha actual"
-        value={`${data.currentStreak} días`}
-        sub={`Nivel ${data.currentLevel} · ${data.experiencePoints} XP`}
+        label={t('totalTasks')}
+        value={`${data.currentStreak} ${tg('streak')}`}
+        sub={`${tg('level')} ${data.currentLevel} · ${data.experiencePoints} XP`}
         color="text-orange-500 dark:text-orange-400"
       />
     </div>

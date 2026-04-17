@@ -3,6 +3,7 @@
 import { useRef, useState } from 'react';
 import { useDraggable } from '@dnd-kit/core';
 import { CSS } from '@dnd-kit/utilities';
+import { useTranslations } from 'next-intl';
 import { TaskResponse } from '@/lib/types';
 import { useCategories } from '@/hooks/useCategories';
 import { isPast } from '@/lib/dates';
@@ -21,14 +22,20 @@ function formatMinutes(minutes: number): string {
   return m === 0 ? `${h}h` : `${h}h ${m}m`;
 }
 
-const PRIORITY_LABEL: Record<string, string> = { LOW: 'Baja', MEDIUM: 'Media', HIGH: 'Alta' };
 const PRIORITY_COLORS: Record<string, string> = {
-  LOW: 'bg-blue-100 text-blue-700 dark:bg-blue-900/50 dark:text-blue-300',
+  LOW: 'bg-brand-100 text-brand-700 dark:bg-brand-900/50 dark:text-brand-300',
   MEDIUM: 'bg-yellow-100 text-yellow-700 dark:bg-yellow-900/50 dark:text-yellow-300',
   HIGH: 'bg-red-100 text-red-700 dark:bg-red-900/50 dark:text-red-300',
 };
 
 export default function WeeklyTaskCard({ task, weekDate, nnCount }: Props) {
+  const t = useTranslations('weekly');
+  const tTask = useTranslations('taskEdit');
+  const PRIORITY_LABEL: Record<string, string> = {
+    LOW: tTask('priorityLow'),
+    MEDIUM: tTask('priorityMedium'),
+    HIGH: tTask('priorityHigh'),
+  };
   const [editing, setEditing] = useState(false);
   const [hovered, setHovered] = useState(false);
   const [tooltipStyle, setTooltipStyle] = useState<React.CSSProperties>({});
@@ -42,7 +49,7 @@ export default function WeeklyTaskCard({ task, weekDate, nnCount }: Props) {
   const STATUS_BG: Record<string, string> = {
     IN_PROGRESS: 'bg-green-50  dark:bg-green-950/40  border-green-200  dark:border-green-800',
     PAUSED:      'bg-yellow-50 dark:bg-yellow-950/40 border-yellow-200 dark:border-yellow-800',
-    COMPLETED:   'bg-indigo-50 dark:bg-indigo-950/40 border-indigo-200 dark:border-indigo-800',
+    COMPLETED:   'bg-brand-50 dark:bg-brand-950/40 border-brand-200 dark:border-brand-800',
   };
   const cardBg = STATUS_BG[task.status] ?? 'bg-white dark:bg-gray-900 border-gray-200 dark:border-gray-700';
 
@@ -144,7 +151,7 @@ export default function WeeklyTaskCard({ task, weekDate, nnCount }: Props) {
           className={`truncate flex-1 transition-colors ${
             isReadOnly
               ? 'cursor-default text-gray-400 dark:text-gray-500'
-              : 'cursor-pointer hover:text-blue-600 dark:hover:text-blue-400'
+              : 'cursor-pointer hover:text-brand-600 dark:hover:text-brand-400'
           }`}
           onClick={() => { if (!isReadOnly) setEditing(true); }}
           onTouchStart={handleTouchStart}
@@ -157,8 +164,8 @@ export default function WeeklyTaskCard({ task, weekDate, nnCount }: Props) {
 
         {task.status === 'COMPLETED' && task.focusElapsedSeconds > 0 ? (
           <span
-            className="shrink-0 inline-flex items-center gap-1 text-xs text-indigo-500 dark:text-indigo-400"
-            title="Tiempo real invertido"
+            className="shrink-0 inline-flex items-center gap-1 text-xs text-brand-500 dark:text-brand-400"
+            title={t('titleActualTime')}
             onTouchStart={handleTouchStart}
             onTouchEnd={handleTouchEnd}
             onTouchCancel={handleTouchEnd}
@@ -190,11 +197,11 @@ export default function WeeklyTaskCard({ task, weekDate, nnCount }: Props) {
         >
           {/* Status badge — solo para estados relevantes */}
           {task.status === 'COMPLETED' && (
-            <div className="flex items-center gap-1.5 rounded-lg bg-indigo-50 dark:bg-indigo-950/50 px-2 py-1">
-              <svg xmlns="http://www.w3.org/2000/svg" className="h-3.5 w-3.5 text-indigo-500 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+            <div className="flex items-center gap-1.5 rounded-lg bg-brand-50 dark:bg-brand-950/50 px-2 py-1">
+              <svg xmlns="http://www.w3.org/2000/svg" className="h-3.5 w-3.5 text-brand-500 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M5 13l4 4L19 7" />
               </svg>
-              <span className="text-xs font-semibold text-indigo-600 dark:text-indigo-400">Completada</span>
+              <span className="text-xs font-semibold text-brand-600 dark:text-brand-400">{t('statusCompleted')}</span>
             </div>
           )}
           {task.status === 'PAUSED' && (
@@ -202,13 +209,13 @@ export default function WeeklyTaskCard({ task, weekDate, nnCount }: Props) {
               <svg xmlns="http://www.w3.org/2000/svg" className="h-3.5 w-3.5 text-yellow-500 shrink-0" fill="currentColor" viewBox="0 0 24 24">
                 <path d="M6 4h4v16H6zm8 0h4v16h-4z" />
               </svg>
-              <span className="text-xs font-semibold text-yellow-600 dark:text-yellow-400">En pausa</span>
+              <span className="text-xs font-semibold text-yellow-600 dark:text-yellow-400">{t('statusPaused')}</span>
             </div>
           )}
           {task.status === 'IN_PROGRESS' && (
             <div className="flex items-center gap-1.5 rounded-lg bg-green-50 dark:bg-green-950/50 px-2 py-1">
               <span className="h-2 w-2 rounded-full bg-green-500 animate-pulse shrink-0" />
-              <span className="text-xs font-semibold text-green-600 dark:text-green-400">En ejecución</span>
+              <span className="text-xs font-semibold text-green-600 dark:text-green-400">{t('statusInProgress')}</span>
             </div>
           )}
 
@@ -232,7 +239,7 @@ export default function WeeklyTaskCard({ task, weekDate, nnCount }: Props) {
               {task.isNonNegotiable && (
                 <span className="inline-flex items-center gap-1 rounded-full bg-orange-100 dark:bg-orange-900/50 px-2 py-0.5 text-xs font-medium text-orange-700 dark:text-orange-300">
                   <span className="h-1.5 w-1.5 rounded-full bg-orange-500" />
-                  No Negociable
+                  {t('nonNegotiable')}
                 </span>
               )}
             </div>
@@ -252,15 +259,15 @@ export default function WeeklyTaskCard({ task, weekDate, nnCount }: Props) {
             <div className="flex flex-col gap-0.5 text-xs">
               {task.focusElapsedSeconds > 0 ? (
                 <>
-                  <span className="flex items-center gap-1 font-medium text-indigo-600 dark:text-indigo-400">
+                  <span className="flex items-center gap-1 font-medium text-brand-600 dark:text-brand-400">
                     <svg xmlns="http://www.w3.org/2000/svg" className="h-3 w-3 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                       <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
                     </svg>
-                    Tiempo invertido: {formatMinutes(Math.ceil(task.focusElapsedSeconds / 60))}
+                    {t('timeSpent')} {formatMinutes(Math.ceil(task.focusElapsedSeconds / 60))}
                   </span>
                   {task.estimatedMinutes > 0 && (
                     <span className="text-gray-400 dark:text-gray-500 line-through pl-4">
-                      Estimado: {formatMinutes(task.estimatedMinutes)}
+                      {t('estimatedLabel')} {formatMinutes(task.estimatedMinutes)}
                     </span>
                   )}
                 </>
