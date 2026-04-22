@@ -1,0 +1,1005 @@
+<!DOCTYPE html>
+<html>
+<head>
+<title>Manual de Usuario - MindFlow v1.0.md</title>
+<meta http-equiv="Content-type" content="text/html;charset=UTF-8">
+
+<style>
+/* https://github.com/microsoft/vscode/blob/master/extensions/markdown-language-features/media/markdown.css */
+/*---------------------------------------------------------------------------------------------
+ *  Copyright (c) Microsoft Corporation. All rights reserved.
+ *  Licensed under the MIT License. See License.txt in the project root for license information.
+ *--------------------------------------------------------------------------------------------*/
+
+body {
+	font-family: var(--vscode-markdown-font-family, -apple-system, BlinkMacSystemFont, "Segoe WPC", "Segoe UI", "Ubuntu", "Droid Sans", sans-serif);
+	font-size: var(--vscode-markdown-font-size, 14px);
+	padding: 0 26px;
+	line-height: var(--vscode-markdown-line-height, 22px);
+	word-wrap: break-word;
+}
+
+#code-csp-warning {
+	position: fixed;
+	top: 0;
+	right: 0;
+	color: white;
+	margin: 16px;
+	text-align: center;
+	font-size: 12px;
+	font-family: sans-serif;
+	background-color:#444444;
+	cursor: pointer;
+	padding: 6px;
+	box-shadow: 1px 1px 1px rgba(0,0,0,.25);
+}
+
+#code-csp-warning:hover {
+	text-decoration: none;
+	background-color:#007acc;
+	box-shadow: 2px 2px 2px rgba(0,0,0,.25);
+}
+
+body.scrollBeyondLastLine {
+	margin-bottom: calc(100vh - 22px);
+}
+
+body.showEditorSelection .code-line {
+	position: relative;
+}
+
+body.showEditorSelection .code-active-line:before,
+body.showEditorSelection .code-line:hover:before {
+	content: "";
+	display: block;
+	position: absolute;
+	top: 0;
+	left: -12px;
+	height: 100%;
+}
+
+body.showEditorSelection li.code-active-line:before,
+body.showEditorSelection li.code-line:hover:before {
+	left: -30px;
+}
+
+.vscode-light.showEditorSelection .code-active-line:before {
+	border-left: 3px solid rgba(0, 0, 0, 0.15);
+}
+
+.vscode-light.showEditorSelection .code-line:hover:before {
+	border-left: 3px solid rgba(0, 0, 0, 0.40);
+}
+
+.vscode-light.showEditorSelection .code-line .code-line:hover:before {
+	border-left: none;
+}
+
+.vscode-dark.showEditorSelection .code-active-line:before {
+	border-left: 3px solid rgba(255, 255, 255, 0.4);
+}
+
+.vscode-dark.showEditorSelection .code-line:hover:before {
+	border-left: 3px solid rgba(255, 255, 255, 0.60);
+}
+
+.vscode-dark.showEditorSelection .code-line .code-line:hover:before {
+	border-left: none;
+}
+
+.vscode-high-contrast.showEditorSelection .code-active-line:before {
+	border-left: 3px solid rgba(255, 160, 0, 0.7);
+}
+
+.vscode-high-contrast.showEditorSelection .code-line:hover:before {
+	border-left: 3px solid rgba(255, 160, 0, 1);
+}
+
+.vscode-high-contrast.showEditorSelection .code-line .code-line:hover:before {
+	border-left: none;
+}
+
+img {
+	max-width: 100%;
+	max-height: 100%;
+}
+
+a {
+	text-decoration: none;
+}
+
+a:hover {
+	text-decoration: underline;
+}
+
+a:focus,
+input:focus,
+select:focus,
+textarea:focus {
+	outline: 1px solid -webkit-focus-ring-color;
+	outline-offset: -1px;
+}
+
+hr {
+	border: 0;
+	height: 2px;
+	border-bottom: 2px solid;
+}
+
+h1 {
+	padding-bottom: 0.3em;
+	line-height: 1.2;
+	border-bottom-width: 1px;
+	border-bottom-style: solid;
+}
+
+h1, h2, h3 {
+	font-weight: normal;
+}
+
+table {
+	border-collapse: collapse;
+}
+
+table > thead > tr > th {
+	text-align: left;
+	border-bottom: 1px solid;
+}
+
+table > thead > tr > th,
+table > thead > tr > td,
+table > tbody > tr > th,
+table > tbody > tr > td {
+	padding: 5px 10px;
+}
+
+table > tbody > tr + tr > td {
+	border-top: 1px solid;
+}
+
+blockquote {
+	margin: 0 7px 0 5px;
+	padding: 0 16px 0 10px;
+	border-left-width: 5px;
+	border-left-style: solid;
+}
+
+code {
+	font-family: Menlo, Monaco, Consolas, "Droid Sans Mono", "Courier New", monospace, "Droid Sans Fallback";
+	font-size: 1em;
+	line-height: 1.357em;
+}
+
+body.wordWrap pre {
+	white-space: pre-wrap;
+}
+
+pre:not(.hljs),
+pre.hljs code > div {
+	padding: 16px;
+	border-radius: 3px;
+	overflow: auto;
+}
+
+pre code {
+	color: var(--vscode-editor-foreground);
+	tab-size: 4;
+}
+
+/** Theming */
+
+.vscode-light pre {
+	background-color: rgba(220, 220, 220, 0.4);
+}
+
+.vscode-dark pre {
+	background-color: rgba(10, 10, 10, 0.4);
+}
+
+.vscode-high-contrast pre {
+	background-color: rgb(0, 0, 0);
+}
+
+.vscode-high-contrast h1 {
+	border-color: rgb(0, 0, 0);
+}
+
+.vscode-light table > thead > tr > th {
+	border-color: rgba(0, 0, 0, 0.69);
+}
+
+.vscode-dark table > thead > tr > th {
+	border-color: rgba(255, 255, 255, 0.69);
+}
+
+.vscode-light h1,
+.vscode-light hr,
+.vscode-light table > tbody > tr + tr > td {
+	border-color: rgba(0, 0, 0, 0.18);
+}
+
+.vscode-dark h1,
+.vscode-dark hr,
+.vscode-dark table > tbody > tr + tr > td {
+	border-color: rgba(255, 255, 255, 0.18);
+}
+
+</style>
+
+<style>
+/* Tomorrow Theme */
+/* http://jmblog.github.com/color-themes-for-google-code-highlightjs */
+/* Original theme - https://github.com/chriskempson/tomorrow-theme */
+
+/* Tomorrow Comment */
+.hljs-comment,
+.hljs-quote {
+	color: #8e908c;
+}
+
+/* Tomorrow Red */
+.hljs-variable,
+.hljs-template-variable,
+.hljs-tag,
+.hljs-name,
+.hljs-selector-id,
+.hljs-selector-class,
+.hljs-regexp,
+.hljs-deletion {
+	color: #c82829;
+}
+
+/* Tomorrow Orange */
+.hljs-number,
+.hljs-built_in,
+.hljs-builtin-name,
+.hljs-literal,
+.hljs-type,
+.hljs-params,
+.hljs-meta,
+.hljs-link {
+	color: #f5871f;
+}
+
+/* Tomorrow Yellow */
+.hljs-attribute {
+	color: #eab700;
+}
+
+/* Tomorrow Green */
+.hljs-string,
+.hljs-symbol,
+.hljs-bullet,
+.hljs-addition {
+	color: #718c00;
+}
+
+/* Tomorrow Blue */
+.hljs-title,
+.hljs-section {
+	color: #4271ae;
+}
+
+/* Tomorrow Purple */
+.hljs-keyword,
+.hljs-selector-tag {
+	color: #8959a8;
+}
+
+.hljs {
+	display: block;
+	overflow-x: auto;
+	color: #4d4d4c;
+	padding: 0.5em;
+}
+
+.hljs-emphasis {
+	font-style: italic;
+}
+
+.hljs-strong {
+	font-weight: bold;
+}
+</style>
+
+<style>
+/*
+ * Markdown PDF CSS
+ */
+
+ body {
+	font-family: -apple-system, BlinkMacSystemFont, "Segoe WPC", "Segoe UI", "Ubuntu", "Droid Sans", sans-serif, "Meiryo";
+	padding: 0 12px;
+}
+
+pre {
+	background-color: #f8f8f8;
+	border: 1px solid #cccccc;
+	border-radius: 3px;
+	overflow-x: auto;
+	white-space: pre-wrap;
+	overflow-wrap: break-word;
+}
+
+pre:not(.hljs) {
+	padding: 23px;
+	line-height: 19px;
+}
+
+blockquote {
+	background: rgba(127, 127, 127, 0.1);
+	border-color: rgba(0, 122, 204, 0.5);
+}
+
+.emoji {
+	height: 1.4em;
+}
+
+code {
+	font-size: 14px;
+	line-height: 19px;
+}
+
+/* for inline code */
+:not(pre):not(.hljs) > code {
+	color: #C9AE75; /* Change the old color so it seems less like an error */
+	font-size: inherit;
+}
+
+/* Page Break : use <div class="page"/> or <div class="page"></div> to insert page break
+-------------------------------------------------------- */
+.page {
+	page-break-after: always;
+}
+
+</style>
+
+<script src="https://unpkg.com/mermaid/dist/mermaid.min.js"></script>
+</head>
+<body>
+  <script>
+    mermaid.initialize({
+      startOnLoad: true,
+      theme: document.body.classList.contains('vscode-dark') || document.body.classList.contains('vscode-high-contrast')
+          ? 'dark'
+          : 'default'
+    });
+  </script>
+<h1 id="manual-de-usuario--mindflow">Manual de Usuario — MindFlow</h1>
+<p><strong>Versión:</strong> 1.0<br>
+<strong>Fecha:</strong> Abril 2026<br>
+<strong>Plataforma:</strong> Web (escritorio y móvil)</p>
+<hr>
+<h2 id="tabla-de-contenidos">Tabla de contenidos</h2>
+<ol>
+<li><a href="#1-qu%C3%A9-es-mindflow">¿Qué es MindFlow?</a></li>
+<li><a href="#2-primeros-pasos">Primeros pasos</a>
+<ul>
+<li>2.1 <a href="#21-crear-una-cuenta">Crear una cuenta</a></li>
+<li>2.2 <a href="#22-iniciar-sesi%C3%B3n">Iniciar sesión</a></li>
+<li>2.3 <a href="#23-cerrar-sesi%C3%B3n">Cerrar sesión</a></li>
+</ul>
+</li>
+<li><a href="#3-panel-principal-dashboard">Panel principal (Dashboard)</a></li>
+<li><a href="#4-captura-r%C3%A1pida-e-inbox">Captura rápida e Inbox</a>
+<ul>
+<li>4.1 <a href="#41-agregar-una-tarea">Agregar una tarea</a></li>
+<li>4.2 <a href="#42-editar-una-tarea">Editar una tarea</a></li>
+<li>4.3 <a href="#43-eliminar-una-tarea">Eliminar una tarea</a></li>
+</ul>
+</li>
+<li><a href="#5-planificaci%C3%B3n-semanal">Planificación semanal</a>
+<ul>
+<li>5.1 <a href="#51-arrastrar-tareas-al-calendario">Arrastrar tareas al calendario</a></li>
+<li>5.2 <a href="#52-reglas-de-planificaci%C3%B3n">Reglas de planificación</a></li>
+<li>5.3 <a href="#53-navegar-entre-semanas">Navegar entre semanas</a></li>
+</ul>
+</li>
+<li><a href="#6-modo-enfoque-focus-mode">Modo Enfoque (Focus Mode)</a>
+<ul>
+<li>6.1 <a href="#61-smart-pick--selecci%C3%B3n-inteligente">Smart Pick — selección inteligente</a></li>
+<li>6.2 <a href="#62-iniciar-una-sesi%C3%B3n-de-enfoque">Iniciar una sesión de enfoque</a></li>
+<li>6.3 <a href="#63-pausar-y-reanudar">Pausar y reanudar</a></li>
+<li>6.4 <a href="#64-completar-una-tarea">Completar una tarea</a></li>
+<li>6.5 <a href="#65-cerrar-sin-completar">Cerrar sin completar</a></li>
+<li>6.6 <a href="#66-avisos-de-inactividad">Avisos de inactividad</a></li>
+</ul>
+</li>
+<li><a href="#7-tareas-rezagadas">Tareas rezagadas</a></li>
+<li><a href="#8-gamificaci%C3%B3n">Gamificación</a>
+<ul>
+<li>8.1 <a href="#81-xp-y-niveles">XP y niveles</a></li>
+<li>8.2 <a href="#82-racha-diaria">Racha diaria</a></li>
+</ul>
+</li>
+<li><a href="#9-insights-analytics">Insights (Analytics)</a>
+<ul>
+<li>9.1 <a href="#91-tarjetas-de-resumen">Tarjetas de resumen</a></li>
+<li>9.2 <a href="#92-intenci%C3%B3n-vs-realidad">Intención vs Realidad</a></li>
+<li>9.3 <a href="#93-calidad-de-enfoque">Calidad de Enfoque</a></li>
+<li>9.4 <a href="#94-distribuci%C3%B3n-por-categor%C3%ADa">Distribución por categoría</a></li>
+</ul>
+</li>
+<li><a href="#10-preferencias">Preferencias</a>
+<ul>
+<li>10.1 <a href="#101-modo-oscuro">Modo oscuro</a></li>
+<li>10.2 <a href="#102-idioma">Idioma</a></li>
+</ul>
+</li>
+<li><a href="#11-referencia-r%C3%A1pida">Referencia rápida</a></li>
+</ol>
+<hr>
+<h2 id="1-qué-es-mindflow">1. ¿Qué es MindFlow?</h2>
+<p>MindFlow es una aplicación de productividad personal diseñada para ayudarte a gestionar tus tareas, planificar tu semana y medir la calidad de tu trabajo enfocado. Combina tres principios:</p>
+<ul>
+<li><strong>Captura sin fricción</strong> — anota cualquier tarea en segundos sin necesidad de rellenar formularios largos.</li>
+<li><strong>Planificación intencional</strong> — distribuye tu trabajo en días concretos con límites de tiempo reales.</li>
+<li><strong>Enfoque medido</strong> — un temporizador integrado registra el tiempo real invertido y te ayuda a entender cómo trabajas.</li>
+</ul>
+<hr>
+<h2 id="2-primeros-pasos">2. Primeros pasos</h2>
+<h3 id="21-crear-una-cuenta">2.1 Crear una cuenta</h3>
+<ol>
+<li>Abre MindFlow en tu navegador.</li>
+<li>En la pantalla de bienvenida, haz clic en <strong>Regístrate</strong>.</li>
+<li>Completa los campos:
+<ul>
+<li><strong>Nombre</strong> — tu nombre de usuario visible en la aplicación.</li>
+<li><strong>Correo electrónico</strong> — se usará para iniciar sesión.</li>
+<li><strong>Contraseña</strong> — mínimo requerido por el sistema.</li>
+<li><strong>Confirmar contraseña</strong> — debe coincidir con el campo anterior.</li>
+</ul>
+</li>
+<li>Haz clic en <strong>Registrarse</strong>.</li>
+</ol>
+<p>Si el registro es exitoso, accederás directamente al panel principal.</p>
+<h3 id="22-iniciar-sesión">2.2 Iniciar sesión</h3>
+<ol>
+<li>Introduce tu <strong>correo electrónico</strong> y <strong>contraseña</strong>.</li>
+<li>Haz clic en <strong>Iniciar sesión</strong>.</li>
+</ol>
+<blockquote>
+<p><strong>Nota:</strong> Si abres MindFlow en otra pestaña o dispositivo con una sesión activa, ambas sesiones funcionan de forma independiente.</p>
+</blockquote>
+<h3 id="23-cerrar-sesión">2.3 Cerrar sesión</h3>
+<p>Haz clic en tu <strong>nombre de usuario</strong> en la barra de navegación y selecciona <strong>Salir</strong>. Todos los datos en caché se limpian automáticamente para proteger tu privacidad.</p>
+<hr>
+<h2 id="3-panel-principal-dashboard">3. Panel principal (Dashboard)</h2>
+<p>El dashboard es el punto central de MindFlow. Al acceder verás:</p>
+<table>
+<thead>
+<tr>
+<th>Sección</th>
+<th>Descripción</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Barra de XP</strong></td>
+<td>Tu nivel actual, progreso de experiencia y racha de días.</td>
+</tr>
+<tr>
+<td><strong>Tareas rezagadas</strong></td>
+<td>Tareas de semanas anteriores que aún no se completaron.</td>
+</tr>
+<tr>
+<td><strong>Captura rápida</strong></td>
+<td>Campo de texto para añadir tareas al vuelo.</td>
+</tr>
+<tr>
+<td><strong>Inbox</strong></td>
+<td>Lista de tareas capturadas pendientes de planificar.</td>
+</tr>
+<tr>
+<td><strong>Semana</strong></td>
+<td>Vista semanal con los días de la semana actual.</td>
+</tr>
+<tr>
+<td><strong>Botón Smart Pick</strong></td>
+<td>Inicia el asistente de selección inteligente de tarea.</td>
+</tr>
+</tbody>
+</table>
+<hr>
+<h2 id="4-captura-rápida-e-inbox">4. Captura rápida e Inbox</h2>
+<h3 id="41-agregar-una-tarea">4.1 Agregar una tarea</h3>
+<ol>
+<li>Haz clic en el campo <strong>Nueva tarea...</strong> (sección <em>Captura rápida</em>).</li>
+<li>Escribe el título de la tarea.</li>
+<li>Presiona <strong>Enter</strong> o haz clic en <strong>Agregar</strong>.</li>
+</ol>
+<p>La tarea aparece inmediatamente en el <strong>Inbox</strong> con estado <em>pendiente de planificar</em>.</p>
+<blockquote>
+<p><strong>Consejo:</strong> No te preocupes por rellenar todos los detalles al capturar. La idea es registrar la tarea rápidamente y enriquecerla después.</p>
+</blockquote>
+<h3 id="42-editar-una-tarea">4.2 Editar una tarea</h3>
+<p>Haz clic sobre cualquier tarea del Inbox o de la vista semanal para abrir el panel de edición. Los campos disponibles son:</p>
+<table>
+<thead>
+<tr>
+<th>Campo</th>
+<th>Descripción</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Título</strong></td>
+<td>Nombre de la tarea (obligatorio).</td>
+</tr>
+<tr>
+<td><strong>Descripción</strong></td>
+<td>Notas adicionales o contexto (opcional).</td>
+</tr>
+<tr>
+<td><strong>Prioridad</strong></td>
+<td>Alta, Media o Baja. Afecta el orden en Smart Pick.</td>
+</tr>
+<tr>
+<td><strong>Categoría</strong></td>
+<td>Una de las 8 categorías del sistema (ver tabla abajo).</td>
+</tr>
+<tr>
+<td><strong>Tiempo estimado</strong></td>
+<td>Duración prevista. Se puede introducir en minutos o en formato h:m usando el selector de modo.</td>
+</tr>
+<tr>
+<td><strong>No Negociable</strong></td>
+<td>Marca la tarea como inamovible en el día planificado. Máximo 3 por día.</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Categorías disponibles:</strong></p>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>Nombre</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td>Trabajo</td>
+</tr>
+<tr>
+<td>2</td>
+<td>Personal</td>
+</tr>
+<tr>
+<td>3</td>
+<td>Salud</td>
+</tr>
+<tr>
+<td>4</td>
+<td>Aprendizaje</td>
+</tr>
+<tr>
+<td>5</td>
+<td>Finanzas</td>
+</tr>
+<tr>
+<td>6</td>
+<td>Proyectos</td>
+</tr>
+<tr>
+<td>7</td>
+<td>Familia</td>
+</tr>
+<tr>
+<td>8</td>
+<td>Ocio</td>
+</tr>
+</tbody>
+</table>
+<p>Haz clic en <strong>Guardar</strong> para aplicar los cambios.</p>
+<h3 id="43-eliminar-una-tarea">4.3 Eliminar una tarea</h3>
+<ol>
+<li>En el Inbox, haz clic en el ícono de papelera junto a la tarea.</li>
+<li>Confirma la eliminación en el diálogo que aparece.</li>
+</ol>
+<blockquote>
+<p><strong>Advertencia:</strong> Esta acción no se puede deshacer.</p>
+</blockquote>
+<hr>
+<h2 id="5-planificación-semanal">5. Planificación semanal</h2>
+<h3 id="51-arrastrar-tareas-al-calendario">5.1 Arrastrar tareas al calendario</h3>
+<p>Para planificar una tarea:</p>
+<ol>
+<li>Localiza la tarea en el <strong>Inbox</strong> (columna izquierda).</li>
+<li>Arrástrala hasta el día deseado en la vista semanal.</li>
+<li>Suéltala sobre la columna del día.</li>
+</ol>
+<p>La tarea queda asignada a ese día y desaparece del Inbox.</p>
+<blockquote>
+<p><strong>En dispositivos táctiles:</strong> mantén presionada la tarea durante ~200 ms para activar el arrastre.</p>
+</blockquote>
+<h3 id="52-reglas-de-planificación">5.2 Reglas de planificación</h3>
+<p>MindFlow aplica automáticamente tres validaciones al planificar:</p>
+<ol>
+<li>
+<p><strong>Tiempo estimado obligatorio</strong> — las tareas deben tener un tiempo estimado mayor a 0 antes de poder ser planificadas.</p>
+</li>
+<li>
+<p><strong>Límite de No Negociables</strong> — cada día admite un máximo de <strong>3 tareas No Negociables</strong>. Si el día ya tiene 3, la acción se bloquea con un aviso.</p>
+</li>
+<li>
+<p><strong>Límite de 8 horas por día</strong> — la suma de tiempos estimados de todas las tareas planificadas en un día no puede superar <strong>8 horas (480 minutos)</strong>. Si agregar la tarea supera ese límite, se muestra una notificación con los tiempos implicados.</p>
+</li>
+</ol>
+<p>Cuando se bloquea una acción, aparece un aviso naranja en la parte superior de la pantalla que se cierra automáticamente.</p>
+<h3 id="53-navegar-entre-semanas">5.3 Navegar entre semanas</h3>
+<p>En la parte superior de la vista semanal encontrarás los controles de navegación:</p>
+<ul>
+<li><strong>← Semana anterior</strong> — retrocede 7 días.</li>
+<li><strong>Esta semana</strong> — vuelve a la semana actual.</li>
+<li><strong>Semana siguiente →</strong> — avanza 7 días.</li>
+</ul>
+<p>Puedes revisar o mover tareas de semanas pasadas y futuras.</p>
+<hr>
+<h2 id="6-modo-enfoque-focus-mode">6. Modo Enfoque (Focus Mode)</h2>
+<p>El Modo Enfoque es el núcleo de MindFlow. Activa un temporizador vinculado a una tarea concreta y registra el tiempo real invertido.</p>
+<h3 id="61-smart-pick--selección-inteligente">6.1 Smart Pick — selección inteligente</h3>
+<p>Smart Pick te sugiere qué tarea trabajar a continuación basándose en tu capacidad disponible del día.</p>
+<ol>
+<li>Haz clic en el botón <strong>Smart Pick</strong> (panel principal, esquina superior derecha).</li>
+<li>Se abre un panel con las tareas candidatas ordenadas por prioridad.</li>
+<li>La barra de capacidad muestra cuántos minutos tienes planificados y cuántos te quedan disponibles en el día.</li>
+</ol>
+<p><strong>Si la tarea no tiene tiempo estimado:</strong>
+Al seleccionarla, MindFlow te pedirá que indiques cuántos minutos necesitas. El máximo disponible se calcula en función de tu capacidad del día.</p>
+<ol start="4">
+<li>Haz clic sobre la tarea que quieras trabajar para iniciar el Modo Enfoque.</li>
+</ol>
+<h3 id="62-iniciar-una-sesión-de-enfoque">6.2 Iniciar una sesión de enfoque</h3>
+<p>Al seleccionar una tarea (desde Smart Pick o directamente), se abre la ventana del temporizador:</p>
+<ul>
+<li>El cronómetro comienza automáticamente.</li>
+<li>El <strong>título de la pestaña del navegador</strong> muestra el tiempo transcurrido (ej. <code>⏱ 12:34 — MindFlow</code>).</li>
+<li>Los indicadores de estado muestran en verde cuando la sesión está activa.</li>
+</ul>
+<h3 id="63-pausar-y-reanudar">6.3 Pausar y reanudar</h3>
+<ul>
+<li>Haz clic en <strong>Pausar</strong> para detener el cronómetro temporalmente. El estado cambia a amarillo.</li>
+<li>Haz clic en <strong>Reanudar</strong> para continuar desde donde estabas.</li>
+</ul>
+<p>El tiempo pausado <strong>no se cuenta</strong> como tiempo de enfoque.</p>
+<blockquote>
+<p><strong>Comportamiento al cambiar de pestaña:</strong> Si cierras o cambias de pestaña mientras la sesión está activa, MindFlow pausa automáticamente el temporizador para mantener un registro preciso.</p>
+</blockquote>
+<h3 id="64-completar-una-tarea">6.4 Completar una tarea</h3>
+<p>Cuando termines el trabajo:</p>
+<ol>
+<li>Haz clic en <strong>Completar</strong> (botón verde).</li>
+<li>Se abre el formulario de cierre con dos métricas opcionales:
+<ul>
+<li><strong>Carga cognitiva</strong> — qué tan mentalmente exigente fue la tarea (escala 1–5).</li>
+<li><strong>Satisfacción</strong> — qué tan bien te sentiste durante el trabajo (escala 1–5).</li>
+<li><strong>Nota</strong> (opcional) — cualquier observación sobre interrupciones o el estado de la tarea.</li>
+</ul>
+</li>
+<li>Haz clic en <strong>Detener</strong> para confirmar.</li>
+</ol>
+<p>La tarea queda marcada como <strong>Completada</strong> y el tiempo se registra en tus métricas de Insights.</p>
+<h3 id="65-cerrar-sin-completar">6.5 Cerrar sin completar</h3>
+<p>Si necesitas interrumpir el trabajo sin completar la tarea:</p>
+<ol>
+<li>Haz clic en el ícono <strong>×</strong> (esquina superior derecha del temporizador).</li>
+<li>Si la sesión estaba activa (no pausada), aparece un diálogo de confirmación:
+<ul>
+<li><strong>Continuar trabajando</strong> — descarta el cierre y retoma la sesión.</li>
+<li><strong>Pausar y cerrar</strong> — guarda el tiempo trabajado, marca la tarea como <em>Pausada</em> y cierra el temporizador.</li>
+</ul>
+</li>
+</ol>
+<blockquote>
+<p><strong>Importante:</strong> El tiempo trabajado <strong>sí se registra</strong> aunque la tarea quede pausada. Si cerraste el navegador en lugar de usar el botón de cierre, la sesión se pausará automáticamente en el servidor y el tiempo se conservará.</p>
+</blockquote>
+<h3 id="66-avisos-de-inactividad">6.6 Avisos de inactividad</h3>
+<p>MindFlow detecta cuando dejas de interactuar con la sesión activa:</p>
+<table>
+<thead>
+<tr>
+<th>Tiempo sin actividad</th>
+<th>Acción</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>10 minutos</td>
+<td>Se muestra un aviso naranja: <em>&quot;¿Sigues ahí?&quot;</em></td>
+</tr>
+<tr>
+<td>12 minutos</td>
+<td>La sesión se pausa automáticamente (AUTO_PAUSE)</td>
+</tr>
+</tbody>
+</table>
+<p>El aviso se descarta haciendo clic en el botón de cierre (×). Cualquier interacción con el temporizador (pausar, reanudar, etc.) restablece el contador de inactividad.</p>
+<hr>
+<h2 id="7-tareas-rezagadas">7. Tareas rezagadas</h2>
+<p>Las tareas rezagadas son tareas planificadas en semanas anteriores que aún no se completaron.</p>
+<p>Aparecen automáticamente en la parte superior del dashboard al inicio de cada semana. Desde este panel puedes:</p>
+<ul>
+<li><strong>Ver</strong> el estado actual de cada tarea (Pendiente, En progreso, Pausada).</li>
+<li><strong>Retomar</strong> — mueve la tarea a la semana actual para que vuelva a ser planificable.</li>
+</ul>
+<p>Si no hay tareas rezagadas, la sección no se muestra.</p>
+<hr>
+<h2 id="8-gamificación">8. Gamificación</h2>
+<p>MindFlow incluye un sistema de progresión para motivar la constancia en el trabajo.</p>
+<h3 id="81-xp-y-niveles">8.1 XP y niveles</h3>
+<p>Cada tarea completada otorga <strong>puntos de experiencia (XP)</strong>. Al acumular suficiente XP subes de nivel.</p>
+<p><strong>Tabla de niveles:</strong></p>
+<table>
+<thead>
+<tr>
+<th>Nivel</th>
+<th>Nombre</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td>Principiante</td>
+</tr>
+<tr>
+<td>2</td>
+<td>Aprendiz</td>
+</tr>
+<tr>
+<td>3</td>
+<td>Constante</td>
+</tr>
+<tr>
+<td>4</td>
+<td>Enfocado</td>
+</tr>
+<tr>
+<td>5</td>
+<td>Concentrado</td>
+</tr>
+<tr>
+<td>6</td>
+<td>Disciplinado</td>
+</tr>
+<tr>
+<td>7</td>
+<td>Persistente</td>
+</tr>
+<tr>
+<td>8</td>
+<td>Avanzado</td>
+</tr>
+<tr>
+<td>9</td>
+<td>Experto</td>
+</tr>
+<tr>
+<td>10</td>
+<td>Maestro</td>
+</tr>
+</tbody>
+</table>
+<p>Cuando subes de nivel aparece una animación de confetti y un modal de celebración. Si tu racha se rompe puedes perder XP y bajar de nivel; en ese caso aparece un modal de aviso.</p>
+<p>La <strong>barra de XP</strong> en la parte superior del dashboard muestra:</p>
+<ul>
+<li>Tu nivel actual (número dentro del círculo).</li>
+<li>Tu nombre de nivel.</li>
+<li>El progreso en XP hacia el siguiente nivel (ej. <code>340 / 500 XP</code>).</li>
+</ul>
+<h3 id="82-racha-diaria">8.2 Racha diaria</h3>
+<p>La racha cuenta los días consecutivos en que has completado al menos una tarea.</p>
+<ul>
+<li>Se muestra en la barra de XP con el ícono 🔥 y el número de días.</li>
+<li>También aparece como indicador en el encabezado de la aplicación.</li>
+<li>Si un día no completas ninguna tarea, <strong>la racha se rompe</strong> y recibes un aviso en el dashboard al día siguiente.</li>
+</ul>
+<hr>
+<h2 id="9-insights-analytics">9. Insights (Analytics)</h2>
+<p>La página de Insights te muestra métricas sobre tu productividad y calidad de enfoque. Accede desde el enlace <strong>Insights</strong> en el encabezado.</p>
+<h3 id="91-tarjetas-de-resumen">9.1 Tarjetas de resumen</h3>
+<p>Cuatro tarjetas con métricas acumuladas:</p>
+<table>
+<thead>
+<tr>
+<th>Tarjeta</th>
+<th>Qué mide</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Tareas totales</strong></td>
+<td>Número de tareas creadas desde el inicio.</td>
+</tr>
+<tr>
+<td><strong>Completadas</strong></td>
+<td>Tareas marcadas como completadas.</td>
+</tr>
+<tr>
+<td><strong>Tasa de completado</strong></td>
+<td>Porcentaje de tareas completadas sobre el total.</td>
+</tr>
+<tr>
+<td><strong>Tiempo de enfoque</strong></td>
+<td>Suma total de tiempo registrado en sesiones de Focus Mode (incluye sesiones pausadas sin completar).</td>
+</tr>
+</tbody>
+</table>
+<h3 id="92-intención-vs-realidad">9.2 Intención vs Realidad</h3>
+<p>Gráfico de barras de las últimas 4 semanas que compara:</p>
+<ul>
+<li><strong>Barras azules</strong> — tareas planificadas (intención).</li>
+<li><strong>Barras verdes</strong> — tareas completadas (realidad).</li>
+</ul>
+<p>Un segundo gráfico muestra la misma comparación en <strong>minutos</strong>: tiempo estimado vs tiempo real invertido.</p>
+<p>Pasa el cursor sobre cada barra para ver el detalle de la semana.</p>
+<h3 id="93-calidad-de-enfoque">9.3 Calidad de Enfoque</h3>
+<p>Gráfico de dispersión que mapea cada sesión de Focus Mode en dos dimensiones:</p>
+<ul>
+<li><strong>Eje X</strong> — carga cognitiva (qué tan exigente fue).</li>
+<li><strong>Eje Y</strong> — satisfacción (qué tan bien te sentiste).</li>
+</ul>
+<p>El plano se divide en cuatro cuadrantes:</p>
+<table>
+<thead>
+<tr>
+<th>Cuadrante</th>
+<th>Significado</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Flujo</strong> (alta carga · alta satisfacción)</td>
+<td>Zona ideal: trabajo retador y gratificante.</td>
+</tr>
+<tr>
+<td><strong>Fácil</strong> (baja carga · alta satisfacción)</td>
+<td>Tareas simples y placenteras.</td>
+</tr>
+<tr>
+<td><strong>Agotado</strong> (alta carga · baja satisfacción)</td>
+<td>Trabajo difícil con bajo bienestar; revisar carga.</td>
+</tr>
+<tr>
+<td><strong>Desconectado</strong> (baja carga · baja satisfacción)</td>
+<td>Sin reto ni motivación.</td>
+</tr>
+</tbody>
+</table>
+<p>Pasa el cursor sobre cada punto para ver la duración de esa sesión.</p>
+<h3 id="94-distribución-por-categoría">9.4 Distribución por categoría</h3>
+<p>Gráfico de dona y listado que muestra cuántas tareas completaste en cada categoría y cuánto tiempo de enfoque dedicaste a cada una.</p>
+<hr>
+<h2 id="10-preferencias">10. Preferencias</h2>
+<h3 id="101-modo-oscuro">10.1 Modo oscuro</h3>
+<p>Haz clic en el ícono de sol/luna en el encabezado de la aplicación para alternar entre el modo claro y el modo oscuro. La preferencia se guarda en tu navegador.</p>
+<h3 id="102-idioma">10.2 Idioma</h3>
+<p>MindFlow está disponible en tres idiomas:</p>
+<table>
+<thead>
+<tr>
+<th>Código</th>
+<th>Idioma</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>🇪🇸 ES</td>
+<td>Español</td>
+</tr>
+<tr>
+<td>🇬🇧 EN</td>
+<td>English</td>
+</tr>
+<tr>
+<td>🇫🇷 FR</td>
+<td>Français</td>
+</tr>
+</tbody>
+</table>
+<p>Para cambiar el idioma:</p>
+<ol>
+<li>Haz clic en el selector de idioma (muestra la bandera y el código del idioma actual) en el encabezado.</li>
+<li>Selecciona el idioma deseado en el menú desplegable.</li>
+</ol>
+<p>El cambio se aplica inmediatamente a toda la interfaz.</p>
+<hr>
+<h2 id="11-referencia-rápida">11. Referencia rápida</h2>
+<h3 id="atajos-y-flujos-clave">Atajos y flujos clave</h3>
+<table>
+<thead>
+<tr>
+<th>Acción</th>
+<th>Cómo hacerlo</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Agregar tarea rápida</td>
+<td>Campo <em>Captura rápida</em> → Enter</td>
+</tr>
+<tr>
+<td>Planificar tarea</td>
+<td>Arrastra del Inbox al día deseado</td>
+</tr>
+<tr>
+<td>Iniciar enfoque</td>
+<td>Botón Smart Pick → seleccionar tarea</td>
+</tr>
+<tr>
+<td>Pausar sesión</td>
+<td>Botón Pausar en el temporizador</td>
+</tr>
+<tr>
+<td>Completar tarea</td>
+<td>Botón Completar → rellenar formulario → Detener</td>
+</tr>
+<tr>
+<td>Ver métricas</td>
+<td>Enlace Insights en el encabezado</td>
+</tr>
+<tr>
+<td>Cambiar idioma</td>
+<td>Selector de bandera en el encabezado</td>
+</tr>
+<tr>
+<td>Modo oscuro</td>
+<td>Ícono sol/luna en el encabezado</td>
+</tr>
+</tbody>
+</table>
+<h3 id="límites-del-sistema">Límites del sistema</h3>
+<table>
+<thead>
+<tr>
+<th>Parámetro</th>
+<th>Valor</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Máximo de tareas No Negociables por día</td>
+<td>3</td>
+</tr>
+<tr>
+<td>Límite de tiempo planificado por día</td>
+<td>8 horas (480 min)</td>
+</tr>
+<tr>
+<td>Tiempo máximo por tarea</td>
+<td>8 horas (480 min)</td>
+</tr>
+<tr>
+<td>Tiempo sin actividad antes del aviso</td>
+<td>10 minutos</td>
+</tr>
+<tr>
+<td>Tiempo sin actividad antes de auto-pausa</td>
+<td>12 minutos</td>
+</tr>
+<tr>
+<td>Sesiones consideradas para Flow Index</td>
+<td>Últimos 30 días</td>
+</tr>
+<tr>
+<td>Semanas mostradas en Intención vs Realidad</td>
+<td>Últimas 4 semanas</td>
+</tr>
+</tbody>
+</table>
+<h3 id="preguntas-frecuentes">Preguntas frecuentes</h3>
+<p><strong>¿El tiempo cuenta si cierro la sesión sin completar la tarea?</strong><br>
+Sí. Al usar el botón <strong>Pausar y cerrar</strong>, el tiempo trabajado se registra en tus métricas aunque la tarea quede pendiente.</p>
+<p><strong>¿Qué pasa si se va el internet durante una sesión de enfoque?</strong><br>
+El temporizador local sigue contando. Al recuperar la conexión, la sesión se sincroniza con el servidor.</p>
+<p><strong>¿Puedo planificar tareas para fechas pasadas?</strong><br>
+Sí, puedes navegar a semanas anteriores y mover tareas; sin embargo, las métricas de Insights solo utilizan los datos registrados por el Focus Mode.</p>
+<p><strong>¿Qué ocurre si supero el límite de 8 horas al editar una tarea ya planificada?</strong><br>
+El editor de tareas valida el límite en tiempo real y muestra un mensaje de error si el nuevo tiempo estimado causaría que el día supere las 8 horas.</p>
+<p><strong>¿Las categorías se pueden personalizar?</strong><br>
+En esta versión, las 8 categorías son del sistema y no se pueden modificar ni agregar nuevas.</p>
+<hr>
+<p><em>Manual generado para MindFlow v1.2 — Abril 2026</em></p>
+
+</body>
+</html>
