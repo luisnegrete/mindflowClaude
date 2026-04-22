@@ -6,12 +6,14 @@ import SummaryCards from '@/components/analytics/SummaryCards';
 import WeeklyChart from '@/components/analytics/WeeklyChart';
 import CategoryChart from '@/components/analytics/CategoryChart';
 import FlowScatter from '@/components/analytics/FlowScatter';
+import IncompleteTasksSection from '@/components/analytics/IncompleteTasksSection';
 import {
   useAnalyticsSummary,
   useLast4Weeks,
   useFlowIndex,
   useCategoryAnalytics,
   useFocusSessions,
+  useIncompleteTasks,
 } from '@/hooks/useAnalytics';
 
 function Section({ title, children, stretch }: { title: string; children: React.ReactNode; stretch?: boolean }) {
@@ -38,6 +40,7 @@ export default function AnalyticsPage() {
   const flowIndex = useFlowIndex();
   const categories = useCategoryAnalytics();
   const sessions = useFocusSessions();
+  const incompleteTasks = useIncompleteTasks();
 
   return (
     <div className="min-h-screen bg-gray-50 dark:bg-gray-950">
@@ -84,6 +87,13 @@ export default function AnalyticsPage() {
               : <CategoryChart data={categories.data ?? []} />}
           </Section>
         </div>
+
+        {/* Tareas sin completar */}
+        <Section title={t('incompleteTasksTitle')}>
+          {incompleteTasks.isLoading
+            ? <Skeleton h="h-48" />
+            : <IncompleteTasksSection tasks={incompleteTasks.data ?? []} />}
+        </Section>
       </main>
     </div>
   );

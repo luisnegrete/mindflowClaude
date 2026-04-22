@@ -53,6 +53,13 @@ export default function WeeklyTaskCard({ task, weekDate, nnCount }: Props) {
   };
   const cardBg = STATUS_BG[task.status] ?? 'bg-white dark:bg-gray-900 border-gray-200 dark:border-gray-700';
 
+  const tCat = useTranslations('categories');
+  const SYSTEM_CAT_KEYS = ['cat_1', 'cat_2', 'cat_3', 'cat_4', 'cat_5', 'cat_6', 'cat_7', 'cat_8'] as const;
+  function catName(id: number | null, fallback: string) {
+    if (id !== null && id >= 1 && id <= 8) return tCat(SYSTEM_CAT_KEYS[id - 1]);
+    return fallback;
+  }
+
   const { data: categories } = useCategories();
   const category = categories?.find(c => c.categoryId === task.categoryId);
 
@@ -251,7 +258,7 @@ export default function WeeklyTaskCard({ task, weekDate, nnCount }: Props) {
                 className="h-2 w-2 rounded-full shrink-0"
                 style={{ backgroundColor: category.colorCode }}
               />
-              {category.name}
+              {catName(category.categoryId, category.name)}
             </div>
           )}
 

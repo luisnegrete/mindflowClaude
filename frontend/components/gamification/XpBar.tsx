@@ -8,9 +8,17 @@ interface Props {
   data: GamificationSummaryResponse;
 }
 
+const SYSTEM_LEVEL_KEYS = [
+  'level_1', 'level_2', 'level_3', 'level_4', 'level_5',
+  'level_6', 'level_7', 'level_8', 'level_9', 'level_10',
+] as const;
+
 export default function XpBar({ data }: Props) {
   const t = useTranslations('gamification');
+  const tLevels = useTranslations('levels');
   const { level, levelLabel, xpProgress, xpForNextLevel, streakCount } = data;
+  const levelKey = SYSTEM_LEVEL_KEYS[level - 1];
+  const translatedLevel = levelKey ? tLevels(levelKey) : levelLabel;
 
   // xpForNextLevel es el XP total requerido para el siguiente nivel.
   // xpProgress es el XP acumulado desde el nivel actual.
@@ -28,7 +36,7 @@ export default function XpBar({ data }: Props) {
           </span>
           <div>
             <p className="text-sm font-semibold text-gray-900 dark:text-gray-100 leading-none">
-              {levelLabel}
+              {translatedLevel}
             </p>
             <p className="text-xs text-gray-400 dark:text-gray-500 mt-0.5">
               {xpProgress} / {xpForNextLevel} XP

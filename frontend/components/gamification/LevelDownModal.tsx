@@ -9,8 +9,16 @@ interface Props {
   onClose: () => void;
 }
 
+const SYSTEM_LEVEL_KEYS = [
+  'level_1', 'level_2', 'level_3', 'level_4', 'level_5',
+  'level_6', 'level_7', 'level_8', 'level_9', 'level_10',
+] as const;
+
 export default function LevelDownModal({ level, levelLabel, onClose }: Props) {
   const t = useTranslations('gamification');
+  const tLevels = useTranslations('levels');
+  const levelKey = SYSTEM_LEVEL_KEYS[level - 1];
+  const translatedLevel = levelKey ? tLevels(levelKey) : levelLabel;
   return (
     <AnimatePresence>
       <motion.div
@@ -61,7 +69,7 @@ export default function LevelDownModal({ level, levelLabel, onClose }: Props) {
             animate={{ opacity: 1, y: 0 }}
             transition={{ delay: 0.4 }}
           >
-            {levelLabel}
+            {translatedLevel}
           </motion.p>
 
           <motion.p

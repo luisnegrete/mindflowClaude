@@ -66,7 +66,7 @@
     "priorityHigh": "High",
     "priorityMedium": "Medium",
     "priorityLow": "Low",
-    "estimatedTime": "Estimated time (min)",
+    "estimatedTime": "Estimated time",
     "nonNegotiable": "Non-Negotiable",
     "category": "Category",
     "save": "Save",
@@ -194,6 +194,28 @@
     "close": "Close",
     "streak": "day streak"
   },
+  "categories": {
+    "cat_1": "Work",
+    "cat_2": "Personal",
+    "cat_3": "Health",
+    "cat_4": "Learning",
+    "cat_5": "Finance",
+    "cat_6": "Projects",
+    "cat_7": "Family",
+    "cat_8": "Leisure"
+  },
+  "levels": {
+    "level_1": "Beginner",
+    "level_2": "Apprentice",
+    "level_3": "Consistent",
+    "level_4": "Focused",
+    "level_5": "Concentrated",
+    "level_6": "Disciplined",
+    "level_7": "Persistent",
+    "level_8": "Advanced",
+    "level_9": "Expert",
+    "level_10": "Master"
+  },
   "analytics": {
     "title": "Insights",
     "totalTasks": "Total tasks",
@@ -249,6 +271,27 @@
     "quadrantEasyTip": "Low load · High wellbeing",
     "quadrantFlowTip": "High load · High wellbeing",
     "quadrantDisconnectedTip": "Low load · Low wellbeing",
-    "quadrantDrainedTip": "High load · Low wellbeing"
+    "quadrantDrainedTip": "High load · Low wellbeing",
+    "weeklyDrillHint": "Click to see tasks",
+    "taskListEmpty": "No tasks",
+    "taskListClose": "Close",
+    "taskListEstimated": "Est. {time}",
+    "taskListActual": "Actual: {time}",
+    "taskStatusCompleted": "Completed",
+    "taskStatusPending": "Pending",
+    "taskStatusInProgress": "In progress",
+    "taskStatusPaused": "Paused",
+    "drillDownTitle": "Tasks in {quadrant}",
+    "drillDownEmpty": "No tasks in this quadrant",
+    "drillDownFocusTime": "{time} of focus",
+    "drillDownCognitive": "Load: {value}/5",
+    "drillDownHappiness": "Wellbeing: {value}/5",
+    "drillDownClose": "Close",
+    "incompleteTasksTitle": "Incomplete tasks",
+    "incompleteFilterAll": "All",
+    "incompleteEmpty": "No pending tasks",
+    "incompleteNoDate": "No date assigned",
+    "incompleteWeekOf": "Week of {date}",
+    "incompleteNoCategory": "No category"
   }
 }

@@ -97,10 +97,12 @@ export type FocusStatus = 'ACTIVE' | 'PAUSED' | 'COMPLETED';
 
 export interface FocusSessionResponse {
   taskId: number;
+  taskTitle: string;
   status: FocusStatus;
   startTime: string;
   elapsedSeconds: number;
   totalPausedSeconds: number;
+  nudgeSentAt: string | null;
 }
 
 export interface StartFocusRequest {
@@ -130,6 +132,14 @@ export interface ProductivitySummaryResponse {
   experiencePoints: number;
 }
 
+export interface AnalyticsTaskSummary {
+  taskId: number;
+  title: string;
+  status: string;
+  estimatedMinutes: number | null;
+  focusElapsedSeconds: number;
+}
+
 export interface WeeklyIntentionResponse {
   weekStart: string;
   weekEnd: string;
@@ -138,6 +148,7 @@ export interface WeeklyIntentionResponse {
   fulfillmentRate: number;
   totalPlannedMinutes: number;
   totalFocusMinutes: number;
+  tasks: AnalyticsTaskSummary[];
 }
 
 export interface FlowIndexResponse {
@@ -153,12 +164,30 @@ export interface CategoryAnalyticsResponse {
   colorCode: string;
   tasksCompleted: number;
   totalFocusMinutes: number;
+  tasks: AnalyticsTaskSummary[];
 }
 
 export interface SessionDataPoint {
+  taskId: number | null;
+  taskTitle: string;
   focusMinutes: number;
   cognitiveLoad: number;
   happinessScore: number;
+}
+
+export interface IncompleteTaskResponse {
+  taskId: number;
+  title: string;
+  status: 'PENDING' | 'IN_PROGRESS' | 'PAUSED';
+  priority: 'HIGH' | 'MEDIUM' | 'LOW' | null;
+  isNonNegotiable: boolean;
+  estimatedMinutes: number | null;
+  focusElapsedSeconds: number;
+  targetDate: string | null;
+  planningWeek: string | null;
+  categoryId: number | null;
+  categoryName: string | null;
+  colorCode: string | null;
 }
 
 // Gamification

@@ -8,6 +8,7 @@ import { useUpdateTask } from '@/hooks/useUpdateTask';
 import { useCategories } from '@/hooks/useCategories';
 import { getMondayOf, toISODate, formatMinutes } from '@/lib/dates';
 import { weeklyQueryKey } from '@/hooks/useWeeklyContainer';
+import TimeEstimateInput from '@/components/ui/TimeEstimateInput';
 
 interface Props {
   task: TaskResponse;
@@ -42,11 +43,18 @@ export default function TaskEditPanel({ task, onClose, nnLimitReached = false, v
   const { data: categories } = useCategories();
   const queryClient = useQueryClient();
 
+  const tCat = useTranslations('categories');
+  const SYSTEM_CAT_KEYS = ['cat_1', 'cat_2', 'cat_3', 'cat_4', 'cat_5', 'cat_6', 'cat_7', 'cat_8'] as const;
+  function catName(id: number | null, fallback: string) {
+    if (id !== null && id >= 1 && id <= 8) return tCat(SYSTEM_CAT_KEYS[id - 1]);
+    return fallback;
+  }
+
   const [title, setTitle] = useState(task.title);
   const [description, setDescription] = useState(task.description ?? '');
   const [priority, setPriority] = useState<Priority | null>(task.priority);
-  const [estimatedMinutes, setEstimatedMinutes] = useState<string>(
-    task.estimatedMinutes > 0 ? String(task.estimatedMinutes) : '',
+  const [estimatedMinutes, setEstimatedMinutes] = useState<number | null>(
+    task.estimatedMinutes > 0 ? task.estimatedMinutes : null,
   );
   const [isNonNegotiable, setIsNonNegotiable] = useState(task.isNonNegotiable);
   const [categoryId, setCategoryId] = useState<number | null>(task.categoryId);
@@ -58,7 +66,7 @@ export default function TaskEditPanel({ task, onClose, nnLimitReached = false, v
   // Límite 8h/día — solo aplica a tareas ya planificadas (con targetDate)
   const dayLimitError = (() => {
     if (!task.targetDate) return null;
-    const mins = estimatedMinutes ? Number(estimatedMinutes) : 0;
+    const mins = estimatedMinutes ?? 0;
     if (mins <= 0) return null;
     const weekDate = toISODate(getMondayOf(new Date(task.targetDate + 'T00:00:00')));
     const weekData = queryClient.getQueryData<WeeklyContainerResponse>(weeklyQueryKey(weekDate));
@@ -86,10 +94,10 @@ export default function TaskEditPanel({ task, onClose, nnLimitReached = false, v
     return () => document.removeEventListener('mousedown', handleClickOutside);
   }, []);
 
-  const plannedWithoutTime = !!task.targetDate && (!estimatedMinutes || Number(estimatedMinutes) <= 0);
+  const plannedWithoutTime = !!task.targetDate && !estimatedMinutes;
 
   function requestSave() {
-    if (estimatedMinutes && Number(estimatedMinutes) > 480) return;
+    if (estimatedMinutes != null && estimatedMinutes > 480) return;
     if (plannedWithoutTime) return;
     if (dayLimitError) return;
 
@@ -119,7 +127,7 @@ export default function TaskEditPanel({ task, onClose, nnLimitReached = false, v
           description: description.trim() || null,
           priority,
           isNonNegotiable,
-          estimatedMinutes: estimatedMinutes ? Number(estimatedMinutes) : null,
+          estimatedMinutes: estimatedMinutes,
           categoryId,
           targetDate: task.targetDate,
           rawData: task.rawData,
@@ -201,7 +209,7 @@ export default function TaskEditPanel({ task, onClose, nnLimitReached = false, v
                   className="shrink-0 w-2.5 h-2.5 rounded-full"
                   style={{ backgroundColor: selectedCat.colorCode }}
                 />
-                <span className="flex-1 text-gray-800 dark:text-gray-200">{selectedCat.name}</span>
+                <span className="flex-1 text-gray-800 dark:text-gray-200">{catName(selectedCat.categoryId, selectedCat.name)}</span>
               </>
             ) : (
               <span className="flex-1 text-gray-400">{t('noCategory')}</span>
@@ -240,7 +248,7 @@ export default function TaskEditPanel({ task, onClose, nnLimitReached = false, v
                       className="shrink-0 w-2.5 h-2.5 rounded-full"
                       style={{ backgroundColor: cat.colorCode }}
                     />
-                    {cat.name}
+                    {catName(cat.categoryId, cat.name)}
                   </button>
                 </li>
               ))}
@@ -255,26 +263,14 @@ export default function TaskEditPanel({ task, onClose, nnLimitReached = false, v
           <label className="block text-xs font-medium text-brand-700 dark:text-brand-300 mb-1">
             {t('estimatedTime')}
           </label>
-          <input
-            type="number"
-            min={0}
-            max={480}
+          <TimeEstimateInput
             value={estimatedMinutes}
-            onKeyDown={(e) => {
-              if (['e', 'E', '+', '-', '.'].includes(e.key)) e.preventDefault();
-            }}
-            onChange={(e) => setEstimatedMinutes(e.target.value)}
-            placeholder="0"
-            className={`w-full rounded-lg border px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 bg-white dark:bg-gray-900 ${
-              (estimatedMinutes && Number(estimatedMinutes) > 480) || plannedWithoutTime
-                ? 'border-red-400 dark:border-red-500'
-                : 'border-gray-300 dark:border-gray-700'
-            }`}
+            onChange={setEstimatedMinutes}
+            max={480}
+            hasError={(estimatedMinutes != null && estimatedMinutes > 480) || plannedWithoutTime}
           />
-          {estimatedMinutes && Number(estimatedMinutes) > 480 && (
-            <p className="mt-1 text-xs text-red-500">
-              {t('timeLimitError')}
-            </p>
+          {estimatedMinutes != null && estimatedMinutes > 480 && (
+            <p className="mt-1 text-xs text-red-500">{t('timeLimitError')}</p>
           )}
           {plannedWithoutTime && (
             <p className="mt-1 text-xs text-red-500">{t('noTimeError')}</p>

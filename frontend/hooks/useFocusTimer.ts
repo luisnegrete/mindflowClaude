@@ -77,6 +77,7 @@ export function useFocusTimer() {
           const { data } = await apiClient.get<FocusSessionResponse>('/focus/session');
           setState((s) => {
             if (!s.session || s.session.status !== 'ACTIVE') return s;
+
             if (data.status === 'PAUSED') {
               clearTick();
               showSystemNotification(
@@ -95,6 +96,19 @@ export function useFocusTimer() {
                 nudge: autoPauseNudge,
               };
             }
+
+            // Sesión sigue ACTIVE pero el backend ya envió el nudge de inactividad
+            // (STOMP puede no haber entregado el mensaje si el tab estaba en background)
+            if (data.nudgeSentAt && !s.nudge) {
+              showSystemNotification('MindFlow — ¿Sigues ahí?', '¿Sigues ahí? Llevas 10 minutos sin actividad.');
+              const inactivityNudge: NudgeMessage = {
+                type: 'NUDGE',
+                message: '¿Sigues ahí? Llevas 10 minutos sin actividad.',
+                elapsedSeconds: data.elapsedSeconds,
+              };
+              return { ...s, nudge: inactivityNudge };
+            }
+
             return s;
           });
         } catch {
@@ -191,14 +205,37 @@ export function useFocusTimer() {
           if (nudge.type === 'AUTO_PAUSE') clearTick();
         });
 
-        heartbeatRef.current = setInterval(() => {
+        heartbeatRef.current = setInterval(async () => {
+          const idleMs = Date.now() - lastInteractionRef.current;
+          const windowActive = document.hasFocus();
           try {
-            const idleMs = Date.now() - lastInteractionRef.current;
-            const windowActive = document.hasFocus();
-            // Enviar heartbeat solo si el browser tiene el foco Y el usuario
-            // interactuó en los últimos 60 segundos
             if (client.active && windowActive && idleMs < 60_000) {
+              // Usuario activo — enviar heartbeat
               client.publish({ destination: '/app/focus/heartbeat', body: '' });
+            } else {
+              // Usuario idle o tab en background — el STOMP puede no haber entregado
+              // el AUTO_PAUSE. Sondear el backend para sincronizar estado.
+              const res = await apiClient.get<FocusSessionResponse | null>('/focus/session', {
+                validateStatus: (s) => s === 200 || s === 204,
+              });
+              if (res.status !== 200 || !res.data) return;
+              const remote = res.data;
+              if (remote.status === 'PAUSED') {
+                setState((s) => {
+                  if (!s.session || s.session.status !== 'ACTIVE') return s;
+                  return {
+                    ...s,
+                    session: { ...s.session, status: 'PAUSED' as const, elapsedSeconds: remote.elapsedSeconds },
+                    localElapsed: remote.elapsedSeconds,
+                    nudge: s.nudge ?? {
+                      type: 'AUTO_PAUSE',
+                      message: 'Tu sesión fue pausada automáticamente por inactividad.',
+                      elapsedSeconds: remote.elapsedSeconds,
+                    },
+                  };
+                });
+                clearTick();
+              }
             }
           } catch {
             // Conexión cerrada — el cliente se reconectará automáticamente
@@ -331,6 +368,24 @@ export function useFocusTimer() {
         isPending: false,
       }));
     } catch {
+      // El backend puede haber auto-pausado antes de que el usuario hiciese click.
+      // Re-sincronizar desde el backend en lugar de fallar silenciosamente.
+      try {
+        const res = await apiClient.get<FocusSessionResponse | null>('/focus/session', {
+          validateStatus: (s) => s === 200 || s === 204,
+        });
+        if (res.status === 200 && res.data?.status === 'PAUSED') {
+          const remote = res.data;
+          clearTick();
+          setState((s) => ({
+            ...s,
+            session: s.session ? { ...s.session, status: 'PAUSED' as const, elapsedSeconds: remote.elapsedSeconds } : null,
+            localElapsed: remote.elapsedSeconds,
+            isPending: false,
+          }));
+          return;
+        }
+      } catch { /* ignorar — el estado previo se mantiene */ }
       setState((s) => ({ ...s, isPending: false }));
     }
   }, []);

@@ -8,6 +8,7 @@ import { useAuthStore } from '@/store/authStore';
 import { AuthResponse, RegisterRequest } from '@/lib/types';
 import { AxiosError } from 'axios';
 import PasswordInput from '@/components/ui/PasswordInput';
+import LocaleSelector from '@/components/ui/LocaleSelector';
 
 export default function RegisterPage() {
   const t = useTranslations('auth');
@@ -40,6 +41,9 @@ export default function RegisterPage() {
 
   return (
     <div className="min-h-screen flex items-center justify-center px-4">
+      <div className="absolute top-4 right-4">
+        <LocaleSelector />
+      </div>
       <div className="w-full max-w-sm">
         <h1 className="text-2xl font-bold mb-1">{t('createAccount')}</h1>
         <p className="text-sm text-gray-500 dark:text-gray-400 mb-6">
