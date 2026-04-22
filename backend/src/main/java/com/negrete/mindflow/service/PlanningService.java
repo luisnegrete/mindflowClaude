@@ -194,10 +194,11 @@ public class PlanningService {
                 .stream()
                 .sorted(Comparator
                         .comparingInt((Task t) -> {
-                            if (today.equals(t.getTargetDate()) && t.getStatus() == TaskStatus.PENDING) return 1;
-                            if (t.getStatus() == TaskStatus.IN_PROGRESS || t.getStatus() == TaskStatus.PAUSED) return 2;
-                            if (t.getTargetDate() == null) return 3;
-                            return 4; // rezagadas
+                            if (t.getStatus() == TaskStatus.PAUSED) return 1;
+                            if (today.equals(t.getTargetDate()) && t.getStatus() == TaskStatus.PENDING) return 2;
+                            if (t.getStatus() == TaskStatus.IN_PROGRESS) return 3;
+                            if (t.getTargetDate() == null) return 4;
+                            return 5; // rezagadas
                         })
                         .thenComparing(Task::getIsNonNegotiable, Comparator.reverseOrder())
                         .thenComparingInt(t -> t.getPriority() != null

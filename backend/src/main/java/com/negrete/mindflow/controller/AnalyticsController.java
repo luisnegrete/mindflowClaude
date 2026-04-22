@@ -2,6 +2,7 @@ package com.negrete.mindflow.controller;
 
 import com.negrete.mindflow.dto.analytics.CategoryAnalyticsResponse;
 import com.negrete.mindflow.dto.analytics.FlowIndexResponse;
+import com.negrete.mindflow.dto.analytics.IncompleteTaskResponse;
 import com.negrete.mindflow.dto.analytics.ProductivitySummaryResponse;
 import com.negrete.mindflow.dto.analytics.SessionDataPoint;
 import com.negrete.mindflow.dto.analytics.WeeklyIntentionResponse;
@@ -67,5 +68,12 @@ public class AnalyticsController {
     public ResponseEntity<List<SessionDataPoint>> sessions(
             @AuthenticationPrincipal UserDetails principal) {
         return ResponseEntity.ok(analyticsService.getFocusSessions(principal.getUsername()));
+    }
+
+    @Operation(summary = "Tareas incompletas del usuario (PENDING, IN_PROGRESS, PAUSED)")
+    @GetMapping("/incomplete-tasks")
+    public ResponseEntity<List<IncompleteTaskResponse>> incompleteTasks(
+            @AuthenticationPrincipal UserDetails principal) {
+        return ResponseEntity.ok(analyticsService.getIncompleteTasks(principal.getUsername()));
     }
 }

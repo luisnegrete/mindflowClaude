@@ -96,7 +96,7 @@ public class FocusTimerService {
                 .build();
 
         sessionRepo.save(session);
-        return FocusSessionResponse.from(session);
+        return toResponse(session);
     }
 
     // ── UC-04: Pausar ─────────────────────────────────────────
@@ -122,7 +122,7 @@ public class FocusTimerService {
                     taskRepository.save(task);
                 });
 
-        return FocusSessionResponse.from(session);
+        return toResponse(session);
     }
 
     // ── UC-05: Reanudar ───────────────────────────────────────
@@ -150,7 +150,7 @@ public class FocusTimerService {
                     taskRepository.save(task);
                 });
 
-        return FocusSessionResponse.from(session);
+        return toResponse(session);
     }
 
     // ── UC-06: Detener y registrar ────────────────────────────
@@ -193,7 +193,7 @@ public class FocusTimerService {
         session.setStatus(FocusSession.SessionStatus.COMPLETED);
         sessionRepo.delete(user.getUserId());
 
-        return FocusSessionResponse.from(session);
+        return toResponse(session);
     }
 
     // ── UC-08: Abandonar sesión ───────────────────────────────
@@ -203,10 +203,33 @@ public class FocusTimerService {
         User user = resolveUser(email);
         FocusSession session = resolveSession(user.getUserId());
 
+        Instant endTime = Instant.now();
+
+        // Si la sesión estaba pausada al momento de abandonar, acumula el tiempo de pausa
+        if (session.getStatus() == FocusSession.SessionStatus.PAUSED && session.getPausedAt() != null) {
+            long pausedSeconds = endTime.getEpochSecond() - session.getPausedAt().getEpochSecond();
+            session.setTotalPausedSeconds(session.getTotalPausedSeconds() + pausedSeconds);
+        }
+
+        // Registrar TaskLog aunque no se complete — el tiempo trabajado cuenta
+        TaskLog taskLog = TaskLog.builder()
+                .taskId(session.getTaskId())
+                .userId(user.getUserId())
+                .startTime(ZonedDateTime.ofInstant(session.getStartTime(), ZoneOffset.UTC))
+                .endTime(ZonedDateTime.ofInstant(endTime, ZoneOffset.UTC))
+                .cognitiveLoad(null)
+                .happinessScore(null)
+                .interruptionNote(null)
+                .logSource(TaskLog.LogSource.TIMER)
+                .build();
+
+        taskLogRepository.save(taskLog);
+
         // Persistir tiempo acumulado y marcar tarea como PAUSED
+        long totalElapsed = session.elapsedSeconds();
         taskRepository.findByTaskIdAndUserUserId(session.getTaskId(), user.getUserId())
                 .ifPresent(task -> {
-                    task.setFocusElapsedSeconds((int) session.elapsedSeconds());
+                    task.setFocusElapsedSeconds((int) totalElapsed);
                     if (task.getStatus() == TaskStatus.IN_PROGRESS
                             || task.getStatus() == TaskStatus.PENDING) {
                         task.setStatus(TaskStatus.PAUSED);
@@ -222,7 +245,7 @@ public class FocusTimerService {
     public Optional<FocusSessionResponse> getSession(String email) {
         User user = resolveUser(email);
         return sessionRepo.findByUserId(user.getUserId())
-                .map(FocusSessionResponse::from);
+                .map(this::toResponse);
     }
 
     // ── UC-02: Heartbeat ──────────────────────────────────────
@@ -311,5 +334,11 @@ public class FocusTimerService {
         return sessionRepo.findByUserId(userId)
                 .orElseThrow(() -> new EntityNotFoundException(
                         "No hay sesión de enfoque activa."));
+    }
+
+    private FocusSessionResponse toResponse(FocusSession session) {
+        String title = taskRepository.findById(session.getTaskId())
+                .map(Task::getTitle).orElse("");
+        return FocusSessionResponse.from(session, title);
     }
 }

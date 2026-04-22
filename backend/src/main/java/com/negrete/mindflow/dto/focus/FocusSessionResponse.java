@@ -15,16 +15,20 @@ import java.time.Instant;
  */
 public record FocusSessionResponse(
         Integer taskId,
+        String taskTitle,
         FocusSession.SessionStatus status,
         Instant startTime,
         long elapsedSeconds,
-        long totalPausedSeconds) {
-    public static FocusSessionResponse from(FocusSession session) {
+        long totalPausedSeconds,
+        Instant nudgeSentAt) {
+    public static FocusSessionResponse from(FocusSession session, String taskTitle) {
         return new FocusSessionResponse(
                 session.getTaskId(),
+                taskTitle,
                 session.getStatus(),
                 session.getStartTime(),
                 session.elapsedSeconds(),
-                session.getTotalPausedSeconds());
+                session.getTotalPausedSeconds(),
+                session.getNudgeSentAt());
     }
 }

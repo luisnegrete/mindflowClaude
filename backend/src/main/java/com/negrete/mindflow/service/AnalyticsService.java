@@ -1,11 +1,14 @@
 package com.negrete.mindflow.service;
 
+import com.negrete.mindflow.dto.analytics.AnalyticsTaskSummary;
 import com.negrete.mindflow.dto.analytics.CategoryAnalyticsResponse;
 import com.negrete.mindflow.dto.analytics.FlowIndexResponse;
+import com.negrete.mindflow.dto.analytics.IncompleteTaskResponse;
 import com.negrete.mindflow.dto.analytics.ProductivitySummaryResponse;
 import com.negrete.mindflow.dto.analytics.SessionDataPoint;
 import com.negrete.mindflow.dto.analytics.WeeklyIntentionResponse;
 import com.negrete.mindflow.entity.Category;
+import com.negrete.mindflow.entity.Task;
 import com.negrete.mindflow.entity.TaskLog;
 import com.negrete.mindflow.entity.TaskStatus;
 import com.negrete.mindflow.entity.User;
@@ -24,6 +27,7 @@ import java.time.ZonedDateTime;
 import java.time.temporal.TemporalAdjusters;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.stream.Collectors;
 
 /**
@@ -89,12 +93,19 @@ public class AnalyticsService {
         long plannedMinutes = taskRepository.sumPlannedMinutesForWeek(user.getUserId(), monday);
         long focusSeconds = taskLogRepository.sumFocusSecondsForWeek(user.getUserId(), monday);
 
+        List<AnalyticsTaskSummary> tasks = taskRepository
+                .findByUserUserIdAndPlanningWeekOrderByIsNonNegotiableDescPriorityAsc(user.getUserId(), monday)
+                .stream()
+                .map(this::toTaskSummary)
+                .toList();
+
         return new WeeklyIntentionResponse(
                 monday, sunday,
                 planned, completed,
                 fulfillmentRate,
                 plannedMinutes,
-                focusSeconds / 60);
+                focusSeconds / 60,
+                tasks);
     }
 
     // ── UC-03: Índice de Flow ─────────────────────────────────
@@ -150,8 +161,16 @@ public class AnalyticsService {
                     Category cat = categoryId != null ? categoryMap.get(categoryId) : null;
                     String name = cat != null ? cat.getName() : "Sin categoría";
                     String color = cat != null ? cat.getColorCode() : "#94a3b8";
+                    List<AnalyticsTaskSummary> tasks = (categoryId != null
+                            ? taskRepository.findByUserUserIdAndCategoryIdAndStatusOrderByCompletedAtDesc(
+                                    user.getUserId(), categoryId, TaskStatus.COMPLETED)
+                            : taskRepository.findByUserUserIdAndCategoryIdIsNullAndStatusOrderByCompletedAtDesc(
+                                    user.getUserId(), TaskStatus.COMPLETED))
+                            .stream()
+                            .map(this::toTaskSummary)
+                            .toList();
                     return new CategoryAnalyticsResponse(
-                            categoryId, name, color, tasksCompleted, focusSeconds / 60);
+                            categoryId, name, color, tasksCompleted, focusSeconds / 60, tasks);
                 })
                 .toList();
     }
@@ -162,19 +181,71 @@ public class AnalyticsService {
     public List<SessionDataPoint> getFocusSessions(String email) {
         User user = resolveUser(email);
         ZonedDateTime since = ZonedDateTime.now(ZoneOffset.UTC).minusDays(FLOW_INDEX_DAYS);
-        return taskLogRepository.findSessionsForScatter(user.getUserId(), since)
-                .stream()
+        List<TaskLog> logs = taskLogRepository.findSessionsForScatter(user.getUserId(), since);
+
+        Set<Integer> taskIds = logs.stream()
+                .map(TaskLog::getTaskId)
+                .filter(id -> id != null)
+                .collect(Collectors.toSet());
+        Map<Integer, String> titleById = taskRepository.findAllById(taskIds).stream()
+                .collect(Collectors.toMap(
+                        t -> t.getTaskId(),
+                        t -> t.getTitle()));
+
+        return logs.stream()
                 .map(log -> new SessionDataPoint(
+                        log.getTaskId(),
+                        titleById.getOrDefault(log.getTaskId(), ""),
                         Math.round(log.getDurationSeconds() / 60.0 * 10.0) / 10.0,
                         log.getCognitiveLoad(),
                         log.getHappinessScore()))
                 .toList();
     }
 
-    // ── Helper ────────────────────────────────────────────────
+    // ── UC-06: Tareas incompletas ─────────────────────────────
+
+    @Transactional(readOnly = true)
+    public List<IncompleteTaskResponse> getIncompleteTasks(String email) {
+        User user = resolveUser(email);
+
+        Map<Integer, Category> categoryMap = categoryRepository.findByUserIdIsNull()
+                .stream()
+                .collect(Collectors.toMap(Category::getCategoryId, c -> c));
+
+        return taskRepository.findIncompleteTasks(user.getUserId())
+                .stream()
+                .map(t -> {
+                    Category cat = t.getCategoryId() != null ? categoryMap.get(t.getCategoryId()) : null;
+                    return new IncompleteTaskResponse(
+                            t.getTaskId(),
+                            t.getTitle(),
+                            t.getStatus().name(),
+                            t.getPriority() != null ? t.getPriority().name() : null,
+                            Boolean.TRUE.equals(t.getIsNonNegotiable()),
+                            t.getEstimatedMinutes(),
+                            t.getFocusElapsedSeconds(),
+                            t.getTargetDate(),
+                            t.getPlanningWeek(),
+                            t.getCategoryId(),
+                            cat != null ? cat.getName() : null,
+                            cat != null ? cat.getColorCode() : null);
+                })
+                .toList();
+    }
+
+    // ── Helpers ───────────────────────────────────────────────
 
     private User resolveUser(String email) {
         return userRepository.findByEmail(email)
                 .orElseThrow(() -> new IllegalStateException("Usuario no encontrado."));
+    }
+
+    private AnalyticsTaskSummary toTaskSummary(Task t) {
+        return new AnalyticsTaskSummary(
+                t.getTaskId(),
+                t.getTitle(),
+                t.getStatus().name(),
+                t.getEstimatedMinutes(),
+                t.getFocusElapsedSeconds());
     }
 }
