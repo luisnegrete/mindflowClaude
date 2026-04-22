@@ -41,6 +41,7 @@ export default function Header() {
           {_hasHydrated && isAuthenticated && (
             <Link
               href="/analytics"
+              data-tour="insights-link"
               className="flex items-center gap-1.5 text-sm font-medium text-gray-600 dark:text-gray-400 hover:text-brand-600 dark:hover:text-brand-400 transition-colors"
             >
               <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">

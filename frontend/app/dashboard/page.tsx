@@ -27,6 +27,7 @@ import { getMondayOf, toISODate, formatDayLabel, formatMinutes } from '@/lib/dat
 import { TaskResponse, WeeklyContainerResponse } from '@/lib/types';
 import SmartPickPanel from '@/components/focus/SmartPickPanel';
 import FocusTimerView from '@/components/focus/FocusTimerView';
+import WelcomeTour from '@/components/tutorial/WelcomeTour';
 
 export default function DashboardPage() {
   const t = useTranslations('dashboard');
@@ -154,6 +155,7 @@ export default function DashboardPage() {
               {hasHydrated ? t('greeting', { name: user?.username ?? '' }) : t('loading')}
             </h1>
             <button
+              data-tour="smart-pick-btn"
               onClick={() => setSmartPickOpen(true)}
               className="shrink-0 flex items-center gap-2 rounded-xl bg-brand-600 hover:bg-brand-700 active:bg-brand-800 text-white text-sm font-medium px-4 py-2.5 transition-colors shadow-sm"
             >
@@ -189,20 +191,20 @@ export default function DashboardPage() {
           <OverdueTasks />
 
           {/* Inbox */}
-          <div>
+          <div data-tour="quick-capture">
             <h2 className="text-xs font-semibold uppercase tracking-widest text-gray-400 mb-3">
               {t('quickCapture')}
             </h2>
             <QuickInBar />
 
-            <h2 className="text-xs font-semibold uppercase tracking-widest text-gray-400 mb-3">
+            <h2 data-tour="inbox" className="text-xs font-semibold uppercase tracking-widest text-gray-400 mb-3">
               {t('inbox')}
             </h2>
             <InboxList />
           </div>
 
           {/* Contenedor semanal — ancho completo */}
-          <div>
+          <div data-tour="weekly-view">
             <h2 className="text-xs font-semibold uppercase tracking-widest text-gray-400 mb-3">
               {t('week')}
             </h2>
@@ -247,6 +249,9 @@ export default function DashboardPage() {
           onClose={() => setLevelDownData(null)}
         />
       )}
+
+      {/* Tutorial de bienvenida */}
+      <WelcomeTour />
     </div>
   );
 }

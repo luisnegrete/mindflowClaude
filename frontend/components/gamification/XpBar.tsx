@@ -27,7 +27,7 @@ export default function XpBar({ data }: Props) {
     : 100;
 
   return (
-    <div className="rounded-2xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-900 px-4 py-3">
+    <div data-tour="xp-bar" className="rounded-2xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-900 px-4 py-3">
       <div className="flex items-center justify-between mb-2">
         {/* Nivel + label */}
         <div className="flex items-center gap-2">
