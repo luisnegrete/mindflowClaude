@@ -7,6 +7,7 @@ import { useSmartPick } from '@/hooks/useSmartPick';
 import { useUpdateTask } from '@/hooks/useUpdateTask';
 import { useAssignToWeek } from '@/hooks/useAssignToWeek';
 import { formatMinutes, getMondayOf, toISODate } from '@/lib/dates';
+import TimeEstimateInput from '@/components/ui/TimeEstimateInput';
 
 interface Props {
   onSelect: (task: TaskResponse) => void;
@@ -45,7 +46,7 @@ export default function SmartPickPanel({ onSelect, onClose }: Props) {
   const weekDate  = toISODate(getMondayOf(new Date()));
 
   const [estimatePrompt, setEstimatePrompt] = useState<EstimatePrompt | null>(null);
-  const [estimateInput, setEstimateInput] = useState('');
+  const [estimateMinutes, setEstimateMinutes] = useState<number | null>(null);
   const [estimateError, setEstimateError] = useState<string | null>(null);
   const [assignError, setAssignError] = useState<string | null>(null);
 
@@ -79,7 +80,7 @@ export default function SmartPickPanel({ onSelect, onClose }: Props) {
     setAssignError(null);
     if (!task.estimatedMinutes || task.estimatedMinutes === 0) {
       setEstimatePrompt({ task, available: data!.minutesAvailable });
-      setEstimateInput('');
+      setEstimateMinutes(null);
       setEstimateError(null);
       return;
     }
@@ -93,15 +94,14 @@ export default function SmartPickPanel({ onSelect, onClose }: Props) {
 
   async function handleEstimateConfirm() {
     if (!estimatePrompt) return;
-    const mins = parseInt(estimateInput, 10);
 
-    if (!estimateInput || isNaN(mins) || mins <= 0) {
+    if (!estimateMinutes || estimateMinutes <= 0) {
       setEstimateError(t('smartPickEstimateError'));
       return;
     }
-    if (mins > estimatePrompt.available) {
+    if (estimateMinutes > estimatePrompt.available) {
       setEstimateError(
-        t('smartPickOverAvailable', { time: formatMinutes(mins), max: formatMinutes(estimatePrompt.available) }),
+        t('smartPickOverAvailable', { time: formatMinutes(estimateMinutes), max: formatMinutes(estimatePrompt.available) }),
       );
       return;
     }
@@ -115,7 +115,7 @@ export default function SmartPickPanel({ onSelect, onClose }: Props) {
           description: task.description,
           priority: task.priority,
           isNonNegotiable: task.isNonNegotiable,
-          estimatedMinutes: mins,
+          estimatedMinutes: estimateMinutes,
           categoryId: task.categoryId,
           targetDate: task.targetDate,
         },
@@ -198,20 +198,14 @@ export default function SmartPickPanel({ onSelect, onClose }: Props) {
             </p>
             <div className="flex gap-2">
               <div className="flex-1">
-                <div className="flex items-center gap-2">
-                  <input
-                    type="number"
-                    min={1}
-                    max={estimatePrompt.available}
-                    value={estimateInput}
-                    onChange={(e) => { setEstimateInput(e.target.value); setEstimateError(null); }}
-                    onKeyDown={(e) => e.key === 'Enter' && handleEstimateConfirm()}
-                    placeholder="ej. 30"
-                    autoFocus
-                    className="w-24 rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-800 px-3 py-1.5 text-sm text-gray-900 dark:text-gray-100 focus:outline-none focus:ring-2 focus:ring-amber-400"
-                  />
-                  <span className="text-xs text-gray-500 dark:text-gray-400">{t('smartPickMinutes')}</span>
-                </div>
+                <TimeEstimateInput
+                  value={estimateMinutes}
+                  onChange={(v) => { setEstimateMinutes(v); setEstimateError(null); }}
+                  max={estimatePrompt.available}
+                  hasError={!!estimateError}
+                  autoFocus
+                  onEnter={handleEstimateConfirm}
+                />
                 {estimateError && (
                   <p className="text-xs text-red-600 dark:text-red-400 mt-1">{estimateError}</p>
                 )}
@@ -303,6 +297,11 @@ export default function SmartPickPanel({ onSelect, onClose }: Props) {
                           </p>
                         )}
                         <div className="flex items-center gap-2 mt-1.5 flex-wrap">
+                          {task.status === 'PAUSED' && (
+                            <span className="inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-semibold bg-yellow-100 text-yellow-700 dark:bg-yellow-900/50 dark:text-yellow-300">
+                              ⏸ {t('statusPaused')}
+                            </span>
+                          )}
                           {task.priority && (
                             <span className={`inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium ${PRIORITY_COLORS[task.priority]}`}>
                               {PRIORITY_LABEL[task.priority]}

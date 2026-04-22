@@ -174,6 +174,14 @@ public interface TaskRepository extends JpaRepository<Task, Integer> {
                         """)
         List<Object[]> countCompletedByCategoryForUser(@Param("userId") Integer userId);
 
+        // Tareas COMPLETED de una categoría específica (para drill-down analytics)
+        List<Task> findByUserUserIdAndCategoryIdAndStatusOrderByCompletedAtDesc(
+                        Integer userId, Integer categoryId, TaskStatus status);
+
+        // Tareas COMPLETED sin categoría (categoryId = NULL)
+        List<Task> findByUserUserIdAndCategoryIdIsNullAndStatusOrderByCompletedAtDesc(
+                        Integer userId, TaskStatus status);
+
         // Tareas rezagadas: PENDING, IN_PROGRESS o PAUSED con targetDate anterior a hoy
         @Query("""
                         SELECT t FROM Task t
@@ -197,6 +205,26 @@ public interface TaskRepository extends JpaRepository<Task, Integer> {
         long countNonNegotiableForDate(
                         @Param("userId") Integer userId,
                         @Param("date") LocalDate date);
+
+        // Tareas incompletas (PENDING, IN_PROGRESS, PAUSED) ordenadas por urgencia
+        @Query("""
+                        SELECT t FROM Task t
+                        WHERE t.user.userId = :userId
+                          AND t.status IN ('PENDING', 'IN_PROGRESS', 'PAUSED')
+                        ORDER BY
+                          CASE t.status
+                            WHEN 'IN_PROGRESS' THEN 1
+                            WHEN 'PAUSED'      THEN 2
+                            ELSE 3
+                          END ASC,
+                          CASE t.priority
+                            WHEN 'HIGH'   THEN 1
+                            WHEN 'MEDIUM' THEN 2
+                            ELSE 3
+                          END ASC,
+                          t.createdAt ASC
+                        """)
+        List<Task> findIncompleteTasks(@Param("userId") Integer userId);
 
         // Scheduler de penalizaciones: devuelve [userId, taskCount] de usuarios
         // con tareas No Negociables sin completar en la fecha indicada.

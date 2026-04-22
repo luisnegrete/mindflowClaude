@@ -85,7 +85,7 @@ public class FocusController {
     }
 
     @PostMapping("/abandon")
-    @Operation(summary = "Abandonar sesión de enfoque (sin registrar TaskLog, tarea queda PAUSED)")
+    @Operation(summary = "Abandonar sesión de enfoque (registra TaskLog parcial, tarea queda PAUSED)")
     public ResponseEntity<Void> abandon(
             @AuthenticationPrincipal UserDetails principal) {
         focusTimerService.abandon(principal.getUsername());

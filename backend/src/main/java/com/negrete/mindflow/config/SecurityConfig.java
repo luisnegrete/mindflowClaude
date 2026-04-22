@@ -132,7 +132,8 @@ public class SecurityConfig {
     CorsConfigurationSource corsConfigurationSource() {
         CorsConfiguration config = new CorsConfiguration();
         config.setAllowedOrigins(List.of("http://localhost:3000", "http://192.168.1.136:3000",
-                "https://8dcv86pq-3000.uks1.devtunnels.ms/", "https://8dcv86pq-8080.uks1.devtunnels.ms/"));
+                "https://8dcv86pq-3000.uks1.devtunnels.ms/",
+                "https://crusader-list-livable.ngrok-free.dev/"));
         config.setAllowedMethods(List.of("GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"));
         config.setAllowedHeaders(List.of("*"));
         config.setAllowCredentials(true);

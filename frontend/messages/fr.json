@@ -66,7 +66,7 @@
     "priorityHigh": "Haute",
     "priorityMedium": "Moyenne",
     "priorityLow": "Basse",
-    "estimatedTime": "Temps estimé (min)",
+    "estimatedTime": "Temps estimé",
     "nonNegotiable": "Non négociable",
     "category": "Catégorie",
     "save": "Enregistrer",
@@ -194,6 +194,28 @@
     "close": "Fermer",
     "streak": "jours consécutifs"
   },
+  "categories": {
+    "cat_1": "Travail",
+    "cat_2": "Personnel",
+    "cat_3": "Santé",
+    "cat_4": "Apprentissage",
+    "cat_5": "Finances",
+    "cat_6": "Projets",
+    "cat_7": "Famille",
+    "cat_8": "Loisirs"
+  },
+  "levels": {
+    "level_1": "Débutant",
+    "level_2": "Apprenti",
+    "level_3": "Constant",
+    "level_4": "Focalisé",
+    "level_5": "Concentré",
+    "level_6": "Discipliné",
+    "level_7": "Persistant",
+    "level_8": "Avancé",
+    "level_9": "Expert",
+    "level_10": "Maître"
+  },
   "analytics": {
     "title": "Analyses",
     "totalTasks": "Total des tâches",
@@ -249,6 +271,27 @@
     "quadrantEasyTip": "Charge faible · Bien-être élevé",
     "quadrantFlowTip": "Charge élevée · Bien-être élevé",
     "quadrantDisconnectedTip": "Charge faible · Faible bien-être",
-    "quadrantDrainedTip": "Charge élevée · Faible bien-être"
+    "quadrantDrainedTip": "Charge élevée · Faible bien-être",
+    "weeklyDrillHint": "Cliquez pour voir les tâches",
+    "taskListEmpty": "Aucune tâche",
+    "taskListClose": "Fermer",
+    "taskListEstimated": "Est. {time}",
+    "taskListActual": "Investi : {time}",
+    "taskStatusCompleted": "Terminée",
+    "taskStatusPending": "En attente",
+    "taskStatusInProgress": "En cours",
+    "taskStatusPaused": "En pause",
+    "drillDownTitle": "Tâches dans {quadrant}",
+    "drillDownEmpty": "Aucune tâche dans ce quadrant",
+    "drillDownFocusTime": "{time} de focus",
+    "drillDownCognitive": "Charge : {value}/5",
+    "drillDownHappiness": "Bien-être : {value}/5",
+    "drillDownClose": "Fermer",
+    "incompleteTasksTitle": "Tâches non terminées",
+    "incompleteFilterAll": "Toutes",
+    "incompleteEmpty": "Aucune tâche en attente",
+    "incompleteNoDate": "Aucune date assignée",
+    "incompleteWeekOf": "Sem. du {date}",
+    "incompleteNoCategory": "Sans catégorie"
   }
 }

@@ -7,6 +7,7 @@ import {
   FlowIndexResponse,
   CategoryAnalyticsResponse,
   SessionDataPoint,
+  IncompleteTaskResponse,
 } from '@/lib/types';
 
 export function useAnalyticsSummary() {
@@ -79,6 +80,17 @@ export function useFocusSessions() {
     queryKey: ['analytics', 'sessions'],
     queryFn: async () => {
       const { data } = await apiClient.get<SessionDataPoint[]>('/analytics/sessions');
+      return data;
+    },
+    staleTime: 5 * 60 * 1000,
+  });
+}
+
+export function useIncompleteTasks() {
+  return useQuery<IncompleteTaskResponse[]>({
+    queryKey: ['analytics', 'incomplete-tasks'],
+    queryFn: async () => {
+      const { data } = await apiClient.get<IncompleteTaskResponse[]>('/analytics/incomplete-tasks');
       return data;
     },
     staleTime: 5 * 60 * 1000,
