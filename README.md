@@ -28,19 +28,25 @@ No es otro to-do list. Es una herramienta construida sobre psicología del compo
 Abre la app, escribe tu idea y presiona Enter. Sin categorías obligatorias, sin fechas, sin fricción. La tarea queda guardada. Tu mente, despejada.
 
 ### 2. Organiza cuando tengas energía
-Un panel de "Bandeja de entrada" agrupa todo lo capturado. Cuando estés listo, asignas contexto, prioridad y esfuerzo estimado — en el momento adecuado, no en el momento del impulso.
+Un panel de Inbox agrupa todo lo capturado. Cuando estés listo, asignas contexto, prioridad, categoría y esfuerzo estimado — en el momento adecuado, no en el momento del impulso.
 
 ### 3. Los 3 No Negociables
-Cada día, el sistema te invita a elegir **máximo 3 tareas críticas**. El resto se oculta. Terminar esas 3 es una victoria. Sin culpa. Sin agobio.
+Cada día puedes marcar hasta **3 tareas críticas** como No Negociables. El sistema las prioriza visualmente. Terminarlas es una victoria completa.
 
-### 4. Modo Enfoque
-Cuando inicias el cronómetro de una tarea, la interfaz se limpia: desaparecen listas, notificaciones y distracciones. Solo existe lo que estás haciendo ahora. Si te alejas 10 minutos sin interactuar, el sistema te pregunta suavemente: *"¿Sigues aquí?"*
+### 4. Planificación semanal con límite de carga
+Arrastra tareas del Inbox a cualquier día de la semana. MindFlow aplica un **límite de 8 horas diarias** para que tu plan sea realista. Tareas rezagadas de semanas anteriores aparecen con un panel de recuperación.
 
-### 5. Aprende de tus patrones
-Al terminar cada tarea registras (en segundos) qué tan pesada fue mentalmente y cómo te sentiste. Con el tiempo, MindFlow te muestra en qué horarios produces más, qué tipo de trabajo te drena y dónde está tu zona de Flow real.
+### 5. Smart Pick
+Cuando estés listo para trabajar, Smart Pick analiza tu capacidad disponible del día y te sugiere la mejor tarea para empezar, considerando prioridad, tiempo estimado y carga acumulada.
 
-### 6. Productividad que se siente como un juego
-Cada tarea completada suma XP. Las rachas de días consistentes se acumulan. Los logros se desbloquean. No para competir con nadie — para que tu cerebro conecte esfuerzo con recompensa y quiera volver mañana.
+### 6. Modo Enfoque
+Al iniciar el cronómetro de una tarea, la interfaz se centra en lo que importa. Si te alejas sin interactuar, el sistema pausa la sesión automáticamente. Al terminar registras carga cognitiva y satisfacción en segundos.
+
+### 7. Aprende de tus patrones
+Los Insights muestran actividad semanal (intención vs. realidad), distribución por categoría, mapa de calidad de enfoque (carga cognitiva × bienestar) y un panel de tareas incompletas para hacer seguimiento.
+
+### 8. Productividad que se siente como un juego
+Cada tarea completada suma XP. Las rachas de días consecutivos se acumulan. Subir o bajar de nivel genera feedback visual inmediato. Las penalizaciones por inactividad mantienen el ritmo honesto.
 
 ---
 
@@ -57,12 +63,17 @@ Cada tarea completada suma XP. Las rachas de días consistentes se acumulan. Los
 | Capa | Tecnología |
 |------|-----------|
 | Backend | Java 17 + Spring Boot 3.3 |
-| API en tiempo real | WebSockets (STOMP) |
-| Frontend | Next.js 14 + React + Tailwind CSS |
+| Frontend | Next.js 14 + React 18 + Tailwind CSS |
 | Base de datos | PostgreSQL 15 |
 | Caché / Timer | Redis 7 |
 | Autenticación | Spring Security + JWT |
 | Migraciones | Flyway |
+| Tiempo real | WebSockets (STOMP + SockJS) |
+| Estado cliente | Zustand + TanStack Query |
+| Drag & Drop | @dnd-kit |
+| Gráficas | Recharts |
+| Animaciones | Framer Motion |
+| i18n | next-intl (ES / EN / FR) |
 | Infraestructura | Docker + Docker Compose |
 
 ---
@@ -70,18 +81,59 @@ Cada tarea completada suma XP. Las rachas de días consistentes se acumulan. Los
 ## Arquitectura
 
 ```
-[ Next.js 14 ]
-      ↓
-[ Spring Cloud Gateway + JWT ]
-      ↓
-┌─────────────┬──────────────┬────────────────┬─────────────────┐
-│ Task Service│ Focus Timer  │ Planning Service│ Gamification    │
-│ (CRUD +     │ (WebSockets +│ (No Negociables│ (XP, Streaks,   │
-│  estados)   │  heartbeat)  │  + workload)   │  Achievements)  │
-└─────────────┴──────────────┴────────────────┴─────────────────┘
-      ↓
-[ PostgreSQL 15 ]  +  [ Redis 7 ]
+[ Next.js 14 — App Router ]
+        ↓  REST + WebSocket
+[ Spring Boot 3.3 — API única ]
+        ↓
+┌──────────┬────────────┬────────────┬────────────┬────────────┐
+│   Auth   │   Tasks    │  Planning  │   Focus    │  Gamific.  │
+│  (JWT)   │  (CRUD +   │ (Semana +  │ (Timer WS  │  (XP, lvl  │
+│          │  estados)  │  NN + 8h)  │  + nudge)  │  streaks)  │
+└──────────┴────────────┴────────────┴────────────┴────────────┘
+        ↓                                    ↓
+[ PostgreSQL 15 ]                       [ Redis 7 ]
 ```
+
+---
+
+## Funcionalidades implementadas
+
+### Backend
+
+| Módulo | Endpoints principales |
+|--------|-----------------------|
+| **Auth** | `POST /auth/register`, `POST /auth/login` |
+| **Tasks** | CRUD completo, estados (PENDING / IN_PROGRESS / PAUSED / COMPLETED), filtros por semana e inbox |
+| **Planning** | Asignación semanal con validación NN (máx. 3/día) y límite de 8 h/día |
+| **Focus Timer** | Inicio, pausa, reanudación y cierre de sesión vía WebSocket; auto-pausa por inactividad; registro de carga cognitiva y satisfacción |
+| **Overdue Tasks** | Detección de tareas no completadas de semanas anteriores; acción de recuperación (defer) |
+| **Categories** | 8 categorías del sistema: Trabajo, Personal, Salud, Aprendizaje, Finanzas, Proyectos, Familia, Ocio |
+| **Gamification** | XP por tarea completada, niveles (1–10), rachas, penalizaciones diarias por inactividad |
+| **Analytics** | Actividad semanal, distribución por categoría, mapa de flujo cognitivo, tareas incompletas |
+
+**Migraciones Flyway:**
+- `V1__initial_schema.sql` — esquema base
+- `V2__seed_categories.sql` — 8 categorías del sistema
+- `V3__overdue_tasks.sql` — soporte de tareas rezagadas
+- `V4__focus_elapsed_seconds.sql` — tiempo real de enfoque
+- `V5__gamification_penalties.sql` — tablas de penalizaciones
+
+### Frontend
+
+| Sección | Descripción |
+|---------|-------------|
+| **Auth** | Login y registro con validaciones, manejo de errores i18n |
+| **Dashboard** | Saludo personalizado, Quick Capture, Inbox con drag-and-drop a la semana |
+| **Inbox** | Listado de tareas no planificadas, edición inline (prioridad, categoría, tiempo estimado, NN) |
+| **Weekly View** | Vista de 7 días, drag-and-drop desde Inbox, validación de límite 8 h y NN |
+| **Overdue Tasks** | Panel de tareas rezagadas con acción de diferimiento |
+| **Smart Pick** | Sugerencias basadas en capacidad disponible del día, asignación con estimación inline |
+| **Focus Timer** | Cronómetro en overlay, estados (activo / pausado), modal de cierre con registro de métricas |
+| **Gamification** | XpBar con nivel y racha, modales de subida/bajada de nivel, banner de racha rota |
+| **Analytics** | Tarjetas resumen, gráfica semanal, mapa de flujo (scatter), distribución por categoría, tareas incompletas con filtros |
+| **Tutorial** | Tour de bienvenida de 7 pasos (React Joyride) al primer inicio de sesión, por usuario |
+| **i18n** | Español, Inglés y Francés con selector de idioma en el Header |
+| **Dark Mode** | Toggle persistente en el Header |
 
 ---
 
@@ -91,11 +143,10 @@ Cada tarea completada suma XP. Las rachas de días consistentes se acumulan. Los
 - Docker Desktop
 - Java 17 (Temurin recomendado)
 - Node.js 20+
-- VSCode con las extensiones recomendadas (el workspace las sugiere automáticamente)
 
 ### 1. Clonar y configurar entorno
 ```bash
-git clone <repo>
+git clone https://github.com/Luisnegretej/mindflow.git
 cd mindflow
 cp .env.example .env
 ```
@@ -105,35 +156,28 @@ cp .env.example .env
 docker compose up -d
 ```
 
-PostgreSQL y Redis quedan disponibles en `localhost:5432` y `localhost:6379` respectivamente. El schema se aplica automáticamente en el primer arranque.
+PostgreSQL queda disponible en `localhost:5432` y Redis en `localhost:6379`. El esquema se aplica automáticamente vía Flyway en el primer arranque.
 
 ### 3. Arrancar el backend
-Desde VSCode: `Cmd+Shift+D` → `MindFlow API — Run` → ▶
-
-O desde la terminal:
 ```bash
 cd backend
-JAVA_HOME=/Library/Java/JavaVirtualMachines/temurin-17.jdk/Contents/Home ./mvnw spring-boot:run
+./mvnw spring-boot:run
 ```
 
-### 4. Verificar que todo funciona
+O desde VSCode: `Cmd+Shift+D` → `MindFlow API — Run` → ▶
+
+Verificar: `GET http://localhost:8080/api/v1/health` → `{ "status": "UP" }`
+
+Documentación interactiva: `http://localhost:8080/swagger-ui.html`
+
+### 4. Arrancar el frontend
+```bash
+cd frontend
+npm install
+npm run dev
 ```
-GET http://localhost:8080/api/v1/health
-```
-Respuesta esperada: `{ "status": "UP" }`
 
-Documentación interactiva de la API: `http://localhost:8080/swagger-ui.html`
-
----
-
-## Roadmap
-
-| Fase | Semanas | Estado |
-|------|---------|--------|
-| Cimientos (entorno, BD, Auth) | S1–S3 | En progreso |
-| Core Backend (Task, Timer, Planning, Gamification, Analytics) | S4–S8 | Pendiente |
-| Frontend AI-first (Next.js, UI completa) | S9–S14 | Pendiente |
-| Deploy (Railway + Vercel + CI/CD) | S15–S17 | Pendiente |
+La app queda disponible en `http://localhost:3000`.
 
 ---
 
@@ -141,22 +185,39 @@ Documentación interactiva de la API: `http://localhost:8080/swagger-ui.html`
 
 ```
 mindflow/
-├── backend/                  ← API Spring Boot
-│   ├── src/
-│   │   ├── main/java/com/negrete/mindflow/
-│   │   │   ├── config/       ← Security, WebSocket, CORS
-│   │   │   ├── controller/   ← Endpoints REST
-│   │   │   ├── service/      ← Lógica de negocio
-│   │   │   ├── repository/   ← Acceso a datos (JPA)
-│   │   │   ├── entity/       ← Entidades de BD
-│   │   │   └── dto/          ← Request / Response objects
-│   │   └── resources/
-│   │       ├── application.yml
-│   │       └── db/migration/ ← Scripts Flyway versionados
-│   └── http/                 ← Pruebas de API (REST Client VSCode)
-├── init/
-│   └── 01_schema.sql         ← Schema inicial (Docker)
-├── docs/                     ← Documentación del proyecto
+├── backend/
+│   └── src/main/java/com/negrete/mindflow/
+│       ├── config/           ← Security, WebSocket, CORS
+│       ├── controller/       ← Auth, Tasks, Planning, Focus, Categories,
+│       │                        Gamification, Analytics, Health
+│       ├── service/          ← Lógica de negocio + DailyPenaltyScheduler
+│       ├── repository/       ← JPA Repositories
+│       ├── entity/           ← User, Task, Category, LevelThreshold…
+│       └── dto/              ← Request / Response objects
+│   └── src/main/resources/
+│       ├── application.yml
+│       └── db/migration/     ← V1–V5 Flyway scripts
+│
+├── frontend/
+│   ├── app/
+│   │   ├── [locale]/         ← Rutas con i18n (dashboard, analytics, auth)
+│   │   └── dashboard/        ← Implementación principal del dashboard
+│   ├── components/
+│   │   ├── analytics/        ← Charts, FlowScatter, SummaryCards, modales
+│   │   ├── focus/            ← FocusTimerView, SmartPickPanel, StopFocusModal
+│   │   ├── gamification/     ← XpBar, LevelUpModal, LevelDownModal
+│   │   ├── inbox/            ← InboxList, InboxCard, QuickInBar, TaskEditPanel
+│   │   ├── tutorial/         ← WelcomeTour (React Joyride)
+│   │   ├── ui/               ← Header, DarkModeToggle, LocaleSelector,
+│   │   │                        PasswordInput, TimeEstimateInput
+│   │   └── weekly/           ← WeeklyContainer, DayColumn, WeeklyTaskCard,
+│   │                            OverdueTasks
+│   ├── hooks/                ← 13 hooks de TanStack Query
+│   ├── store/                ← authStore, tutorialStore (Zustand)
+│   ├── lib/                  ← types, axios client, date utils
+│   └── messages/             ← es.json, en.json, fr.json
+│
+├── docs/                     ← Manuales de usuario (ES/EN), capturas, scripts
 ├── docker-compose.yml
 └── .env.example
 ```
@@ -165,8 +226,8 @@ mindflow/
 
 ## Autor
 
-**José Luis Negrete** — [github.com/luisnegrete](https://github.com/luisnegrete)
+**José Luis Negrete** — [github.com/Luisnegretej](https://github.com/Luisnegretej)
 
 ---
 
-*MindFlow v1.2 — Marzo 2026*
+*MindFlow v1.2 — Abril 2026*
