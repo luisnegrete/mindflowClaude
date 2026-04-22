@@ -24,6 +24,7 @@
     "next-intl": "^4.9.1",
     "react": "^18",
     "react-dom": "^18",
+    "react-joyride": "^3.0.2",
     "recharts": "^3.8.1",
     "sockjs-client": "^1.6.1",
     "zustand": "^5.0.12"

@@ -216,6 +216,42 @@
     "level_9": "Experto",
     "level_10": "Maestro"
   },
+  "tutorial": {
+    "back": "Atrás",
+    "close": "Cerrar",
+    "last": "¡Listo!",
+    "next": "Siguiente",
+    "skip": "Saltar tour",
+    "open": "Abrir",
+    "step1": {
+      "title": "¡Bienvenido a MindFlow! 🎉",
+      "content": "En menos de un minuto te mostramos las 5 áreas clave de la aplicación. ¡Empecemos!"
+    },
+    "step2": {
+      "title": "Tu progreso 🏆",
+      "content": "Aquí ves tu nivel actual, los XP acumulados y tu racha de días consecutivos. Cada tarea que completes suma puntos y te acerca al siguiente nivel."
+    },
+    "step3": {
+      "title": "Captura rápida ✍️",
+      "content": "Escribe cualquier tarea aquí y presiona Enter. Sin formularios, sin fricción — ya la enriquecerás después."
+    },
+    "step4": {
+      "title": "Inbox 📥",
+      "content": "Las tareas capturadas viven aquí hasta que las planifiques. Haz clic en cualquiera para editarla: agregar prioridad, categoría o tiempo estimado."
+    },
+    "step5": {
+      "title": "Planificación semanal 📅",
+      "content": "Arrastra tareas del Inbox al día que quieras trabajarlas. MindFlow respeta un límite de 8 horas por día para que tu plan sea realista."
+    },
+    "step6": {
+      "title": "Smart Pick ⚡",
+      "content": "Cuando estés listo para trabajar, pulsa este botón. Smart Pick analiza tu capacidad disponible del día y te sugiere la mejor tarea para empezar."
+    },
+    "step7": {
+      "title": "Insights 📊",
+      "content": "Después de algunas sesiones, aquí verás gráficas de productividad, tu mapa de flujo cognitivo y el tiempo real que inviertes en cada área."
+    }
+  },
   "analytics": {
     "title": "Insights",
     "totalTasks": "Tareas totales",

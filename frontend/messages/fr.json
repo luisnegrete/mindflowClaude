@@ -216,6 +216,42 @@
     "level_9": "Expert",
     "level_10": "Maître"
   },
+  "tutorial": {
+    "back": "Retour",
+    "close": "Fermer",
+    "last": "Terminé !",
+    "next": "Suivant",
+    "skip": "Passer le tour",
+    "open": "Ouvrir",
+    "step1": {
+      "title": "Bienvenue sur MindFlow ! 🎉",
+      "content": "En moins d'une minute, nous vous présentons les 5 zones clés de l'application. C'est parti !"
+    },
+    "step2": {
+      "title": "Votre progression 🏆",
+      "content": "Ici vous voyez votre niveau actuel, les XP accumulés et votre série de jours consécutifs. Chaque tâche complétée rapporte des points et vous rapproche du niveau suivant."
+    },
+    "step3": {
+      "title": "Saisie rapide ✍️",
+      "content": "Tapez n'importe quelle tâche ici et appuyez sur Entrée. Sans formulaire, sans friction — vous l'enrichirez plus tard."
+    },
+    "step4": {
+      "title": "Boîte de réception 📥",
+      "content": "Les tâches saisies vivent ici jusqu'à ce que vous les planifiiez. Cliquez sur l'une d'elles pour la modifier : ajouter une priorité, une catégorie ou un temps estimé."
+    },
+    "step5": {
+      "title": "Planification hebdomadaire 📅",
+      "content": "Faites glisser les tâches de la boîte de réception vers le jour souhaité. MindFlow impose une limite de 8 heures par jour pour que votre plan reste réaliste."
+    },
+    "step6": {
+      "title": "Smart Pick ⚡",
+      "content": "Quand vous êtes prêt à travailler, appuyez sur ce bouton. Smart Pick analyse votre capacité disponible du jour et vous suggère la meilleure tâche pour commencer."
+    },
+    "step7": {
+      "title": "Analyses 📊",
+      "content": "Après quelques séances, vous trouverez ici des graphiques de productivité, votre carte de flux cognitif et le temps réel investi dans chaque domaine."
+    }
+  },
   "analytics": {
     "title": "Analyses",
     "totalTasks": "Total des tâches",

@@ -2,6 +2,7 @@ import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 import { AuthResponse } from '@/lib/types';
 import { saveSession, clearSession } from '@/lib/axios';
+import { useTutorialStore } from '@/store/tutorialStore';
 
 interface AuthState {
   user: Pick<AuthResponse, 'username' | 'email' | 'level' | 'experiencePoints'> | null;
@@ -36,6 +37,7 @@ export const useAuthStore = create<AuthState>()(
 
       logout: () => {
         clearSession();
+        useTutorialStore.getState().setTourSeen(false);
         set({ isAuthenticated: false, user: null });
       },
     }),
