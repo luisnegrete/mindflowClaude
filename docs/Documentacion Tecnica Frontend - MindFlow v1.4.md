@@ -1,11 +1,11 @@
-# Documentación Técnica Frontend — MindFlow v1.3
+# Documentación Técnica Frontend — MindFlow v1.4
 
 **Proyecto:** MindFlow — Sistema de Soporte Cognitivo  
-**Versión:** 1.3  
+**Versión:** 1.4  
 **Autor:** José Luis Negrete  
 **Fecha:** Abril 2026  
-**Stack:** Next.js 14 (App Router) · TypeScript · Tailwind CSS · TanStack Query · Zustand · dnd-kit · axios · js-cookie · @stomp/stompjs · sockjs-client · Recharts · Framer Motion  
-**Sprints cubiertos:** S9 (setup), S10 (Quick-In + Inbox), S11 (Contenedor Semanal + Tareas Rezagadas), S12 (Enriquecimiento de Tarea), S13 (Modo Enfoque + Smart Pick), S14 (Analytics Dashboard), S15 (Gamification UI + Penalizaciones XP)
+**Stack:** Next.js 14 (App Router) · TypeScript · Tailwind CSS · TanStack Query · Zustand · dnd-kit · axios · js-cookie · @stomp/stompjs · sockjs-client · Recharts · Framer Motion · react-joyride  
+**Sprints cubiertos:** S9 (setup), S10 (Quick-In + Inbox), S11 (Contenedor Semanal + Tareas Rezagadas), S12 (Enriquecimiento de Tarea), S13 (Modo Enfoque + Smart Pick), S14 (Analytics Dashboard), S15 (Gamification UI + Penalizaciones XP), S16 (i18n + Tutorial Bienvenida)
 
 ---
 
@@ -16,6 +16,7 @@
 | 1.0 | Abril 2026 | José Luis Negrete | Versión inicial: S9–S11 (setup, Quick-In, Inbox, Contenedor Semanal, Tareas Rezagadas) |
 | 1.1 | Abril 2026 | José Luis Negrete | S12: Enriquecimiento de Tarea — TaskEditPanel, validación NN, dropdown categorías, tipos TaskUpdateRequest/CategoryResponse |
 | 1.2 | Abril 2026 | José Luis Negrete | S13: Modo Enfoque — SmartPickPanel, FocusTimerView, StopFocusModal, useFocusTimer (Web Worker, STOMP, heartbeat, polling), useSmartPick; tipos FocusSessionResponse, StopFocusRequest, NudgeMessage |
+| 1.4 | Abril 2026 | José Luis Negrete | fix post-S17: WebSocket routing via rewrite Next.js (/ws), exclusión /ws del matcher next-intl; useFocusTimer — mousemove eliminado de activity listeners, wsBase simplificado a /ws relativo, Notification.requestPermission movido a start(), dismissNudge envía heartbeat REST; WelcomeTour guard isAuthenticated; DayColumn opacity 60→80%; WeeklyTaskCard tooltip via createPortal. |
 | 1.3 | Abril 2026 | José Luis Negrete | S14: página Analytics (/analytics), 5 hooks (useProductivitySummary, useWeeklyIntention, useFlowIndex, useCategoryAnalytics, useSessionScatter), componentes FlowScatter (cuadrante 2×2 Recharts) y CategoryChart (donut + lista categorías); link Analytics en Header. S15: LevelDownModal, streakBroken banner en dashboard, tipos GamificationRecentEvent actualizados (LEVEL_DOWN/XP_PENALTY); correcciones UX (outline SVG, labels cognitivos, Math.round). |
 
 ---
@@ -193,6 +194,22 @@ Layout raíz de la aplicación.
 
 ---
 
+### `next.config.mjs` — Rewrites y configuración Next.js
+
+```javascript
+async rewrites() {
+  return [
+    { source: '/api/v1/:path*', destination: 'http://localhost:8080/api/v1/:path*' },
+    { source: '/ws/:path*',     destination: 'http://localhost:8080/ws/:path*' },  // v1.4
+  ];
+}
+```
+
+- El rewrite `/api/v1/:path*` proxea todas las llamadas REST al backend; `apiClient` usa rutas relativas (`/api/v1/...`) que Next.js redirige al puerto 8080
+- El rewrite `/ws/:path*` *(v1.4)* proxea las peticiones SockJS al endpoint WebSocket del backend — permite que `useFocusTimer` use la URL relativa `/ws` sin hard-codear el host del backend. Soluciona el error `GET /es/ws/info 404` causado por next-intl añadiendo prefijo de locale a rutas WebSocket no excluidas del matcher
+
+---
+
 ### `middleware.ts` — Protección de rutas
 
 ```typescript
@@ -205,7 +222,7 @@ const PUBLIC_PATHS = ['/login', '/register'];
 
 - Se ejecuta en el **Edge Runtime** de Next.js antes de servir cada página
 - Lee la cookie `mindflow_access` directamente (sin acceso al localStorage del cliente)
-- El matcher excluye assets estáticos (`_next/static`, `_next/image`, `favicon.ico`)
+- El matcher excluye assets estáticos (`_next/static`, `_next/image`, `favicon.ico`), rutas con extensión (`.*\\..*`), rutas `api` y rutas `ws` *(v1.4 — evita que next-intl añada prefijo de locale a las peticiones SockJS)*
 - Este middleware es la primera línea de defensa contra acceso no autorizado; el axios interceptor es la segunda
 
 ---
@@ -751,7 +768,7 @@ const { setNodeRef, isOver } = useDroppable({
 | Estado | Header | Zona droppable |
 |--------|--------|----------------|
 | Hoy | `text-blue-600` | Normal |
-| Pasado | `text-gray-300 dark:text-gray-600` | Opacidad 60%, sin "Arrastra aquí" |
+| Pasado | `text-gray-300 dark:text-gray-600` | Opacidad 80% *(v1.4: era 60%)*, sin "Arrastra aquí" |
 | Activo con drag encima | Normal | `bg-blue-50 border-blue-400 border-dashed` |
 | Normal | `text-gray-500` | `bg-gray-50 border-gray-200` |
 
@@ -791,6 +808,9 @@ const { attributes, listeners, setNodeRef, transform, isDragging } = useDraggabl
 - Punto naranja para No Negociables
 - Tiempo estimado en gris a la derecha
 - Opacidad 40% mientras se arrastra
+
+**Tooltip flotante *(v1.4)*:**
+Al hacer hover sobre la tarjeta aparece un tooltip con detalles completos (estado, descripción, prioridad, categoría, tiempo). Renderizado con `createPortal(tooltip, document.body)` para escapar el stacking context del `DayColumn` padre — sin el portal, `opacity < 1` en el DayColumn crea un nuevo stacking context y el tooltip aparecería detrás de otros elementos.
 
 ---
 
@@ -1023,8 +1043,10 @@ El hook más complejo del frontend. Centraliza toda la lógica del Focus Timer.
 3. adoptSession(task, data):
    - setState(session, localElapsed desde data.elapsedSeconds)
    - startTick(data.elapsedSeconds)
-   - requestNotificationPermission()
    - connectStomp()
+   // requestNotificationPermission() eliminado de adoptSession (v1.4)
+   // — Chrome solo permite requestPermission() desde un gesto de usuario (click)
+   // — se llama directamente al inicio de start() antes del primer await
 4. startLockRef.current = false
 ```
 
@@ -1062,11 +1084,24 @@ connectStomp():
   })
 ```
 
-**Heartbeat (cada 30s, condicional):**
+**Heartbeat (cada 30s, condicional) *(v1.4)*:**
 ```typescript
-// Solo envía si la pestaña está en foco Y el usuario ha interactuado recientemente
+// Solo envía heartbeat STOMP si la pestaña está en foco Y el usuario ha interactuado recientemente
 condition: document.hasFocus() && (Date.now() - lastInteractionRef.current < 60_000)
-// Listeners de actividad: mousemove, keydown, click, touchstart → actualizan lastInteractionRef
+// Listeners de actividad: keydown, click, touchstart → actualizan lastInteractionRef
+// mousemove eliminado (v1.4): causaba heartbeats constantes impidiendo que el backend
+// detectara inactividad real. Solo interacciones intencionales cuentan como actividad.
+```
+
+**`dismissNudge()` — heartbeat REST inmediato *(v1.4)*:**
+```typescript
+dismissNudge = () => {
+  setState(s => ({ ...s, nudge: null }));
+  lastInteractionRef.current = Date.now();
+  apiClient.post('/focus/heartbeat').catch(() => {});
+  // HTTP es más confiable que STOMP cuando el socket puede estar reconectando
+  // Evita que el nudge reaparezca si el backend no recibió la señal de actividad
+}
 ```
 
 **Polling de respaldo (cuando pestaña pierde foco):**
@@ -1077,11 +1112,16 @@ condition: document.hasFocus() && (Date.now() - lastInteractionRef.current < 60_
 // window.focus → desactiva el polling
 ```
 
-**Notificaciones del sistema:**
+**Notificaciones del sistema *(v1.4)*:**
 ```typescript
-showSystemNotification(message):
-  if (Notification.permission === 'default') Notification.requestPermission()
-  if (Notification.permission === 'granted') new Notification('MindFlow', { body: message })
+// En start() — antes del primer await, dentro del handler de click del usuario:
+if (Notification.permission === 'default') await Notification.requestPermission();
+// Chrome solo permite requestPermission() en contexto síncrono de un gesto de usuario.
+// Llamarlo tras un await viola esta restricción y el prompt se bloquea silenciosamente.
+
+showSystemNotification(title, body):
+  if (Notification.permission === 'granted') new Notification(title, { body, icon: '/favicon.ico' })
+  else if (permission === 'default') Notification.requestPermission().then(r => { if (r==='granted') new Notification(...) })
 ```
 
 **Cleanup al desmontar:**
