@@ -1,11 +1,13 @@
-# Documentación Técnica Backend — MindFlow v1.6
+# Documentación Técnica Backend — MindFlow v1.7
 
 **Proyecto:** MindFlow — Sistema de Soporte Cognitivo  
-**Versión:** 1.6  
+**Versión:** 1.7  
 **Autor:** José Luis Negrete  
 **Fecha:** Abril 2026  
 **Stack:** Java 17 · Spring Boot 3.3.5 · PostgreSQL 15 · Redis 7  
 **Migraciones activas:** `V1__initial_schema.sql` (schema completo + triggers) · `V2__seed_categories.sql` (8 categorías sistema) · `V3__overdue_tasks.sql` (campo parent_task_id + estado DEFERRED) · `V4__focus_elapsed_seconds.sql` (campo focus_elapsed_seconds en tasks) · `V5__gamification_penalties.sql` (eventos LEVEL_DOWN y XP_PENALTY)
+
+> **Cambios respecto a v1.6 (fix — Heartbeat REST + umbrales Smart-Nudge):** Nuevo endpoint `POST /focus/heartbeat` en `FocusController` — fallback REST confiable para confirmar actividad del usuario cuando la conexión STOMP no está lista. `FocusTimerService.checkInactivity()`: umbrales ajustados — `NUDGE_THRESHOLD_SECONDS` de 600→**480** (8 min) y `AUTO_PAUSE_THRESHOLD_SECONDS` de 720→**900** (15 min), ampliando la ventana de reacción entre nudge y auto-pause de 2 a 7 minutos.
 
 > **Cambios respecto a v1.5 (S14+S15 — Analytics Dashboard + Gamificación Penalizaciones):** `GamificationEventType` añade `LEVEL_DOWN` y `XP_PENALTY`. `GamificationService` incorpora penalizaciones: `applyPenalty()`, `applyPenaltyAndSave()`, `checkLevelDown()`; `updateStreak()` llama `applyPenalty(-10 XP)` al resetear racha previa > 1. Nuevo `DailyPenaltyScheduler` (@Scheduled cron 23:55) descuenta 20 XP por tarea No Negociable no completada del día. `TaskRepository` agrega `findUsersWithIncompleteNonNegotiableTasks` y corrige `sumActualMinutesCompletedForDate` con `ROUND`; `countCompletedByCategoryForUser` ahora incluye tareas sin categoría. `TaskService.updateStatus()` asigna `targetDate=hoy` y calcula `planningWeek` al completar tareas sin fecha. `PlanningService.smartPick()` corrige el comparador de grupos. `AnalyticsService.getCategoryAnalytics()` maneja `categoryId null`. Nuevo DTO `SessionDataPoint`. Migración V5 añadida.
 
@@ -707,12 +709,12 @@ Servicio del timer de enfoque. Gestiona el ciclo de vida completo de una sesión
 - `abandon()` *(v1.5)* — descarta la sesión sin crear `TaskLog`; persiste `task.focusElapsedSeconds` y deja la tarea en `PAUSED`; usado por Smart Pick al cambiar de tarea
 - `getSession()` *(v1.5)* — devuelve `Optional<FocusSessionResponse>`: **`Optional.of(response)` si hay sesión activa, `Optional.empty()` si no** (el controller traduce esto a 200 o 204 — nunca lanza `EntityNotFoundException` → 404)
 - `heartbeat()` — actualiza `lastHeartbeat` y cancela nudge pendiente; solo se procesa si la sesión está `ACTIVE`
-- `checkInactivity()` `@Scheduled(fixedRate=60000)` `@Transactional` *(v1.5)* — itera sesiones activas en Redis; envía `NUDGE` STOMP a los **600 s** (10 min); a los **720 s** (12 min) ejecuta auto-pause: **actualiza Redis + persiste `task.status = PAUSED` y `task.focusElapsedSeconds` en PostgreSQL en la misma transacción**
+- `checkInactivity()` `@Scheduled(fixedRate=60000)` `@Transactional` *(v1.5)* — itera sesiones activas en Redis; envía `NUDGE` STOMP a los **480 s** (8 min); a los **900 s** (15 min) ejecuta auto-pause: **actualiza Redis + persiste `task.status = PAUSED` y `task.focusElapsedSeconds` en PostgreSQL en la misma transacción**
 
-**Umbrales Smart-Nudge:**
+**Umbrales Smart-Nudge *(v1.7)*:**
 ```
-NUDGE_THRESHOLD_SECONDS    = 600   // 10 minutos de inactividad
-AUTO_PAUSE_THRESHOLD_SECONDS = 720  // 12 minutos — auto-pause
+NUDGE_THRESHOLD_SECONDS      = 480   // 8 minutos de inactividad
+AUTO_PAUSE_THRESHOLD_SECONDS = 900   // 15 minutos — auto-pause (ventana 7 min tras nudge)
 ```
 
 **Cálculo de tiempo real:**
@@ -863,6 +865,7 @@ Servicio de categorías del sistema.
 | POST | `/resume` | Reanudar sesión | 200 |
 | POST | `/stop` | Detener + registrar esfuerzo en `task_log` | 200 |
 | POST | `/abandon` *(v1.5)* | Descartar sesión sin `task_log` — tarea queda en `PAUSED` | 204 |
+| POST | `/heartbeat` *(v1.7)* | Fallback REST para confirmar actividad — equivalente al heartbeat STOMP | 204 |
 | GET | `/session` *(v1.5)* | Consultar sesión activa — **200** si existe, **204** si no hay sesión | 200 / 204 |
 
 ---
@@ -1096,8 +1099,9 @@ ALTER TABLE gamification_events
 | US-09: Modo Enfoque — reanudar | `FocusTimerService.resume()` | `FocusController` | POST `/focus/resume` |
 | US-09: Cambio de tarea en Smart Pick *(v1.5)* | `FocusTimerService.abandon()` | `FocusController` | POST `/focus/abandon` |
 | US-09: Recuperación de sesión *(v1.5)* | `FocusTimerService.getSession()` → Optional | `FocusController` | GET `/focus/session` → 200 / 204 |
-| US-10: Smart-Nudge (10 min) | `FocusTimerService.checkInactivity()` | `FocusWebSocketController` | WS `/user/queue/focus` |
-| US-10: Auto-pause (12 min) + persistencia *(v1.5)* | `FocusTimerService.checkInactivity()` `@Transactional` | — | WS push + PostgreSQL sync |
+| US-09: Heartbeat REST fallback *(v1.7)* | `FocusTimerService.heartbeat()` | `FocusController` | POST `/focus/heartbeat` → 204 |
+| US-10: Smart-Nudge (8 min) *(v1.7)* | `FocusTimerService.checkInactivity()` | `FocusWebSocketController` | WS `/user/queue/focus` |
+| US-10: Auto-pause (15 min) + persistencia *(v1.7)* | `FocusTimerService.checkInactivity()` `@Transactional` | — | WS push + PostgreSQL sync |
 | US-13: Registro esfuerzo + humor | `FocusTimerService.stop()` | `FocusController` | POST `/focus/stop` |
 | US-24: Visualizar rezagadas *(v1.3)* | `PlanningService.getOverdueTasks()` | `PlanningController` | GET `/planning/overdue` |
 | US-25: Retomar rezagada *(v1.3)* | `PlanningService.deferTask()` | `PlanningController` | POST `/planning/tasks/{id}/defer` |
@@ -1274,8 +1278,9 @@ TaskService.updateStatus(COMPLETED)
 | v1.3 | Feb 2026 | S11: DEFERRED, parentTaskId, deferTask, findOverdueTasks, migración V3 |
 | v1.4 | Mar 2026 | S12: Módulo Categorías — entidad Category, CategoryRepository, CategoryService, CategoryController, CategoryResponse, endpoint GET /categories |
 | v1.5 | Mar 2026 | S13: Focus Timer — focusElapsedSeconds, accumulatedSeconds, FocusTimerService completo, abandon, getSession → Optional, auto-pause @Transactional, migración V4 |
+| v1.7 | Abr 2026 | fix: Heartbeat REST + umbrales Smart-Nudge — POST /focus/heartbeat en FocusController; NUDGE_THRESHOLD 600→480s (8 min), AUTO_PAUSE_THRESHOLD 720→900s (15 min) |
 | v1.6 | Abr 2026 | S14+S15: Analytics Dashboard + Gamificación Penalizaciones — GamificationEventType +LEVEL_DOWN +XP_PENALTY; GamificationService +applyPenalty +applyPenaltyAndSave +checkLevelDown, updateStreak modificado; DailyPenaltyScheduler nuevo; TaskRepository +findUsersWithIncompleteNonNegotiableTasks +ROUND en sumActualMinutes, null en countCompletedByCategory; TaskService.updateStatus asigna targetDate al completar; PlanningService.smartPick comparador corregido; AnalyticsService maneja categoryId null; CategoryAnalyticsResponse.categoryId nullable; SessionDataPoint nuevo DTO; migración V5 |
 
 ---
 
-*Documento actualizado como parte del desarrollo de MindFlow v1.6 — Fase 3 (S9–S15 completados).*
+*Documento actualizado como parte del desarrollo de MindFlow v1.7 — Fase 3 (S9–S15 completados + fixes post-S17).*
