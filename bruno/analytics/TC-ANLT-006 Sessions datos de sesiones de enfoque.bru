@@ -1,0 +1,35 @@
+meta {
+  name: TC-ANLT-006 Sessions datos de sesiones de enfoque
+  type: http
+  seq: 6
+}
+
+get {
+  url: {{baseUrl}}/api/v1/analytics/sessions
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{accessToken}}
+}
+
+assert {
+  res.status: eq 200
+  res.body: isDefined
+}
+
+tests {
+  test("devuelve array de puntos de sesión", function() {
+    expect(res.body).to.be.an('array');
+  });
+  test("cada punto tiene los campos requeridos", function() {
+    if (res.body.length === 0) return;
+    const pt = res.body[0];
+    expect(pt.taskId).to.be.a('number');
+    expect(pt.taskTitle).to.be.a('string');
+    expect(pt.focusMinutes).to.be.gte(0);
+    expect(pt.cognitiveLoad).to.be.within(1, 5);
+    expect(pt.happinessScore).to.be.within(1, 5);
+  });
+}
