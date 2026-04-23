@@ -1,0 +1,36 @@
+meta {
+  name: TC-ANLT-005 Categories con tareas completadas
+  type: http
+  seq: 5
+}
+
+get {
+  url: {{baseUrl}}/api/v1/analytics/categories
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{accessToken}}
+}
+
+assert {
+  res.status: eq 200
+  res.body: isDefined
+}
+
+tests {
+  test("devuelve array (puede estar vacío si no hay tareas completadas)", function() {
+    expect(res.body).to.be.an('array');
+  });
+  test("cada entrada tiene los campos requeridos", function() {
+    if (res.body.length === 0) return;
+    const cat = res.body[0];
+    expect(cat.categoryId).to.be.a('number');
+    expect(cat.name).to.be.a('string');
+    expect(cat.colorCode).to.be.a('string');
+    expect(cat.tasksCompleted).to.be.gte(0);
+    expect(cat.totalFocusMinutes).to.be.gte(0);
+    expect(cat.tasks).to.be.an('array');
+  });
+}

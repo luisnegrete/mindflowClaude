@@ -1,0 +1,21 @@
+meta {
+  name: TC-FOCUS-014 Heartbeat con sesión activa
+  type: http
+  seq: 14
+}
+
+// Precondición: sesión ACTIVE en curso (ejecutar TC-FOCUS-001 antes)
+
+post {
+  url: {{baseUrl}}/api/v1/focus/heartbeat
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{accessToken}}
+}
+
+assert {
+  res.status: eq 204
+}

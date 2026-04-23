@@ -1,0 +1,15 @@
+meta {
+  name: TC-CAT-002 Listar categorías sin token → 401
+  type: http
+  seq: 2
+}
+
+get {
+  url: {{baseUrl}}/api/v1/categories
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 401
+}

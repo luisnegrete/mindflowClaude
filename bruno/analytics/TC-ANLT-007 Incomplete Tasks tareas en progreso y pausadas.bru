@@ -1,0 +1,38 @@
+meta {
+  name: TC-ANLT-007 Incomplete Tasks tareas en progreso y pausadas
+  type: http
+  seq: 7
+}
+
+get {
+  url: {{baseUrl}}/api/v1/analytics/incomplete-tasks
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{accessToken}}
+}
+
+assert {
+  res.status: eq 200
+  res.body: isDefined
+}
+
+tests {
+  test("devuelve array de tareas incompletas", function() {
+    expect(res.body).to.be.an('array');
+  });
+  test("cada tarea tiene los campos requeridos", function() {
+    if (res.body.length === 0) return;
+    const task = res.body[0];
+    expect(task.taskId).to.be.a('number');
+    expect(task.title).to.be.a('string');
+    expect(['PENDING','IN_PROGRESS','PAUSED']).to.include(task.status);
+    expect(task.focusElapsedSeconds).to.be.gte(0);
+  });
+  test("no incluye tareas COMPLETED ni DEFERRED", function() {
+    const invalid = res.body.filter(t => t.status === 'COMPLETED' || t.status === 'DEFERRED');
+    expect(invalid.length).to.eq(0);
+  });
+}
