@@ -92,6 +92,14 @@ public class FocusController {
         return ResponseEntity.noContent().build();
     }
 
+    @PostMapping("/heartbeat")
+    @Operation(summary = "Registrar actividad del usuario (fallback REST para el heartbeat WebSocket)")
+    public ResponseEntity<Void> heartbeat(
+            @AuthenticationPrincipal UserDetails principal) {
+        focusTimerService.heartbeat(principal.getUsername());
+        return ResponseEntity.noContent().build();
+    }
+
     @GetMapping("/session")
     @Operation(summary = "Obtener sesión de enfoque activa. 204 si no hay sesión activa.")
     public ResponseEntity<FocusSessionResponse> getSession(

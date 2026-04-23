@@ -1,6 +1,7 @@
 'use client';
 
 import { useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { useDraggable } from '@dnd-kit/core';
 import { CSS } from '@dnd-kit/utilities';
 import { useTranslations } from 'next-intl';
@@ -196,8 +197,8 @@ export default function WeeklyTaskCard({ task, weekDate, nnCount }: Props) {
         ) : null}
       </div>
 
-      {/* Tooltip flotante con info completa */}
-      {hovered && !editing && !isDragging && (
+      {/* Tooltip flotante con info completa — portal para escapar el stacking context del padre */}
+      {hovered && !editing && !isDragging && createPortal(
         <div
           className="fixed z-40 w-56 rounded-xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-900 shadow-xl p-3 pointer-events-none space-y-2"
           style={tooltipStyle}
@@ -289,7 +290,8 @@ export default function WeeklyTaskCard({ task, weekDate, nnCount }: Props) {
               {formatMinutes(task.estimatedMinutes)}
             </div>
           ) : null}
-        </div>
+        </div>,
+        document.body,
       )}
 
       {editing && !isReadOnly && task.status !== 'COMPLETED' && (

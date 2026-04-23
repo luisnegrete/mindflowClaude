@@ -89,7 +89,7 @@ export default function DayColumn({ date, tasks, weekDate }: Props) {
         ref={setNodeRef}
         className={`flex-1 min-h-[120px] rounded-xl p-2 space-y-2 transition-colors ${
           past
-            ? 'bg-gray-100 dark:bg-gray-800/30 border border-gray-200 dark:border-gray-800 opacity-60'
+            ? 'bg-gray-100 dark:bg-gray-800/30 border border-gray-200 dark:border-gray-800 opacity-80'
             : isOver
             ? 'bg-brand-50 dark:bg-brand-950 border-2 border-brand-400 border-dashed'
             : 'bg-gray-200 dark:bg-gray-800/50 border border-gray-200 dark:border-gray-700'
