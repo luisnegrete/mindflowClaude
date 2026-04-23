@@ -5,11 +5,13 @@ import { Joyride, STATUS } from 'react-joyride';
 import type { EventData } from 'react-joyride';
 import { useTranslations } from 'next-intl';
 import { useTutorialStore } from '@/store/tutorialStore';
+import { useAuthStore } from '@/store/authStore';
 import type { Step } from 'react-joyride';
 
 export default function WelcomeTour() {
   const t = useTranslations('tutorial');
   const { tourSeen, setTourSeen } = useTutorialStore();
+  const isAuthenticated = useAuthStore((s) => s.isAuthenticated);
   const [hydrated, setHydrated] = useState(false);
 
   useEffect(() => {
@@ -78,7 +80,7 @@ export default function WelcomeTour() {
     [setTourSeen],
   );
 
-  if (!hydrated || tourSeen) return null;
+  if (!hydrated || tourSeen || !isAuthenticated) return null;
 
   return (
     <Joyride

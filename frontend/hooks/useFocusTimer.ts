@@ -39,12 +39,10 @@ export function useFocusTimer() {
     function markActivity() {
       lastInteractionRef.current = Date.now();
     }
-    window.addEventListener('mousemove', markActivity, { passive: true });
     window.addEventListener('keydown',   markActivity, { passive: true });
     window.addEventListener('click',     markActivity, { passive: true });
     window.addEventListener('touchstart',markActivity, { passive: true });
     return () => {
-      window.removeEventListener('mousemove',  markActivity);
       window.removeEventListener('keydown',    markActivity);
       window.removeEventListener('click',      markActivity);
       window.removeEventListener('touchstart', markActivity);
@@ -169,11 +167,10 @@ export function useFocusTimer() {
     if (stompRef.current?.active) return;
 
     const SockJS = (await import('sockjs-client')).default;
-    const wsBase = (process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:8080/api/v1').replace('/api/v1', '');
     const token = getAccessToken();
 
     const client = new StompClient({
-      webSocketFactory: () => new SockJS(`${wsBase}/ws`) as WebSocket,
+      webSocketFactory: () => new SockJS('/ws') as WebSocket,
       connectHeaders: { Authorization: `Bearer ${token ?? ''}` },
       reconnectDelay: 5000,
       onConnect: () => {
@@ -299,7 +296,6 @@ export function useFocusTimer() {
       nudge: null,
     }));
     if (data.status === 'ACTIVE') startTick(data.elapsedSeconds);
-    requestNotificationPermission();
     connectStomp();
   }
 
@@ -318,6 +314,10 @@ export function useFocusTimer() {
   const start = useCallback(async (task: TaskResponse) => {
     if (startLockRef.current) return;
     startLockRef.current = true;
+    // Solicitar permiso aquí — Chrome solo lo permite desde un gesto de usuario (click)
+    if (typeof Notification !== 'undefined' && Notification.permission === 'default') {
+      await Notification.requestPermission();
+    }
     setState((s) => ({ ...s, isPending: true, error: null }));
     try {
       // Check for an existing session first to avoid a 409 from /focus/start.
@@ -425,6 +425,9 @@ export function useFocusTimer() {
 
   const dismissNudge = useCallback(() => {
     setState((s) => ({ ...s, nudge: null }));
+    lastInteractionRef.current = Date.now();
+    // Heartbeat REST inmediato — más confiable que STOMP cuando el socket puede estar reconectando
+    apiClient.post('/focus/heartbeat').catch(() => {});
   }, []);
 
   return {

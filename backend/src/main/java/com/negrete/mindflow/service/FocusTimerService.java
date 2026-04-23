@@ -49,8 +49,8 @@ import java.time.ZonedDateTime;
 @RequiredArgsConstructor
 public class FocusTimerService {
 
-    private static final long NUDGE_THRESHOLD_SECONDS = 600;       // 10 minutos
-    private static final long AUTO_PAUSE_THRESHOLD_SECONDS = 720;  // 12 minutos
+    private static final long NUDGE_THRESHOLD_SECONDS = 480;        // 8 minutos
+    private static final long AUTO_PAUSE_THRESHOLD_SECONDS = 900;   // 15 minutos
 
     private final FocusSessionRepository sessionRepo;
     private final TaskRepository taskRepository;
