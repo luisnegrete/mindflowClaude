@@ -1,0 +1,5 @@
+.env.local
+target/
+*.class
+allure-results/
+allure-report/
