@@ -14,10 +14,13 @@ git diff main...HEAD --stat
 git log main...HEAD --oneline
 ```
 
-Clasifica los archivos modificados:
+Clasifica los archivos modificados en una o más de estas categorías:
+
 - **Backend**: cualquier archivo bajo `backend/src/`
 - **Frontend**: cualquier archivo bajo `frontend/`
-- **Config**: `next.config.mjs`, `middleware.ts`, `pom.xml`, `application.properties`
+- **QA-API**: cualquier archivo bajo `qa-api/`
+- **QA-E2E**: cualquier archivo bajo `qa-e2e/`
+- **Config**: `next.config.mjs`, `middleware.ts`, `backend/pom.xml`, `application.properties`
 - **Migraciones**: archivos `Vn__*.sql` en `backend/src/main/resources/db/migration/`
 
 Para cada archivo relevante, lee su contenido completo usando el diff:
@@ -25,22 +28,28 @@ Para cada archivo relevante, lee su contenido completo usando el diff:
 git diff main...HEAD -- <archivo>
 ```
 
+Si no hay cambios en ninguna categoría relevante (solo cambios en Bruno, skills `.claude/`, o assets), termina aquí e informa al usuario que no hay documentación que actualizar.
+
 ---
 
 ## 2. Determina las versiones actuales
 
-Lee los encabezados de los docs para saber en qué versión están:
+Localiza los archivos de documentación actuales con:
+```bash
+ls docs/Documentacion\ Tecnica\ Backend\ -\ MindFlow\ v*.md
+ls docs/Documentacion\ Tecnica\ Frontend\ -\ MindFlow\ v*.md
+```
 
-- `docs/Documentacion Tecnica Backend - MindFlow v1.6.md` → extrae la versión del título
-- `docs/Documentacion Tecnica Frontend - MindFlow v1.3.md` → extrae la versión del título
+Extrae el número de versión del nombre del archivo encontrado (no uses un número hardcodeado).
 
-Incrementa el **parche** de la versión (e.g. v1.6 → v1.7) para cada doc que tenga cambios relevantes.
+- Incrementa el **parche** de la versión (e.g. v1.7 → v1.8) para cada doc de Backend o Frontend que tenga cambios relevantes.
+- La propuesta QA (`docs/Propuesta Arquitectonica QA Automation - MindFlow.md`) **no tiene versión en el nombre** — se actualiza en el cuerpo del documento en la sección "Historial de cambios".
 
 ---
 
 ## 3. Actualiza la Documentación Técnica de Backend
 
-Solo si hay cambios en `backend/`. Lee el archivo completo y aplica estas modificaciones:
+Solo si hay cambios en **Backend** o **Config**. Lee el archivo completo y aplica estas modificaciones:
 
 ### 3a. Cabecera del documento
 - Cambia el número de versión en el título: `# Documentación Técnica Backend — MindFlow vX.Y`
@@ -74,15 +83,17 @@ Añade una fila nueva al inicio de la tabla:
 ```
 
 ### 3e. Nombre del archivo
-Renombra el archivo para reflejar la nueva versión:
-- De: `docs/Documentacion Tecnica Backend - MindFlow v1.6.md`
-- A: `docs/Documentacion Tecnica Backend - MindFlow vX.Y.md`
+Renombra el archivo para reflejar la nueva versión usando `git mv`:
+```bash
+git mv "docs/Documentacion Tecnica Backend - MindFlow vX.Y-1.md" \
+       "docs/Documentacion Tecnica Backend - MindFlow vX.Y.md"
+```
 
 ---
 
 ## 4. Actualiza la Documentación Técnica de Frontend
 
-Solo si hay cambios en `frontend/`. Lee el archivo completo y aplica estas modificaciones:
+Solo si hay cambios en **Frontend**. Lee el archivo completo y aplica estas modificaciones:
 
 ### 4a. Cabecera del documento
 - Cambia número de versión en el título
@@ -106,35 +117,80 @@ Actualiza o añade las secciones que correspondan:
 - Si hay nuevo módulo completo (sprint nuevo): añade sección numerada al final con el patrón `## N. Módulo <Nombre> — S<número>`
 
 ### 4e. Nombre del archivo
-Renombra el archivo para reflejar la nueva versión.
+Renombra el archivo para reflejar la nueva versión usando `git mv`.
 
 ---
 
-## 5. Actualiza el README.md (solo si aplica)
+## 5. Actualiza la Propuesta de QA Automation
+
+Solo si hay cambios en **QA-API** o **QA-E2E**. Lee el archivo completo `docs/Propuesta Arquitectonica QA Automation - MindFlow.md` y aplica las modificaciones que correspondan:
+
+### 5a. Sección del proyecto afectado
+
+**Si hubo cambios en `qa-api/`:**
+- **Nuevas dependencias en `pom.xml`**: actualiza la tabla de tecnologías en "3.1 Tecnologías"
+- **Nueva clase de infraestructura** (config, helper, utils): añádela a la estructura del árbol en "3.2 Estructura del proyecto" y descríbela en "3.3 Patrones de diseño" si introduce un patrón nuevo
+- **Nueva suite de tests** (nueva clase `*Test.java`): añade la fila correspondiente a la tabla de cobertura en "3.5 Cobertura objetivo por módulo"
+- **Cambio en `BaseTest` o en un helper**: actualiza el fragmento de código en "3.3 Patrones de diseño"
+- **Cambio en gestión de entornos** (`.env.example`, `Environment.java`): actualiza "3.4 Gestión de entornos"
+
+**Si hubo cambios en `qa-e2e/`:**
+- **Nuevas dependencias en `package.json`**: actualiza la tabla en "4.1 Tecnologías"
+- **Nuevos Page Objects**: añádelos al árbol en "4.2 Estructura del proyecto"
+- **Nuevos fixtures o helpers**: actualiza "4.3 Patrones de diseño"
+- **Nuevos specs**: añade o actualiza filas en la tabla "4.5 Flujos E2E críticos a cubrir"
+
+### 5b. Sección "Roadmap de implementación"
+Si un sprint del roadmap quedó completado con los cambios de esta rama, marca sus ítems con `[x]` en lugar de `[ ]`:
+
+```markdown
+- [x] Scaffolding `qa-api` (Maven, dependencias, `BaseTest`, `AuthHelper`, `DataFactory`)
+```
+
+### 5c. Historial de cambios
+Si la sección `## Historial de cambios` no existe al final del documento, créala:
+
+```markdown
+---
+
+## Historial de cambios
+
+| Fecha | Descripción |
+|-------|-------------|
+| <Mes Año> | <descripción de 1 línea de lo que cambió> |
+```
+
+Si ya existe, añade una fila nueva al inicio de la tabla.
+
+---
+
+## 6. Actualiza el README.md (solo si aplica)
 
 Actualiza `README.md` solo si los cambios son **visibles para un desarrollador externo**:
 - Se añadió un endpoint nuevo → agrega a la tabla de endpoints
 - Se añadió una dependencia nueva al stack → actualiza la tabla de stack
 - Se añadió una migración Flyway → actualiza la lista de migraciones
 - Se añadió una nueva página/ruta frontend → menciona en las secciones de frontend
+- Se añadió el directorio `qa-api/` o `qa-e2e/` por primera vez → añade sección de "Testing automatizado"
 
 No actualices el README para fixes internos o refactorizaciones.
 
 ---
 
-## 6. Verifica la coherencia
+## 7. Verifica la coherencia
 
 Antes de guardar, revisa que:
-- Los números de versión en el título, cabecera y tabla de historial son consistentes
-- Los nombres de clases/métodos/hooks mencionados en los docs coinciden exactamente con lo que está en el código (no uses nombres aproximados)
-- El bloque `> Cambios respecto a...` describe cambios reales, no intenciones
+- Los números de versión en el título, cabecera y tabla de historial de los docs técnicos son consistentes
+- Los nombres de clases/métodos/hooks/archivos mencionados en los docs coinciden **exactamente** con lo que está en el código (no uses nombres aproximados)
+- El bloque `> Cambios respecto a...` en los docs técnicos describe cambios reales, no intenciones
+- Los ítems marcados como `[x]` en el roadmap QA corresponden a código que realmente existe en la rama
 
 ---
 
-## 7. Reporta al usuario
+## 8. Reporta al usuario
 
 Al terminar, muestra un resumen con:
-- Qué archivos de documentación se actualizaron
-- La versión anterior y la nueva de cada uno
-- Los cambios clave que se documentaron (3–5 bullets)
+- Qué archivos de documentación se actualizaron (nombre anterior → nuevo si hubo rename)
+- Los cambios clave documentados por archivo (3–5 bullets cada uno)
+- Qué ítems del roadmap QA se marcaron como completados, si aplica
 - Si algún cambio era demasiado grande para documentar completamente y requiere revisión manual
