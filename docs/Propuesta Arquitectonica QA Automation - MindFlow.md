@@ -496,19 +496,19 @@ export default defineConfig({
 ## 8. Roadmap de implementación
 
 ### Sprint QA-1 — Fundamentos (1 semana)
-- [ ] Scaffolding `qa-api` (Maven, dependencias, `BaseTest`, `AuthHelper`, `DataFactory`)
+- [x] Scaffolding `qa-api` (Maven, dependencias, `BaseTest`, `AuthHelper`, `DataFactory`)
 - [ ] Scaffolding `qa-e2e` (Playwright config, fixtures de auth, `ApiHelper`, `BasePage`)
 - [ ] Pipeline CI básico (build + smoke test en PR)
-- [ ] Suite Auth completa en `qa-api`
+- [x] Suite Auth completa en `qa-api`
 
 ### Sprint QA-2 — Cobertura core (1 semana)
-- [ ] `qa-api`: Tasks (CRUD, transiciones, seguridad)
+- [x] `qa-api`: Tasks (CRUD, transiciones, seguridad)
 - [ ] `qa-api`: Planning (assign, defer, smart-pick)
 - [ ] `qa-e2e`: Flujos Auth + Quick-In + Task Edit
 - [ ] Allure Report publicado en GitHub Pages
 
 ### Sprint QA-3 — Módulos avanzados (1 semana)
-- [ ] `qa-api`: Focus (ciclo completo con Testcontainers Redis)
+- [x] `qa-api`: Focus (ciclo completo — start/pause/resume/stop/abandon/heartbeat/session)
 - [ ] `qa-api`: Gamification + Analytics
 - [ ] `qa-e2e`: Focus timer E2E
 - [ ] `qa-e2e`: Vista semanal + drag & drop
@@ -522,3 +522,11 @@ export default defineConfig({
 ---
 
 *Documento generado como propuesta inicial. Los sprints y el alcance pueden ajustarse según la velocidad del equipo y prioridades del producto.*
+
+---
+
+## Historial de cambios
+
+| Fecha | Descripción |
+|-------|-------------|
+| Abril 2026 | Scaffolding `qa-api` implementado: `Environment`, `RestConfig`, `BaseTest`, `AuthHelper`, `TaskHelper`, `DataFactory`, suites Auth/Tasks/Categories/Focus |
