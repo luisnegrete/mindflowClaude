@@ -1,0 +1,26 @@
+meta {
+  name: TC-TASK-016 Transición inválida PENDING → COMPLETED → 409
+  type: http
+  seq: 16
+}
+
+patch {
+  url: {{baseUrl}}/api/v1/tasks/{{taskIdNN}}/status
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{accessToken}}
+}
+
+body:json {
+  {
+    "status": "COMPLETED"
+  }
+}
+
+assert {
+  res.status: eq 409
+  res.body.status: eq 409
+}

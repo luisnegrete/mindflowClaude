@@ -1,0 +1,42 @@
+meta {
+  name: TC-TASK-018 Obtener las tareas RAW
+  type: http
+  seq: 18
+}
+
+get {
+  url: {{baseUrl}}/api/v1/tasks?status=RAW
+  body: none
+  auth: bearer
+}
+
+params:query {
+  status: RAW
+}
+
+auth:bearer {
+  token: {{accessToken}}
+}
+
+assert {
+  res.status: eq 200
+  res.body[0]: isDefined
+}
+
+script:post-response {
+  const tasks = res.body;
+  const hasDeferred = tasks.some(t => t.status === "DEFERRED");
+  const allRaw = tasks.every(t => t.status === "RAW");
+  test("No contiene tareas DEFERRED", () => { expect(hasDeferred).to.be.false; });
+  test("Todas las tareas tienen status RAW", () => { expect(allRaw).to.be.true; });
+  const clone = tasks.find(t => t.parentTaskId !== null && t.parentTaskId !== undefined);
+  if (clone) {
+    test("Clon tiene parentTaskId definido", () => { expect(clone.parentTaskId).to.be.a("number"); });
+    bru.setEnvVar("clonedTaskId", String(clone.taskId));
+  }
+}
+
+settings {
+  encodeUrl: true
+  timeout: 0
+}

@@ -4,8 +4,13 @@ import io.github.cdimascio.dotenv.Dotenv;
 
 public class Environment {
 
+    // Orden de precedencia: vars de entorno del sistema → .env.qa → .env.local
+    private static final String envFile = System.getenv("QA_ENV_FILE") != null
+            ? System.getenv("QA_ENV_FILE")
+            : ".env.local";
+
     private static final Dotenv dotenv = Dotenv.configure()
-            .filename(".env.local")
+            .filename(envFile)
             .ignoreIfMissing()
             .load();
 

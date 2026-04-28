@@ -71,6 +71,7 @@ export default function CategoryChart({ data }: Props) {
               />
               <Tooltip
                 cursor={false}
+                wrapperStyle={{ zIndex: 50 }}
                 formatter={(value, name, props) => [
                   `${value} ${t('tasks')} · ${formatMinutes((props.payload as { focusMinutes: number }).focusMinutes)}`,
                   name,

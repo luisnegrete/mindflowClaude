@@ -1,0 +1,94 @@
+# ============================================================
+# MindFlow — Docker Compose QA
+#
+# Ambiente de pruebas aislado:
+#   - PostgreSQL con tmpfs (datos en RAM, se borran al bajar)
+#   - Redis sin persistencia
+#   - Backend en puerto 8081 (no interfiere con dev en 8080)
+#
+# Uso:
+#   docker compose -f docker-compose.qa.yml up --build
+#   docker compose -f docker-compose.qa.yml down
+# ============================================================
+
+services:
+
+  # ----------------------------------------------------------
+  # PostgreSQL QA — EFÍMERO
+  # tmpfs almacena datos en RAM. Al hacer "down", desaparecen.
+  # No monta ./init para que Flyway aplique V1–V5 desde cero.
+  # ----------------------------------------------------------
+  postgres-qa:
+    image: postgres:15
+    container_name: mindflow-postgres-qa
+    environment:
+      POSTGRES_DB:       mindflow_qa
+      POSTGRES_USER:     mindflow_qa
+      POSTGRES_PASSWORD: mindflow_qa
+      PGDATA:            /var/lib/postgresql/data/pgdata
+    ports:
+      - "5433:5432"
+    tmpfs:
+      - /var/lib/postgresql/data
+    networks:
+      - mindflow-qa-network
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U mindflow_qa -d mindflow_qa"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 20s
+
+  # ----------------------------------------------------------
+  # Redis QA — sin persistencia
+  # Sin --save ni volumen: los datos viven solo en memoria.
+  # ----------------------------------------------------------
+  redis-qa:
+    image: redis:7-alpine
+    container_name: mindflow-redis-qa
+    command: >
+      redis-server
+      --loglevel warning
+      --maxmemory 128mb
+      --maxmemory-policy allkeys-lru
+    networks:
+      - mindflow-qa-network
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+
+  # ----------------------------------------------------------
+  # Backend QA — puerto 8081
+  # Lee variables de entorno inyectadas aquí (no usa .env).
+  # Flyway aplica migraciones V1–V5 en la BD vacía al arrancar.
+  # ----------------------------------------------------------
+  backend-qa:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: mindflow-backend-qa
+    ports:
+      - "8081:8080"
+    environment:
+      SPRING_DATASOURCE_URL:      jdbc:postgresql://postgres-qa:5432/mindflow_qa
+      SPRING_DATASOURCE_USERNAME: mindflow_qa
+      SPRING_DATASOURCE_PASSWORD: mindflow_qa
+      SPRING_DATA_REDIS_HOST:     redis-qa
+      SPRING_DATA_REDIS_PORT:     6379
+      JWT_SECRET:                 qa-secret-only-not-for-production-use
+      JWT_EXPIRATION_MS:          3600000
+    depends_on:
+      postgres-qa:
+        condition: service_healthy
+      redis-qa:
+        condition: service_healthy
+    networks:
+      - mindflow-qa-network
+
+networks:
+  mindflow-qa-network:
+    name: mindflow-qa-network
+    driver: bridge

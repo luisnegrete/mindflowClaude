@@ -45,9 +45,9 @@ export function isToday(date: Date): boolean {
 
 /** Formatea minutos como "45m", "1h", "1h 30m" */
 export function formatMinutes(minutes: number): string {
-  if (minutes < 60) return `${minutes}m`;
+  if (minutes < 60) return `${parseFloat(minutes.toFixed(2))}m`;
   const h = Math.floor(minutes / 60);
-  const m = minutes % 60;
+  const m = parseFloat((minutes % 60).toFixed(2));
   return m === 0 ? `${h}h` : `${h}h ${m}m`;
 }
 

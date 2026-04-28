@@ -1,0 +1,20 @@
+meta {
+  name: TC-TASK-007 Obtener tarea de otro usuario → 404
+  type: http
+  seq: 7
+}
+
+get {
+  url: {{baseUrl}}/api/v1/tasks/{{taskIdUserB}}
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{accessToken}}
+}
+
+assert {
+  res.status: eq 404
+  res.body.status: eq 404
+}

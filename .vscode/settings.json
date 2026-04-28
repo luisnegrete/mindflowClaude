@@ -20,14 +20,17 @@
     ],
 
     // ── JAVA ─────────────────────────────────────────────────────
-    // Apunta al subdirectorio backend/ como raíz del proyecto Maven.
-    // Sin esto, VSCode no encuentra el pom.xml y no indexa el código.
+    // Incluye tanto backend/ como qa-api/ para que el Language Server
+    // indexe las clases de ambos proyectos Maven.
     "java.project.sourcePaths": [
         "backend/src/main/java",
-        "backend/src/test/java"
+        "backend/src/test/java",
+        "qa-api/src/main/java",
+        "qa-api/src/test/java"
     ],
     "java.project.referencedLibraries": [
-        "backend/target/dependency/*.jar"
+        "backend/target/dependency/*.jar",
+        "qa-api/target/dependency/*.jar"
     ],
     // Directorio donde Maven descarga las dependencias
     "java.configuration.maven.globalSettings": "",
@@ -60,27 +63,43 @@
     },
     "yaml.format.enable": true,
 
+    // ── CUCUMBER ─────────────────────────────────────────────────
+    // Extensión oficial CucumberOpen.cucumber-official:
+    // - features: dónde buscar archivos .feature
+    // - glue: dónde buscar las step definitions Java (@Dado/@Cuando/@Entonces)
+    "cucumber.features": [
+        "qa-api/src/test/resources/features/*.feature"
+    ],
+    "cucumber.glue": [
+        "qa-api/src/test/java/**/*.java"
+    ],
+
     // ── EDITOR ───────────────────────────────────────────────────
-    // Indentación de 4 espacios para Java (convención estándar)
     "[java]": {
         "editor.tabSize": 4,
         "editor.insertSpaces": true,
         "editor.formatOnSave": true
     },
-    // YAML con 2 espacios (convención Spring)
     "[yaml]": {
         "editor.tabSize": 2,
         "editor.insertSpaces": true,
         "editor.formatOnSave": true
     },
+    "[feature]": {
+        "editor.tabSize": 2,
+        "editor.insertSpaces": true
+    },
     // Excluir carpetas de build del árbol de archivos
     "files.exclude": {
         "backend/target": true,
+        "qa-api/target": true,
         "**/.DS_Store": true
     },
     // Excluir target/ del watcher para no saturar el sistema de archivos
     "files.watcherExclude": {
-        "backend/target/**": true
+        "backend/target/**": true,
+        "qa-api/target/**": true
     },
-    "java.compile.nullAnalysis.mode": "automatic"
+    "java.compile.nullAnalysis.mode": "automatic",
+    "java.configuration.updateBuildConfiguration": "interactive"
 }

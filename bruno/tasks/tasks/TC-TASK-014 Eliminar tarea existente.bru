@@ -1,0 +1,19 @@
+meta {
+  name: TC-TASK-014 Eliminar tarea existente
+  type: http
+  seq: 14
+}
+
+delete {
+  url: {{baseUrl}}/api/v1/tasks/{{taskId}}
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{accessToken}}
+}
+
+assert {
+  res.status: eq 204
+}
