@@ -98,10 +98,10 @@ export function useFocusTimer() {
             // Sesión sigue ACTIVE pero el backend ya envió el nudge de inactividad
             // (STOMP puede no haber entregado el mensaje si el tab estaba en background)
             if (data.nudgeSentAt && !s.nudge) {
-              showSystemNotification('MindFlow — ¿Sigues ahí?', '¿Sigues ahí? Llevas 10 minutos sin actividad.');
+              showSystemNotification('MindFlow — ¿Sigues ahí?', 'Sigues ahí, llevas un tiempo sin actividad.');
               const inactivityNudge: NudgeMessage = {
                 type: 'NUDGE',
-                message: '¿Sigues ahí? Llevas 10 minutos sin actividad.',
+                message: 'Sigues ahí, llevas un tiempo sin actividad.',
                 elapsedSeconds: data.elapsedSeconds,
               };
               return { ...s, nudge: inactivityNudge };

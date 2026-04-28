@@ -28,6 +28,7 @@
         <allure.version>2.27.0</allure.version>
         <dotenv.version>3.0.0</dotenv.version>
         <testcontainers.version>1.19.8</testcontainers.version>
+        <cucumber.version>7.18.0</cucumber.version>
 
         <!-- Plugins -->
         <maven-surefire.version>3.2.5</maven-surefire.version>
@@ -48,6 +49,26 @@
             <version>${restassured.version}</version>
         </dependency>
 
+        <!-- ── Cucumber ── -->
+        <dependency>
+            <groupId>io.cucumber</groupId>
+            <artifactId>cucumber-java</artifactId>
+            <version>${cucumber.version}</version>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>io.cucumber</groupId>
+            <artifactId>cucumber-junit-platform-engine</artifactId>
+            <version>${cucumber.version}</version>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>io.cucumber</groupId>
+            <artifactId>cucumber-picocontainer</artifactId>
+            <version>${cucumber.version}</version>
+            <scope>test</scope>
+        </dependency>
+
         <!-- ── JUnit 5 ── -->
         <dependency>
             <groupId>org.junit.jupiter</groupId>
@@ -56,9 +77,9 @@
             <scope>test</scope>
         </dependency>
         <dependency>
-            <groupId>org.junit.jupiter</groupId>
-            <artifactId>junit-jupiter-params</artifactId>
-            <version>${junit.version}</version>
+            <groupId>org.junit.platform</groupId>
+            <artifactId>junit-platform-suite</artifactId>
+            <version>1.10.2</version>
             <scope>test</scope>
         </dependency>
 
@@ -104,12 +125,20 @@
             <version>${dotenv.version}</version>
         </dependency>
 
-        <!-- ── Allure JUnit5 ── -->
+        <!-- ── Allure Cucumber 7 ── -->
         <dependency>
             <groupId>io.qameta.allure</groupId>
-            <artifactId>allure-junit5</artifactId>
+            <artifactId>allure-cucumber7-jvm</artifactId>
             <version>${allure.version}</version>
             <scope>test</scope>
+            <exclusions>
+                <!-- gherkin 26.x requires messages <23, conflicting with cucumber-core 7.18 (messages 24.x).
+                     Cucumber provides its own compatible gherkin on the classpath. -->
+                <exclusion>
+                    <groupId>io.cucumber</groupId>
+                    <artifactId>gherkin</artifactId>
+                </exclusion>
+            </exclusions>
         </dependency>
         <dependency>
             <groupId>io.qameta.allure</groupId>
@@ -148,6 +177,9 @@
                 <artifactId>maven-surefire-plugin</artifactId>
                 <version>${maven-surefire.version}</version>
                 <configuration>
+                    <includes>
+                        <include>**/CucumberRunner.class</include>
+                    </includes>
                     <argLine>
                         -javaagent:"${settings.localRepository}/org/aspectj/aspectjweaver/${aspectj.version}/aspectjweaver-${aspectj.version}.jar"
                     </argLine>

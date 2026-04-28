@@ -50,6 +50,12 @@
 
         // REST Client: prueba endpoints HTTP directamente desde VSCode
         // (alternativa a Postman, sin salir del editor)
-        "humao.rest-client"
+        "humao.rest-client",
+
+        // ── CUCUMBER / QA ────────────────────────────────────────
+        // Extensión oficial de Cucumber: resaltado de .feature,
+        // autocompletado de steps, Go-to-Definition hacia Java,
+        // y diagnóstico de steps sin implementar
+        "CucumberOpen.cucumber-official"
     ]
 }

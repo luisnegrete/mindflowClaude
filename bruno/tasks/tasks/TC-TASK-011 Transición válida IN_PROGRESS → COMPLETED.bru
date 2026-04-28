@@ -1,0 +1,31 @@
+meta {
+  name: TC-TASK-011 Transición válida IN_PROGRESS → COMPLETED
+  type: http
+  seq: 11
+}
+
+patch {
+  url: {{baseUrl}}/api/v1/tasks/{{taskId}}/status
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{accessToken}}
+}
+
+body:json {
+  {
+    "status": "COMPLETED"
+  }
+}
+
+assert {
+  res.status: eq 200
+  res.body.status: eq COMPLETED
+  res.body.completedAt: isDefined
+}
+
+script:post-response {
+  bru.setEnvVar("taskIdCompleted", bru.getEnvVar("taskId"));
+}

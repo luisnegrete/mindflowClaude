@@ -8,9 +8,9 @@
 **Fecha:** Abril 2026  
 **Estado:** Activo
 
-> **Cambios respecto a v1.4 (S14+S15 — Analytics completo + Gamificación Penalizaciones):** Módulo Analytics ampliado de 3 a 5 endpoints (analytics/categories con bucket null "Sin categoría", analytics/sessions); 5 nuevos TCs de Analytics (TC-ANALYTICS-001 a 005 reemplazando prefijo TC-ANLT). Nuevo módulo GAMIFICATION-PENALTIES con 6 TCs (penalización streak -10 XP, primer día sin penalización, XP floor=0, LEVEL_DOWN, nivel mínimo=1, recentEvents XP_PENALTY). Nuevo TC-PLAN-025 (Smart Pick orden de prioridad). Nuevo TC-TASK-021 (targetDate=today al completar sin fecha). Flyway actualizado a 5 migraciones (V5). Referencias actualizadas a v1.5/v1.6/v1.3. Total: ~95 casos.
+> **Cambios respecto a v1.4 (S14+S15 — Analytics completo + Gamificación Penalizaciones):** Módulo Analytics ampliado de 3 a 5 endpoints (analytics/categories con bucket null "Sin categoría", analytics/sessions); 5 nuevos TCs de Analytics (TC-ANALYTICS-001 a 005 reemplazando prefijo TC-ANLT). Nuevo módulo GAMIFICATION-PENALTIES con 6 TCs (penalización streak -10 XP, primer día sin penalización, XP floor=0, LEVEL_DOWN, nivel mínimo=1, recentEvents XP_PENALTY). Nuevo TC-PLAN-025 (Smart Pick orden de prioridad). Nuevo TC-TASK-020 (targetDate=today al completar sin fecha). Flyway actualizado a 5 migraciones (V5). Referencias actualizadas a v1.5/v1.6/v1.3. Total: ~95 casos.
 
-> **Cambios respecto a v1.3 (S13 — Focus Timer completo):** Módulo Focus Timer ampliado — TC-FOCUS-010 actualizado (GET /session devuelve 204 no 404), 3 nuevos TCs de Focus (TC-FOCUS-011 abandon, TC-FOCUS-012 persistencia elapsed, TC-FOCUS-013 accumulated seconds), 1 nuevo TC de Tasks (TC-TASK-020 PAUSED→COMPLETED válida), 1 nuevo TC de Planning (TC-PLAN-024 Smart Pick incluye PAUSED/IN_PROGRESS). Total: 85 casos. Flyway actualizado a 4 migraciones. Referencias actualizadas a v1.5/v1.4/v1.2.
+> **Cambios respecto a v1.3 (S13 — Focus Timer completo):** Módulo Focus Timer ampliado — TC-FOCUS-010 actualizado (GET /session devuelve 204 no 404), 3 nuevos TCs de Focus (TC-FOCUS-011 abandon, TC-FOCUS-012 persistencia elapsed, TC-FOCUS-013 accumulated seconds), 1 nuevo TC de Tasks (TC-TASK-019 PAUSED→COMPLETED válida), 1 nuevo TC de Planning (TC-PLAN-024 Smart Pick incluye PAUSED/IN_PROGRESS). Total: 85 casos. Flyway actualizado a 4 migraciones. Referencias actualizadas a v1.5/v1.4/v1.2.
 
 > **Cambios respecto a v1.0:** Módulo Planning ampliado con 8 casos nuevos (tareas rezagadas: `GET /planning/overdue`, `POST /planning/tasks/{id}/defer`), nuevo flujo E2E de diferimiento, métricas actualizadas a 25 endpoints, referencias actualizadas a documentos v1.3.
 
@@ -200,14 +200,14 @@ Verifican secuencias completas de operaciones que cruzan múltiples módulos.
 
 ---
 
-### 5.2 Módulo TASKS — 21 casos de prueba
+### 5.2 Módulo TASKS — 20 casos de prueba
 
 | TC ID | Caso | Prioridad | Tipo |
 |-------|------|-----------|------|
 | TC-TASK-001 | Quick-In con solo título | P1 | Funcional |
 | TC-TASK-002 | Quick-In con rawData | P1 | Funcional |
 | TC-TASK-003 | Quick-In sin título → 400 | P1 | Validación |
-| TC-TASK-004 | Crear tarea completa (todos los campos) | P1 | Funcional |
+| TC-TASK-004 | Crear tarea completa (todos los campos) → status inicial PENDING | P1 | Funcional |
 | TC-TASK-005 | Listar tareas del usuario autenticado | P1 | Funcional |
 | TC-TASK-006 | Obtener tarea por ID | P1 | Funcional |
 | TC-TASK-007 | Obtener tarea de otro usuario → 404 | P1 | Seguridad |
@@ -216,24 +216,23 @@ Verifican secuencias completas de operaciones que cruzan múltiples módulos.
 | TC-TASK-010 | Transición válida: PENDING → IN_PROGRESS | P1 | Regla negocio |
 | TC-TASK-011 | Transición válida: IN_PROGRESS → COMPLETED | P1 | Regla negocio |
 | TC-TASK-012 | Transición inválida: COMPLETED → IN_PROGRESS → 409 | P1 | Regla negocio |
-| TC-TASK-013 | Cuarto No Negociable en el mismo día → 409 | P1 | Regla negocio |
-| TC-TASK-014 | Eliminar tarea existente | P2 | Funcional |
-| TC-TASK-015 | Actualizar tarea COMPLETED → 409 | P2 | Regla negocio |
-| TC-TASK-016 | Transición inválida: PENDING → COMPLETED → 409 | P1 | Regla negocio |
-| TC-TASK-017 | Obtener tarea inexistente → 404 | P1 | Funcional |
-| TC-TASK-018 | Listar tareas filtrando por `status=RAW` — no incluye DEFERRED | P2 | Regla negocio |
-| TC-TASK-019 | Transición manual a DEFERRED via PATCH /status → 409 | P2 | Regla negocio |
-| TC-TASK-020 | Transición válida: PAUSED → COMPLETED (S13) | P2 | Regla negocio |
+| TC-TASK-013 | Eliminar tarea existente | P2 | Funcional |
+| TC-TASK-014 | Actualizar tarea COMPLETED → 409 | P2 | Regla negocio |
+| TC-TASK-015 | Transición inválida: PENDING → COMPLETED → 409 | P1 | Regla negocio |
+| TC-TASK-016 | Obtener tarea inexistente → 404 | P1 | Funcional |
+| TC-TASK-017 | Listar tareas filtrando por `status=RAW` — no incluye DEFERRED | P2 | Regla negocio |
+| TC-TASK-018 | Transición manual a DEFERRED via PATCH /status → 409 | P2 | Regla negocio |
+| TC-TASK-019 | Transición válida: PAUSED → COMPLETED (S13) | P2 | Regla negocio |
 
 **Verificaciones adicionales v1.5 sobre TASK (S15):**
 
 | TC ID | Caso | Prioridad | Tipo |
 |-------|------|-----------|------|
-| TC-TASK-021 | Completar tarea sin `targetDate` → `targetDate` se asigna a today automáticamente; `planningWeek` calculado | P2 | Regla negocio |
+| TC-TASK-020 | Completar tarea sin `targetDate` → `targetDate` se asigna a today automáticamente; `planningWeek` calculado | P2 | Regla negocio |
 
 ---
 
-### 5.3 Módulo PLANNING — 25 casos de prueba
+### 5.3 Módulo PLANNING — 26 casos de prueba
 
 | TC ID | Caso | Prioridad | Tipo |
 |-------|------|-----------|------|
@@ -266,7 +265,8 @@ Verifican secuencias completas de operaciones que cruzan múltiples módulos.
 
 | TC ID | Caso | Prioridad | Tipo |
 |-------|------|-----------|------|
-| TC-PLAN-025 | GET /planning/smart-pick — orden correcto: tareas de hoy primero, luego IN_PROGRESS/PAUSED, luego sin fecha | P2 | Regla negocio |
+| TC-PLAN-025 | GET /planning/smart-pick — orden correcto: PAUSED primero, luego PENDING con targetDate=hoy, luego IN_PROGRESS, luego sin fecha (inbox), luego rezagadas (targetDate < hoy) | P2 | Regla negocio |
+| TC-PLAN-026 | `POST /api/v1/tasks` con `isNonNegotiable=true` cuando ya existen 3 NN para el mismo día → 409 (límite de No Negociables alcanzado) | P1 | Regla negocio |
 
 ---
 
@@ -358,8 +358,8 @@ Verifican secuencias completas de operaciones que cruzan múltiples módulos.
 | Módulo | Casos de prueba | Cambio vs v1.4 |
 |--------|----------------|----------------|
 | Auth | 11 | — |
-| Tasks | 21 | +1 (TC-TASK-021 targetDate=today en COMPLETED) |
-| Planning | 25 | +1 (TC-PLAN-025 orden Smart Pick) |
+| Tasks | 20 | +1 (TC-TASK-020 targetDate=today en COMPLETED); TC-TASK-013 movido a Planning (renumerado TC-TASK-014→013, …, TC-TASK-021→020) |
+| Planning | 26 | +1 (TC-PLAN-025 orden Smart Pick); +1 (TC-PLAN-026 límite NN — movido de Tasks) |
 | Focus Timer | 13 | — |
 | Gamification | 6 | — |
 | Gamification Penalties | 6 | +6 (nuevo módulo S15) |
@@ -589,9 +589,9 @@ Detectado → Reportado (GitHub Issue) → Asignado → En corrección
 | Versión | Fecha | Autor | Cambios |
 |---------|-------|-------|---------|
 | 1.0 | Abril 2026 | José Luis Negrete | Versión inicial — cubre S3–S8 (API REST completa, 55 casos) |
-| 1.3 | Abril 2026 | José Luis Negrete | Agrega Tareas Rezagadas (S11): TC-PLAN-008 a TC-PLAN-023, TC-TASK-018/019, TC-E2E-003, consultas SQL de verificación. Total: 80 casos |
-| 1.4 | Abril 2026 | José Luis Negrete | S13 Focus Timer: TC-FOCUS-010 corregido (204 no 404), TC-FOCUS-011 abandon, TC-FOCUS-012 persistencia elapsed, TC-FOCUS-013 accumulated seconds; TC-TASK-020 PAUSED→COMPLETED; TC-PLAN-024 Smart Pick PAUSED/IN_PROGRESS. Flyway a 4 migraciones. Total: 85 casos |
-| 1.5 | Abril 2026 | José Luis Negrete | S14+S15: Analytics ampliado a 5 endpoints (TC-ANALYTICS-001 a 005); nuevo módulo GAMIFICATION-PENALTIES (TC-GAMIF-007 a 012: streak penalty, floor XP, LEVEL_DOWN, recentEvents); TC-PLAN-025 orden Smart Pick; TC-TASK-021 targetDate=today en COMPLETED. Flyway a 5 migraciones (V5). Referencias v1.5/v1.6/v1.3. Total: ~98 casos |
+| 1.3 | Abril 2026 | José Luis Negrete | Agrega Tareas Rezagadas (S11): TC-PLAN-008 a TC-PLAN-023, TC-TASK-017/018, TC-E2E-003, consultas SQL de verificación. Total: 80 casos |
+| 1.4 | Abril 2026 | José Luis Negrete | S13 Focus Timer: TC-FOCUS-010 corregido (204 no 404), TC-FOCUS-011 abandon, TC-FOCUS-012 persistencia elapsed, TC-FOCUS-013 accumulated seconds; TC-TASK-019 PAUSED→COMPLETED; TC-PLAN-024 Smart Pick PAUSED/IN_PROGRESS. Flyway a 4 migraciones. Total: 85 casos |
+| 1.5 | Abril 2026 | José Luis Negrete | S14+S15: Analytics ampliado a 5 endpoints (TC-ANALYTICS-001 a 005); nuevo módulo GAMIFICATION-PENALTIES (TC-GAMIF-007 a 012: streak penalty, floor XP, LEVEL_DOWN, recentEvents); TC-PLAN-025 orden Smart Pick; TC-PLAN-026 límite NN (movido de Tasks); TC-TASK-020 targetDate=today en COMPLETED; renumeración Tasks (TC-TASK-014→013, …, TC-TASK-021→020). Flyway a 5 migraciones (V5). Referencias v1.5/v1.6/v1.3. Total: ~98 casos |
 
 ---
 

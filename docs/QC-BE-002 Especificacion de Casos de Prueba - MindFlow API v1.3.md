@@ -10,11 +10,11 @@
 | Proyecto    | MindFlow API — Backend S1–S15                  |
 | Referencia  | QC-001 Plan de Pruebas v1.5                    |
 
-> **Cambios respecto a v1.2 (S14+S15 — Analytics completo + Gamificación Penalizaciones):** 5 nuevos TCs de Analytics (TC-ANALYTICS-001 a 005: summary, weekly, flow-index, categories con bucket null "Sin categoría", sessions); nuevo §10 Módulo GAMIFICATION-PENALTIES con 6 TCs (TC-GAMIF-007 a 012: streak penalty -10 XP, sin penalización primer día, XP floor=0, LEVEL_DOWN, nivel mínimo=1, recentEvents XP_PENALTY); TC-PLAN-025 (Smart Pick orden de prioridad); TC-TASK-021 (targetDate=today en COMPLETED sin fecha). Total: ~102 casos (+13 vs v1.2).
+> **Cambios respecto a v1.2 (S14+S15 — Analytics completo + Gamificación Penalizaciones):** 5 nuevos TCs de Analytics (TC-ANALYTICS-001 a 005: summary, weekly, flow-index, categories con bucket null "Sin categoría", sessions); §10 Módulo GAMIFICATION-PENALTIES con 6 TCs (TC-GAMIF-007 a 012: streak penalty -10 XP, sin penalización primer día, XP floor=0, LEVEL_DOWN, nivel mínimo=1, recentEvents XP_PENALTY); TC-PLAN-025 corregido (orden real: PAUSED primero); TC-PLAN-026 (límite NN, movido de Tasks); TC-TASK-020 (targetDate=today en COMPLETED); renumeración Tasks (TC-TASK-014→013, …, TC-TASK-021→020); correcciones TC-PLAN-014/015 (mensajes reales del backend). Total: 98 casos (+13 vs v1.2).
 
-> **Cambios respecto a v1.1 (S13 — Focus Timer completo):** TC-FOCUS-010 corregido (204 No Content, no 404), TC-FOCUS-011 abandon sin TaskLog, TC-FOCUS-012 persistencia elapsed en BD, TC-FOCUS-013 accumulated seconds en inicio; TC-TASK-020 (PAUSED→COMPLETED válida); TC-PLAN-024 (Smart Pick incluye PAUSED/IN_PROGRESS sin restricción de fecha). Total: 89 casos (+6 vs v1.1).
+> **Cambios respecto a v1.1 (S13 — Focus Timer completo):** TC-FOCUS-010 corregido (204 No Content, no 404), TC-FOCUS-011 abandon sin TaskLog, TC-FOCUS-012 persistencia elapsed en BD, TC-FOCUS-013 accumulated seconds en inicio; TC-TASK-019 (PAUSED→COMPLETED válida); TC-PLAN-024 (Smart Pick incluye PAUSED/IN_PROGRESS sin restricción de fecha). Total: 89 casos (+6 vs v1.1).
 
-> **Cambios respecto a v1.0:** Agrega TC-TASK-018/019 (DEFERRED en filtros y bloqueo de transición manual), TC-PLAN-008 a TC-PLAN-023 (tareas rezagadas completo), TC-E2E-003 (flujo de diferimiento). Total: 83 casos (+21 vs v1.0).
+> **Cambios respecto a v1.0:** Agrega TC-TASK-017/018 (DEFERRED en filtros y bloqueo de transición manual), TC-PLAN-008 a TC-PLAN-023 (tareas rezagadas completo), TC-E2E-003 (flujo de diferimiento). Total: 83 casos (+21 vs v1.0).
 
 ---
 
@@ -719,37 +719,7 @@ HTTP 409 Conflict
 
 ---
 
-### TC-TASK-013 — Cuarto No Negociable en el mismo día
-
-| Campo      | Detalle |
-|------------|---------|
-| **Prioridad** | P1 Crítico |
-| **Req.**      | RF-004 |
-| **Pre-cond.** | Ya existen 3 tareas `isNonNegotiable=true` con `targetDate=hoy` |
-
-**Endpoint** — `POST /api/v1/tasks`
-
-**Datos de entrada**
-```json
-{
-  "title": "Cuarta tarea NN",
-  "isNonNegotiable": true,
-  "targetDate": "<hoy>"
-}
-```
-
-**Resultado esperado**
-```
-HTTP 409 Conflict
-{
-  "status": 409,
-  "detail": "No se pueden tener más de 3 tareas No Negociables por día."
-}
-```
-
----
-
-### TC-TASK-014 — Eliminar tarea existente
+### TC-TASK-013 — Eliminar tarea existente
 
 | Campo      | Detalle |
 |------------|---------|
@@ -769,7 +739,7 @@ HTTP 404 Not Found   (GET de verificación)
 
 ---
 
-### TC-TASK-015 — Actualizar tarea COMPLETADA (inmutabilidad)
+### TC-TASK-014 — Actualizar tarea COMPLETADA (inmutabilidad)
 
 | Campo      | Detalle |
 |------------|---------|
@@ -788,7 +758,7 @@ HTTP 409 Conflict
 
 ---
 
-### TC-TASK-016 — Transición de estado inválida: PENDING → COMPLETED
+### TC-TASK-015 — Transición de estado inválida: PENDING → COMPLETED
 
 | Campo      | Detalle |
 |------------|---------|
@@ -812,7 +782,7 @@ HTTP 409 Conflict
 
 ---
 
-### TC-TASK-017 — Obtener tarea inexistente
+### TC-TASK-016 — Obtener tarea inexistente
 
 | Campo      | Detalle |
 |------------|---------|
@@ -831,7 +801,7 @@ HTTP 404 Not Found
 
 ---
 
-### TC-TASK-018 — Listar tareas filtradas por estado RAW — no incluye DEFERRED
+### TC-TASK-017 — Listar tareas filtradas por estado RAW — no incluye DEFERRED
 
 | Campo      | Detalle |
 |------------|---------|
@@ -866,7 +836,7 @@ HTTP 200 OK
 
 ---
 
-### TC-TASK-019 — Transición manual a DEFERRED bloqueada *(v1.1)*
+### TC-TASK-018 — Transición manual a DEFERRED bloqueada *(v1.1)*
 
 | Campo      | Detalle |
 |------------|---------|
@@ -894,7 +864,7 @@ HTTP 409 Conflict
 
 ---
 
-### TC-TASK-020 — Transición válida: PAUSED → COMPLETED *(v1.2)*
+### TC-TASK-019 — Transición válida: PAUSED → COMPLETED *(v1.2)*
 
 | Campo      | Detalle |
 |------------|---------|
@@ -924,7 +894,7 @@ HTTP 200 OK
 
 ---
 
-### TC-TASK-021 — Completar tarea sin targetDate asigna targetDate=today automáticamente *(v1.3)*
+### TC-TASK-020 — Completar tarea sin targetDate asigna targetDate=today automáticamente *(v1.3)*
 
 | Campo      | Detalle |
 |------------|---------|
@@ -1337,13 +1307,15 @@ La tarea original pasa de `PAUSED` a `DEFERRED`.
 
 ---
 
-### TC-PLAN-014 — POST defer — tarea NO rezagada (semana actual) → 409 *(v1.1)*
+### TC-PLAN-014 — POST defer — tarea con targetDate no vencida → 409 *(v1.1)*
 
 | Campo      | Detalle |
 |------------|---------|
 | **Prioridad** | P2 Alto |
 | **Req.**      | RF-013 |
-| **Pre-cond.** | Tarea con `status=PENDING` y `planning_week = lunes actual` |
+| **Pre-cond.** | Tarea con `targetDate >= today` (o sin `targetDate`), independientemente del `planningWeek` |
+
+**Motivo** — `PlanningService.deferTask()` valida `targetDate`, no `planningWeek`: solo se puede diferir si `targetDate` es estrictamente anterior a hoy. Una tarea sin `targetDate` también es rechazada.
 
 **Endpoint** — `POST /api/v1/planning/tasks/{taskId}/defer`
 
@@ -1352,7 +1324,7 @@ La tarea original pasa de `PAUSED` a `DEFERRED`.
 HTTP 409 Conflict
 {
   "status": 409,
-  "detail": "La tarea no está rezagada (planning_week no es anterior a la semana actual)."
+  "detail": "Solo se pueden diferir tareas con fecha objetivo en el pasado."
 }
 ```
 
@@ -1373,7 +1345,7 @@ HTTP 409 Conflict
 HTTP 409 Conflict
 {
   "status": 409,
-  "detail": "La tarea no puede diferirse en su estado actual: COMPLETED"
+  "detail": "La tarea ya está en estado COMPLETED y no puede diferirse."
 }
 ```
 
@@ -1615,23 +1587,59 @@ VALUES (
 |------------|---------|
 | **Prioridad** | P2 Alto |
 | **Req.**      | RF-010, RF-024 |
-| **Pre-cond.** | Existen tareas: (a) PENDING con `targetDate = today`, (b) tarea IN_PROGRESS o PAUSED, (c) tarea PENDING sin `targetDate` |
+| **Pre-cond.** | Existen tareas: (a) PAUSED, (b) PENDING con `targetDate = today`, (c) IN_PROGRESS, (d) PENDING sin `targetDate` |
 
-**Motivo** — En S15, `PlanningService.smartPick()` garantiza el siguiente orden de prioridad: 1) tareas de hoy (`targetDate = today`), 2) tareas en progreso (IN_PROGRESS) o pausadas (PAUSED), 3) tareas sin fecha (`targetDate` nulo).
+**Motivo** — `PlanningService.smartPick()` ordena los candidatos por grupo de prioridad asignado en el Comparator: 1) PAUSED (priority 1), 2) PENDING con `targetDate = today` (priority 2), 3) IN_PROGRESS (priority 3), 4) sin `targetDate` / inbox (priority 4), 5) rezagadas con `targetDate < hoy` (priority 5). Dentro de cada grupo: No Negociables primero, luego HIGH → MEDIUM → LOW, luego `createdAt`.
 
 **Endpoint** — `GET /api/v1/planning/smart-pick`
 
 **Resultado esperado**
 ```
 HTTP 200 OK
-[
-  { "taskId": <id_hoy>,        "status": "PENDING",     "targetDate": "<hoy>" },
-  { "taskId": <id_en_progreso>,"status": "IN_PROGRESS", ... },
-  { "taskId": <id_sin_fecha>,  "status": "PENDING",     "targetDate": null }
-]
+{
+  "suggestions": [
+    { "taskId": <id_paused>,      "status": "PAUSED",      ... },
+    { "taskId": <id_hoy>,         "status": "PENDING",     "targetDate": "<hoy>" },
+    { "taskId": <id_in_progress>, "status": "IN_PROGRESS", ... },
+    { "taskId": <id_sin_fecha>,   "status": "PENDING",     "targetDate": null },
+    ...
+  ]
+}
 ```
 
-El primer elemento del array debe ser la tarea con `targetDate = today`; las tareas sin fecha deben aparecer al final.
+Las tareas PAUSED aparecen primero; las IN_PROGRESS después de las de hoy; las tareas sin fecha al final (antes de rezagadas).
+
+---
+
+### TC-PLAN-026 — Cuarto No Negociable en el mismo día → 409 *(v1.3)*
+
+| Campo      | Detalle |
+|------------|---------|
+| **Prioridad** | P1 Crítico |
+| **Req.**      | RF-004 |
+| **Pre-cond.** | Ya existen 3 tareas `isNonNegotiable=true` con `targetDate=hoy` para el usuario autenticado |
+
+**Motivo** — El límite de 3 No Negociables por día es una restricción de planificación. La validación ocurre en `TaskService.create()` con `countNonNegotiableForDate()` comparando contra `targetDate` (o `today` si no se especifica).
+
+**Endpoint** — `POST /api/v1/tasks`
+
+**Datos de entrada**
+```json
+{
+  "title": "Cuarta tarea NN",
+  "isNonNegotiable": true,
+  "targetDate": "<hoy>"
+}
+```
+
+**Resultado esperado**
+```
+HTTP 409 Conflict
+{
+  "status": 409,
+  "detail": "Límite de 3 No Negociables alcanzado para el día <YYYY-MM-DD>"
+}
+```
 
 ---
 
@@ -2195,6 +2203,136 @@ HTTP 200 OK
 
 ---
 
+### TC-ANALYTICS-001 — GET /analytics/summary devuelve todos los campos requeridos *(S14)*
+
+| Campo      | Detalle |
+|------------|---------|
+| **Prioridad** | P3 Medio |
+| **Req.**      | RF-017 |
+| **Pre-cond.** | Usuario autenticado con al menos una tarea creada |
+
+**Endpoint** — `GET /api/v1/analytics/summary`
+
+**Resultado esperado**
+```
+HTTP 200 OK
+{
+  "totalTasksCreated": <number ≥ 0>,
+  "totalTasksCompleted": <number ≥ 0>,
+  "completionRate": <0.0–100.0>,
+  "totalFocusMinutes": <number ≥ 0>,
+  "currentStreak": <number ≥ 0>,
+  "currentLevel": <number ≥ 1>,
+  "experiencePoints": <number ≥ 0>
+}
+```
+
+**Verificaciones:** todos los campos deben estar presentes; ninguno debe ser `null`.
+
+---
+
+### TC-ANALYTICS-002 — GET /analytics/weekly devuelve estructura correcta *(S14)*
+
+| Campo      | Detalle |
+|------------|---------|
+| **Prioridad** | P3 Medio |
+| **Req.**      | RF-018 |
+| **Pre-cond.** | Al menos una tarea planificada en la semana `2026-04-14` |
+
+**Endpoint** — `GET /api/v1/analytics/weekly?date=2026-04-14`
+
+**Resultado esperado**
+```
+HTTP 200 OK
+{
+  "weekStart": "2026-04-14",
+  "planned": <number ≥ 0>,
+  "completed": <number ≥ 0>,
+  "totalPlannedMinutes": <number ≥ 0>,
+  "totalFocusMinutes": <number ≥ 0>
+}
+```
+
+---
+
+### TC-ANALYTICS-003 — GET /analytics/flow-index devuelve estructura correcta *(S14)*
+
+| Campo      | Detalle |
+|------------|---------|
+| **Prioridad** | P3 Medio |
+| **Req.**      | RF-017 |
+| **Pre-cond.** | Al menos un `task_log` reciente |
+
+**Endpoint** — `GET /api/v1/analytics/flow-index`
+
+**Resultado esperado**
+```
+HTTP 200 OK
+{
+  "flowIndex": <number ≥ 0.0>,
+  "avgFocusMinutes": <number ≥ 0>,
+  "avgHappinessScore": <number ≥ 0.0>,
+  "totalSessionsAnalyzed": <number ≥ 0>
+}
+```
+
+---
+
+### TC-ANALYTICS-004 — GET /analytics/categories incluye bucket "Sin categoría" *(S14)*
+
+| Campo      | Detalle |
+|------------|---------|
+| **Prioridad** | P3 Medio |
+| **Req.**      | RF-017 |
+| **Pre-cond.** | Existen tareas completadas **sin** `categoryId` asignado |
+
+**Endpoint** — `GET /api/v1/analytics/categories`
+
+**Resultado esperado**
+```
+HTTP 200 OK
+[
+  ...,
+  {
+    "categoryId": null,
+    "name": "Sin categoría",
+    "taskCount": <number ≥ 1>,
+    "completedCount": <number ≥ 0>
+  }
+]
+```
+
+**Regla de negocio** — Las tareas sin `categoryId` deben agruparse bajo el bucket `categoryId=null` con nombre `"Sin categoría"`. Este bucket no debe omitirse aunque todas las tareas tengan categoría.
+
+---
+
+### TC-ANALYTICS-005 — GET /analytics/sessions devuelve lista de sesiones de enfoque *(S14)*
+
+| Campo      | Detalle |
+|------------|---------|
+| **Prioridad** | P3 Medio |
+| **Req.**      | RF-017, RF-012 |
+| **Pre-cond.** | Al menos un `task_log` creado (resultado de `POST /focus/stop`) |
+
+**Endpoint** — `GET /api/v1/analytics/sessions`
+
+**Resultado esperado**
+```
+HTTP 200 OK
+[
+  {
+    "focusMinutes": <number ≥ 0>,
+    "cognitiveLoad": <1–5>,
+    "happinessScore": <1–5>
+  },
+  ...
+]
+```
+
+**Verificación:** cada elemento debe tener los tres campos; los valores de `cognitiveLoad` y `happinessScore` deben estar en el rango 1–5.
+
+---
+
 ## 8. Módulo SECURITY
 
 ### TC-SEC-001 — Acceso a endpoint protegido sin token → 401
@@ -2320,19 +2458,185 @@ HTTP 200 OK
 
 ---
 
+## 10. Módulo GAMIFICATION-PENALTIES *(S15)*
+
+### TC-GAMIF-007 — Racha activa rota penaliza -10 XP y registra XP_PENALTY
+
+| Campo      | Detalle |
+|------------|---------|
+| **Prioridad** | P2 Alto |
+| **Req.**      | RF-016 |
+| **Pre-cond.** | Usuario con `streakCount > 1` y `lastStreakDate = ayer`; el día de hoy NO se completa ninguna tarea (la racha se rompe en la siguiente tarea completada al otro día) |
+
+**Motivo** — En `GamificationService.updateStreak()`, si `lastStreakDate` es anterior a ayer (`last.isBefore(yesterday)`), se evalúa `wasActiveStreak = last != null && streakCount > 1`. Si es `true`, se llama a `applyPenalty(user, XP_STREAK_PENALTY=10, "streak_reset")`.
+
+**Pasos**
+1. Preparar usuario con `streakCount ≥ 2` (completar tareas en días consecutivos o insertar via SQL)
+2. Dejar pasar un día sin completar tareas
+3. Completar una tarea (`PATCH /tasks/{id}/status {"status":"COMPLETED"}`)
+4. `GET /api/v1/gamification/summary`
+
+**Resultado esperado**
+```json
+{
+  "streakCount": 1,
+  "experiencePoints": "<XP_anterior - 10 + XP_nueva_tarea>"
+}
+```
+
+**Verificación en BD:**
+```sql
+SELECT event_type, points_earned FROM gamification_events
+WHERE user_id = :userId ORDER BY created_at DESC LIMIT 5;
+-- Debe incluir: event_type='XP_PENALTY', points_earned=-10
+-- Y event_type='STREAK_RESET'
+```
+
+---
+
+### TC-GAMIF-008 — Primer día de racha rota NO genera penalización
+
+| Campo      | Detalle |
+|------------|---------|
+| **Prioridad** | P2 Alto |
+| **Req.**      | RF-016 |
+| **Pre-cond.** | Usuario con `streakCount = 1` y `lastStreakDate = ayer` (o `lastStreakDate = null`) |
+
+**Motivo** — La condición `wasActiveStreak = last != null && streakCount > 1`. Si `streakCount` era 1, `wasActiveStreak = false` y no se aplica penalización XP.
+
+**Pasos**
+1. Preparar usuario con `streakCount = 1`
+2. Dejar pasar un día sin completar tareas
+3. Completar una tarea
+4. `GET /api/v1/gamification/summary`
+
+**Resultado esperado**
+```json
+{
+  "streakCount": 1,
+  "experiencePoints": "<XP_anterior + XP_nueva_tarea>"
+}
+```
+
+**Verificación en BD:** no debe existir evento `XP_PENALTY` en los últimos registros del usuario.
+
+---
+
+### TC-GAMIF-009 — XP nunca baja de 0 (floor = 0)
+
+| Campo      | Detalle |
+|------------|---------|
+| **Prioridad** | P2 Alto |
+| **Req.**      | RF-016 |
+| **Pre-cond.** | Usuario con `experiencePoints < 10` (por ejemplo, XP = 5) y `streakCount > 1` |
+
+**Motivo** — `applyPenalty()` usa `Math.max(0, user.getExperiencePoints() - xpLost)`. Con XP=5 y penalización=10, el resultado es `max(0, 5-10) = 0`, nunca negativo.
+
+**Pasos**
+1. Preparar usuario con XP bajo (insertar via SQL o usar usuario nuevo que completó pocas tareas)
+2. Forzar rotura de racha activa
+3. `GET /api/v1/gamification/summary`
+
+**Resultado esperado**
+```json
+{ "experiencePoints": 0 }
+```
+
+**Verificación en BD:**
+```sql
+SELECT experience_points FROM user_gamification WHERE user_id = :userId;
+-- Esperado: experience_points = 0, NUNCA negativo
+```
+
+---
+
+### TC-GAMIF-010 — Pérdida de XP suficiente genera LEVEL_DOWN
+
+| Campo      | Detalle |
+|------------|---------|
+| **Prioridad** | P2 Alto |
+| **Req.**      | RF-015 |
+| **Pre-cond.** | Usuario en nivel > 1 con XP justo por encima del umbral mínimo del nivel actual; penalización suficiente para caer por debajo |
+
+**Motivo** — `checkLevelDown()` verifica si `experiencePoints < xpRequired` del nivel actual tras la penalización. Si es así, decrece el nivel y registra evento `LEVEL_DOWN`.
+
+**Resultado esperado**
+```json
+{ "level": "<nivel_anterior - 1>" }
+```
+
+**Verificación en BD:**
+```sql
+SELECT event_type, meta FROM gamification_events
+WHERE user_id = :userId AND event_type = 'LEVEL_DOWN'
+ORDER BY created_at DESC LIMIT 1;
+```
+
+---
+
+### TC-GAMIF-011 — Nivel mínimo = 1: no baja de nivel 1 aunque XP caiga
+
+| Campo      | Detalle |
+|------------|---------|
+| **Prioridad** | P2 Alto |
+| **Req.**      | RF-015 |
+| **Pre-cond.** | Usuario en nivel 1 con cualquier XP; penalización aplicada |
+
+**Motivo** — `checkLevelDown()` tiene la guardia `if (user.getLevel() <= 1) return;`. El nivel 1 es el mínimo absoluto.
+
+**Resultado esperado**
+```json
+{ "level": 1 }
+```
+
+**Verificación en BD:** no debe existir evento `LEVEL_DOWN` para este usuario en los últimos registros (la guardia previene el decremento).
+
+---
+
+### TC-GAMIF-012 — GET /gamification/summary muestra XP_PENALTY en recentEvents
+
+| Campo      | Detalle |
+|------------|---------|
+| **Prioridad** | P2 Alto |
+| **Req.**      | RF-014, RF-016 |
+| **Pre-cond.** | TC-GAMIF-007 ejecutado; existe al menos un evento `XP_PENALTY` en BD |
+
+**Endpoint** — `GET /api/v1/gamification/summary`
+
+**Resultado esperado**
+```json
+{
+  "recentEvents": [
+    {
+      "eventType": "XP_PENALTY",
+      "pointsEarned": -10
+    },
+    ...
+  ]
+}
+```
+
+**Verificaciones:**
+1. `recentEvents` contiene al menos una entrada con `eventType = "XP_PENALTY"`.
+2. `pointsEarned` es negativo (p.ej. `-10` para penalización de racha).
+3. El orden es descendente por `createdAt` (el más reciente primero).
+
+---
+
 ## Apéndice A — Mapa de casos de prueba por módulo
 
-| Módulo         | Total TC | P1 | P2 | P3 | P4 |
-|----------------|----------|----|----|----|-----|
-| AUTH           | 11       | 11 | 0  | 0  | 0  |
-| TASKS          | 20       | 16 | 4  | 0  | 0  |
-| PLANNING       | 24       | 0  | 22 | 2  | 0  |
-| FOCUS          | 13       | 0  | 13 | 0  | 0  |
-| GAMIFICATION   | 6        | 0  | 5  | 1  | 0  |
-| ANALYTICS      | 4        | 0  | 0  | 4  | 0  |
-| SECURITY       | 4        | 4  | 0  | 0  | 0  |
-| E2E            | 3        | 1  | 2  | 0  | 0  |
-| **TOTAL**      | **85**   | **32** | **46** | **7** | **0** |
+| Módulo                  | Total TC | P1 | P2 | P3 | P4 |
+|-------------------------|----------|----|----|----|-----|
+| AUTH                    | 11       | 11 | 0  | 0  | 0  |
+| TASKS                   | 20       | 13 | 7  | 0  | 0  |
+| PLANNING                | 26       | 1  | 22 | 3  | 0  |
+| FOCUS                   | 13       | 0  | 13 | 0  | 0  |
+| GAMIFICATION            | 6        | 0  | 5  | 1  | 0  |
+| GAMIFICATION-PENALTIES  | 6        | 0  | 6  | 0  | 0  |
+| ANALYTICS               | 9        | 0  | 0  | 9  | 0  |
+| SECURITY                | 4        | 4  | 0  | 0  | 0  |
+| E2E                     | 3        | 1  | 2  | 0  | 0  |
+| **TOTAL**               | **98**   | **30** | **55** | **13** | **0** |
 
 ---
 
@@ -2383,15 +2687,18 @@ TC-AUTH-001
 TC-AUTH-010 (token expirado)    — independiente
 TC-AUTH-011 (sin token)         — independiente
 TC-SEC-004  (health check)      — independiente
-TC-TASK-019 (defer manual)      — requiere tarea PENDING
-TC-TASK-020 (PAUSED→COMPLETED)  — requiere tarea PAUSED (resultado de TC-FOCUS-004 o auto-pause)
-TC-PLAN-014 (defer no-rezagada)  — requiere tarea semana actual
+TC-TASK-018 (defer manual)      — requiere tarea PENDING
+TC-TASK-019 (PAUSED→COMPLETED)  — requiere tarea PAUSED (resultado de TC-FOCUS-004 o auto-pause)
+TC-PLAN-014 (defer targetDate no vencida) — requiere tarea con targetDate >= today o sin targetDate
 TC-PLAN-015 (defer COMPLETED)    — requiere tarea COMPLETED
 TC-PLAN-016 (defer otro usuario) — requiere dos usuarios
 TC-PLAN-024 (Smart Pick PAUSED/IN_PROGRESS) — requiere tareas con esos estados en BD
+TC-PLAN-025 (Smart Pick orden)  — requiere tareas PAUSED, PENDING-hoy, IN_PROGRESS y sin targetDate
+TC-PLAN-026 (límite NN)         — requiere 3 tareas NN para el mismo día
 TC-FOCUS-011 (abandon)          — requiere sesión activa (TC-FOCUS-001)
 TC-FOCUS-012 (elapsed persist)  — requiere sesión activa ≥5s (TC-FOCUS-001)
 TC-FOCUS-013 (accumulated sec)  — requiere foco_elapsed_seconds>0 en BD (resultado TC-FOCUS-012)
+TC-GAMIF-007 a 012 (penalties)  — requieren preparación de streakCount y XP en BD
 ```
 
 ---
@@ -2450,6 +2757,6 @@ ORDER BY created_at;
 
 ---
 
-*QC-002 Especificación de Casos de Prueba — MindFlow API v1.2*  
-*+6 casos respecto a v1.1 (S13): TC-FOCUS-010 corregido, TC-FOCUS-011/012/013, TC-TASK-020, TC-PLAN-024*  
-*Documento relacionado: QC-003 Especificación de Casos de Prueba — Frontend v1.0*
+*QC-002 Especificación de Casos de Prueba — MindFlow API v1.3*  
+*+13 casos respecto a v1.2 (S14+S15): TC-ANALYTICS-001/005, §10 GAMIFICATION-PENALTIES, TC-PLAN-025/026, TC-TASK-020; renumeración Tasks*  
+*Documento relacionado: QC-001 Plan de Pruebas v1.5 | QC-003 Especificación de Casos de Prueba — Frontend v1.0*

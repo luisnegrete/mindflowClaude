@@ -1,7 +1,7 @@
 # Propuesta Arquitectónica — Automatización QA MindFlow
 
 **Proyecto:** MindFlow — Productivity App  
-**Versión:** 1.0  
+**Versión:** 1.2  
 **Fecha:** Abril 2026  
 **Autor:** José Luis Negrete  
 **Stack bajo prueba:** Spring Boot 3.3.5 / Java 17 · Next.js 14 / TypeScript 5 · PostgreSQL · Redis  
@@ -61,11 +61,12 @@ Se adopta la **pirámide de testing** clásica adaptada al stack de MindFlow:
 
 ### Principios guía
 
-1. **Tests independientes por defecto.** Cada test gestiona su propio estado (crear usuario → operar → limpiar). No se asume estado global de BD.
-2. **Datos de prueba aislados.** Cada ejecución crea un usuario único con email `test+{uuid}@mindflow.dev` para evitar colisiones.
-3. **Sin mocks en los tests de API.** RestAssured habla directamente con el servidor levantado; los mocks quedan para los unit tests del backend.
-4. **Contratos explícitos.** Los asserts validan estructura del response (campos, tipos, rangos) no solo el HTTP status.
-5. **Fallos descriptivos.** Cada test fallido debe indicar qué campo falló y el valor recibido vs esperado.
+1. **BDD con Gherkin.** Los escenarios se describen en archivos `.feature` en lenguaje natural (Given/When/Then), legibles por cualquier stakeholder. Las step definitions implementan esos pasos en código.
+2. **Tests independientes por defecto.** Cada escenario gestiona su propio estado (crear usuario → operar → limpiar). No se asume estado global de BD.
+3. **Datos de prueba aislados.** Cada ejecución crea un usuario único con email `test+{uuid}@mindflow.dev` para evitar colisiones.
+4. **Sin mocks en los tests de API.** RestAssured habla directamente con el servidor levantado; los mocks quedan para los unit tests del backend.
+5. **Contratos explícitos.** Los asserts validan estructura del response (campos, tipos, rangos) no solo el HTTP status.
+6. **Fallos descriptivos.** Cada escenario fallido indica el paso exacto (Given/When/Then) y el valor recibido vs esperado.
 
 ---
 
@@ -77,10 +78,13 @@ Se adopta la **pirámide de testing** clásica adaptada al stack de MindFlow:
 |------------|---------|-----|
 | **Java** | 17 LTS | Lenguaje base (mismo que el backend) |
 | **Maven** | 3.9.x | Build & gestión de dependencias |
-| **RestAssured** | 5.4.x | Cliente HTTP DSL para tests de API |
-| **JUnit 5 (Jupiter)** | 5.10.x | Runner de tests, anotaciones, extensiones |
+| **RestAssured** | 5.4.x | Cliente HTTP DSL para steps de API |
+| **Cucumber Java** | 7.18.x | Motor BDD: parsea `.feature` y ejecuta step definitions |
+| **Cucumber JUnit Platform Engine** | 7.18.x | Integración Cucumber ↔ JUnit Platform (runner) |
+| **Cucumber PicoContainer** | 7.18.x | Inyección de dependencias entre clases de steps (contexto compartido) |
+| **JUnit 5 (Jupiter)** | 5.10.x | Plataforma de ejecución de tests |
+| **Allure Cucumber 7** | 2.27.x | Adaptador Allure para reportes enriquecidos con pasos Gherkin |
 | **Testcontainers** | 1.19.x | PostgreSQL + Redis en Docker para entorno aislado |
-| **Allure** | 2.27.x | Reporte HTML enriquecido con capturas y logs |
 | **Lombok** | 1.18.x | Reducción de boilerplate en POJOs de request/response |
 | **Jackson** | 2.17.x | Serialización/deserialización JSON |
 | **AssertJ** | 3.25.x | Aserciones fluidas y mensajes de error legibles |
@@ -92,98 +96,166 @@ Se adopta la **pirámide de testing** clásica adaptada al stack de MindFlow:
 ```
 qa-api/
 ├── pom.xml
-├── .env.local                       # vars locales (gitignored)
-├── .env.example                     # plantilla de vars requeridas
-├── allure.properties
+├── .env.local                            # vars locales (gitignored)
+├── .env.example                          # plantilla de vars requeridas
 │
 └── src/
     ├── main/java/com/mindflow/qa/
     │   ├── config/
-    │   │   ├── Environment.java     # carga .env, expone baseUrl, dbUrl, etc.
-    │   │   └── RestConfig.java      # RequestSpecification base (baseUrl, logs)
+    │   │   ├── Environment.java          # carga .env, expone baseUrl
+    │   │   └── RestConfig.java           # RequestSpecification base + autenticada
     │   ├── helpers/
-    │   │   ├── AuthHelper.java      # register+login, devuelve tokens
-    │   │   └── TaskHelper.java      # crear tarea en estado deseado (PENDING, etc.)
+    │   │   ├── AuthHelper.java           # register+login, devuelve tokens
+    │   │   └── TaskHelper.java           # crea tarea en estado deseado (PENDING, etc.)
     │   ├── models/
-    │   │   ├── request/             # POJOs de request body (TaskRequest, etc.)
-    │   │   └── response/            # POJOs de response (TaskResponse, etc.)
+    │   │   ├── request/                  # POJOs de request body
+    │   │   └── response/                 # POJOs de response
     │   └── utils/
-    │       ├── DataFactory.java     # genera emails únicos, títulos, fechas
-    │       └── Assertions.java      # aserciones reutilizables entre suites
+    │       └── DataFactory.java          # emails únicos, títulos, fechas con Faker
     │
-    └── test/java/com/mindflow/qa/
-        ├── BaseTest.java            # @BeforeEach: crea usuario + token; @AfterEach: cleanup
-        ├── auth/
-        │   ├── RegisterTest.java
-        │   └── LoginTest.java
-        ├── tasks/
-        │   ├── TaskCrudTest.java
-        │   ├── TaskStatusTest.java   # transiciones de estado
-        │   └── TaskSecurityTest.java # acceso entre usuarios
-        ├── planning/
-        │   ├── WeekAssignTest.java
-        │   ├── SmartPickTest.java
-        │   └── DeferTest.java
-        ├── focus/
-        │   ├── FocusLifecycleTest.java  # start→pause→resume→stop
-        │   ├── FocusHeartbeatTest.java
-        │   └── FocusSecurityTest.java
-        ├── gamification/
-        │   └── GamificationTest.java
-        ├── analytics/
-        │   └── AnalyticsTest.java
-        ├── categories/
-        │   └── CategoriesTest.java
-        └── e2e/
-            ├── TaskCompletionFlowTest.java   # Quick-In → planificar → focus → completar
-            └── FocusSessionFlowTest.java     # sesión completa con verificación de XP
+    └── test/
+        ├── java/com/mindflow/qa/
+        │   ├── CucumberRunner.java       # @Suite + @SelectClasspathResource("features")
+        │   ├── context/
+        │   │   └── ScenarioContext.java  # estado compartido entre steps (token, spec, response, taskId)
+        │   ├── hooks/
+        │   │   └── TestHooks.java        # @Before: registerAndLogin → rellena ScenarioContext
+        │   └── steps/
+        │       ├── CommonSteps.java      # steps compartidos: "el usuario está autenticado", "la respuesta es {int}"
+        │       ├── AuthSteps.java        # steps de /auth/register, /login, /refresh
+        │       ├── TaskSteps.java        # steps de CRUD + transiciones de estado + seguridad cross-user
+        │       ├── FocusSteps.java       # steps de start/pause/resume/stop/abandon/heartbeat/session
+        │       └── CategoriesSteps.java  # steps de GET /categories
+        └── resources/
+            ├── features/                 # archivos .feature (estructura plana por módulo)
+            │   ├── auth.feature          # registro, login, refresh — 8 escenarios
+            │   ├── tasks_crud.feature    # quick-in, CRUD completo — 8 escenarios
+            │   ├── tasks_status.feature  # transiciones RAW→PENDING→IN_PROGRESS→COMPLETED — 6 escenarios
+            │   ├── tasks_security.feature # acceso cross-user + sin token — 4 escenarios
+            │   ├── focus.feature         # ciclo completo de sesión — 10 escenarios
+            │   └── categories.feature    # listar categorías del sistema — 2 escenarios
+            └── logback-test.xml
 ```
 
 ### 3.3 Patrones de diseño
 
-#### BaseTest — aislamiento por usuario
+#### Feature file — escenarios en Gherkin
+
+```gherkin
+# features/auth/register.feature
+Feature: Registro de usuario
+
+  Scenario: Registro exitoso con datos válidos
+    Given un usuario con datos únicos válidos
+    When envía la solicitud de registro
+    Then la respuesta tiene status 201
+    And el cuerpo contiene un accessToken y refreshToken
+
+  Scenario: Registro con email duplicado
+    Given un usuario ya registrado
+    When intenta registrarse con el mismo email
+    Then la respuesta tiene status 409
+```
+
+#### ScenarioContext — estado compartido entre steps (PicoContainer)
 
 ```java
-// Cada clase de test hereda de BaseTest.
-// @BeforeEach crea un usuario fresco con su propio token.
-// @AfterEach puede limpiar recursos si el test los dejó creados.
-public abstract class BaseTest {
+// context/ScenarioContext.java
+// PicoContainer inyecta esta instancia en todas las clases de steps del mismo escenario.
+public class ScenarioContext {
+    public String accessToken;
+    public String refreshToken;
+    public RequestSpecification spec;
+    public RequestSpecification secondSpec;   // para tests de seguridad cross-user
+    public Response lastResponse;
+    public RegisterRequest currentUser;
+    public Integer lastTaskId;
+    public Integer secondTaskId;
+}
+```
 
-    protected String accessToken;
-    protected String userId;
-    protected RequestSpecification spec;
+#### TestHooks — ciclo de vida del escenario
 
-    @BeforeEach
-    void setUp() {
-        UserCredentials creds = DataFactory.uniqueUser();
-        AuthHelper.register(creds);
-        accessToken = AuthHelper.login(creds).accessToken();
-        spec = RestConfig.authenticatedSpec(accessToken);
+```java
+// hooks/TestHooks.java
+public class TestHooks {
+    private final ScenarioContext ctx;
+
+    public TestHooks(ScenarioContext ctx) { this.ctx = ctx; }
+
+    @Before
+    public void setUp() {
+        RegisterRequest reg = DataFactory.uniqueRegisterRequest();
+        AuthResponse auth = AuthHelper.registerAndLogin(reg);
+        ctx.accessToken = auth.getAccessToken();
+        ctx.refreshToken = auth.getRefreshToken();
+        ctx.spec = RestConfig.authenticatedSpec(ctx.accessToken);
+        ctx.currentUser = reg;
     }
 }
 ```
 
-#### RequestSpecification base
+#### Step definition — implementa los pasos Gherkin
+
+Los steps usan anotaciones del paquete `io.cucumber.java.es` para que el texto en español del `.feature` compile sin adaptadores adicionales.
 
 ```java
-// RestConfig.java
-public static RequestSpecification authenticatedSpec(String token) {
-    return given()
-        .baseUri(Environment.get("BASE_URL"))
-        .basePath("/api/v1")
-        .header("Authorization", "Bearer " + token)
-        .contentType(ContentType.JSON)
-        .log().ifValidationFails();
+// steps/CommonSteps.java — pasos reutilizables entre features
+public class CommonSteps {
+    private final ScenarioContext ctx;
+    public CommonSteps(ScenarioContext ctx) { this.ctx = ctx; }
+
+    @Dado("el usuario está autenticado")
+    public void elUsuarioEstaAutenticado() {
+        assertThat(ctx.accessToken).isNotNull();  // TestHooks ya registró+logueó
+    }
+
+    @Entonces("la respuesta es {int}")
+    public void laRespuestaEs(int expectedStatus) {
+        assertThat(ctx.lastResponse.getStatusCode()).isEqualTo(expectedStatus);
+    }
+}
+
+// steps/AuthSteps.java
+public class AuthSteps {
+    private final ScenarioContext ctx;
+    public AuthSteps(ScenarioContext ctx) { this.ctx = ctx; }
+
+    @Cuando("un nuevo usuario realiza el registro")
+    public void unNuevoUsuarioRealiza() {
+        RegisterRequest req = DataFactory.uniqueRegisterRequest();
+        ctx.lastResponse = given().spec(RestConfig.baseSpec())
+                .body(req).post("/auth/register")
+                .then().extract().response();
+    }
+
+    @Entonces("la respuesta contiene accessToken y refreshToken")
+    public void bodyHasTokens() {
+        assertThat(ctx.lastResponse.jsonPath().getString("accessToken")).isNotNull();
+        assertThat(ctx.lastResponse.jsonPath().getString("refreshToken")).isNotNull();
+    }
 }
 ```
 
-#### Helpers de estado previo
+#### CucumberRunner — punto de entrada
 
 ```java
-// TaskHelper.java — crea una tarea en el estado deseado para el test
+// CucumberRunner.java
+@Suite
+@IncludeEngines("cucumber")
+@SelectClasspathResource("features")
+@ConfigurationParameter(key = GLUE_PROPERTY_NAME, value = "com.mindflow.qa")
+@ConfigurationParameter(key = PLUGIN_PROPERTY_NAME, value = "io.qameta.allure.cucumber7jvm.AllureCucumber7Jvm,pretty")
+public class CucumberRunner {}
+```
+
+#### Helpers de estado previo (sin cambios)
+
+```java
+// TaskHelper.java — prepara una tarea en el estado requerido por el escenario
 public static TaskResponse createPendingTask(RequestSpecification spec) {
     TaskResponse raw = createRawTask(spec);
-    return transitionTo(spec, raw.taskId(), "PENDING");
+    return transitionTo(spec, raw.getTaskId(), "PENDING");
 }
 ```
 
@@ -235,8 +307,10 @@ class FocusLifecycleTest extends BaseTest {
 |------------|---------|-----|
 | **Node.js** | 20 LTS | Runtime |
 | **TypeScript** | 5.x | Tipado estático, mismo lenguaje que el frontend |
-| **@playwright/test** | 1.44.x | Framework E2E: runner, fixtures, assertions, trazas |
-| **Allure Playwright** | 2.x | Reporte enriquecido con screenshots y vídeos |
+| **@cucumber/cucumber** | 11.x | Motor BDD: parsea `.feature` y ejecuta step definitions |
+| **@playwright/test** | 1.44.x | Gestión de browser/page para los steps E2E |
+| **ts-node** | 10.x | Ejecución de TypeScript sin compilación previa |
+| **allure-cucumberjs** | 2.x | Adaptador Allure para reportes con pasos Gherkin y screenshots |
 | **@faker-js/faker** | 9.x | Generación de datos de prueba |
 | **dotenv** | 16.x | Variables de entorno por ambiente |
 | **axe-playwright** | 2.x | Verificación básica de accesibilidad (WCAG AA) |
@@ -245,134 +319,189 @@ class FocusLifecycleTest extends BaseTest {
 
 ```
 qa-e2e/
-├── playwright.config.ts             # config global: baseURL, retries, reporteros
+├── cucumber.js                      # config Cucumber: features glob, steps, world, reporters
 ├── tsconfig.json
 ├── package.json
 ├── .env.local                       # gitignored
 ├── .env.example
 │
-├── fixtures/
-│   ├── auth.fixture.ts              # fixture que inyecta página ya autenticada
-│   └── index.ts                     # re-exporta todos los fixtures
+├── features/                        # escenarios en Gherkin
+│   ├── auth/
+│   │   ├── login.feature
+│   │   └── register.feature
+│   ├── tasks/
+│   │   ├── quick_in.feature
+│   │   └── task_edit.feature
+│   ├── weekly/
+│   │   └── weekly_planning.feature
+│   ├── focus/
+│   │   └── focus_timer.feature
+│   └── e2e/
+│       └── task_completion_flow.feature  # flujo completo de productividad
 │
-├── pages/                           # Page Object Model
-│   ├── BasePage.ts                  # navegación, waits comunes
+├── steps/                           # implementaciones de pasos Gherkin
+│   ├── auth.steps.ts
+│   ├── tasks.steps.ts
+│   ├── weekly.steps.ts
+│   ├── focus.steps.ts
+│   └── common.steps.ts             # pasos compartidos (login, navegación)
+│
+├── support/
+│   ├── world.ts                     # CustomWorld: browser, page, context, apiToken
+│   └── hooks.ts                     # Before/After: lanza browser, crea usuario, limpia
+│
+├── pages/                           # Page Object Model (sin cambios de interfaz)
+│   ├── BasePage.ts
 │   ├── LoginPage.ts
-│   ├── RegisterPage.ts
-│   ├── DashboardPage.ts
-│   ├── InboxPage.ts                 # Quick-In, lista de tareas
-│   ├── WeeklyPage.ts                # vista semanal + drag & drop
-│   ├── FocusPage.ts                 # timer, controles start/pause/stop
-│   ├── GamificationPage.ts          # XP bar, nivel, streak
-│   └── SettingsPage.ts
+│   ├── InboxPage.ts
+│   ├── WeeklyPage.ts
+│   ├── FocusPage.ts
+│   └── GamificationPage.ts
 │
 ├── helpers/
-│   ├── ApiHelper.ts                 # llamadas REST directas para setup/teardown
-│   └── DataFactory.ts              # genera usuarios, tareas, fechas
-│
-├── tests/
-│   ├── auth/
-│   │   ├── login.spec.ts
-│   │   └── register.spec.ts
-│   ├── tasks/
-│   │   ├── quick-in.spec.ts
-│   │   ├── task-edit.spec.ts
-│   │   └── task-status.spec.ts
-│   ├── weekly/
-│   │   ├── weekly-view.spec.ts
-│   │   └── drag-drop.spec.ts
-│   ├── focus/
-│   │   ├── focus-timer.spec.ts      # start → pause → resume → stop
-│   │   └── focus-notifications.spec.ts
-│   ├── gamification/
-│   │   └── xp-progression.spec.ts
-│   ├── i18n/
-│   │   └── locale-switch.spec.ts   # verifica ES/EN en páginas clave
-│   └── e2e/
-│       ├── task-completion-flow.spec.ts   # flujo completo de productividad
-│       └── weekly-planning-flow.spec.ts
+│   ├── ApiHelper.ts                 # llamadas REST para setup/teardown vía API
+│   └── DataFactory.ts
 │
 └── utils/
-    ├── waitForApi.ts                # esperar respuesta de red antes de assert
+    ├── waitForApi.ts
     └── dateUtils.ts
 ```
 
 ### 4.3 Patrones de diseño
 
-#### Page Object Model
+#### Feature file — escenario E2E en Gherkin
+
+```gherkin
+# features/focus/focus_timer.feature
+Feature: Timer de sesión de enfoque
+
+  Background:
+    Given el usuario ha iniciado sesión
+    And existe una tarea en estado PENDING
+
+  Scenario: Ciclo completo start → pause → resume → stop
+    When el usuario inicia la sesión de enfoque
+    Then el timer muestra estado activo
+    When el usuario pausa la sesión
+    Then el timer muestra estado pausado
+    When el usuario reanuda la sesión
+    And detiene la sesión con carga cognitiva 3 y felicidad 4
+    Then la tarea aparece como IN_PROGRESS
+```
+
+#### CustomWorld — contexto Playwright por escenario
+
+```typescript
+// support/world.ts
+import { Browser, BrowserContext, Page, chromium } from '@playwright/test';
+import { World, setWorldConstructor } from '@cucumber/cucumber';
+
+export class CustomWorld extends World {
+  browser!: Browser;
+  context!: BrowserContext;
+  page!: Page;
+  accessToken!: string;
+
+  async init() {
+    this.browser = await chromium.launch();
+    this.context = await this.browser.newContext({
+      baseURL: process.env.BASE_URL ?? 'http://localhost:3000',
+    });
+    this.page = await this.context.newPage();
+  }
+
+  async dispose() {
+    await this.context.close();
+    await this.browser.close();
+  }
+}
+setWorldConstructor(CustomWorld);
+```
+
+#### Hooks — ciclo de vida del escenario
+
+```typescript
+// support/hooks.ts
+Before(async function (this: CustomWorld) {
+  await this.init();
+  const user = DataFactory.uniqueUser();
+  await ApiHelper.register(user);
+  this.accessToken = await ApiHelper.login(user);
+});
+
+After(async function (this: CustomWorld) {
+  await this.dispose();
+});
+```
+
+#### Step definitions — usan Page Objects
+
+```typescript
+// steps/focus.steps.ts
+When('el usuario inicia la sesión de enfoque', async function (this: CustomWorld) {
+  const focusPage = new FocusPage(this.page);
+  await focusPage.startSession();
+});
+
+Then('el timer muestra estado activo', async function (this: CustomWorld) {
+  const focusPage = new FocusPage(this.page);
+  await focusPage.expectTimerActive();
+});
+```
+
+#### Page Object Model (sin cambios de interfaz)
 
 ```typescript
 // pages/InboxPage.ts
 export class InboxPage extends BasePage {
   readonly quickInInput = this.page.getByPlaceholder(/escribe una tarea/i);
-  readonly taskList      = this.page.getByTestId('task-list');
 
   async addTask(title: string) {
     await this.quickInInput.fill(title);
     await this.quickInInput.press('Enter');
     await this.page.waitForResponse((r) => r.url().includes('/tasks/quick') && r.ok());
   }
-
-  taskByTitle(title: string) {
-    return this.taskList.getByText(title);
-  }
 }
 ```
 
-#### Auth Fixture — reutilizar sesión autenticada
+#### Estrategia de setup vía API (se mantiene)
+
+Los steps no navegan por pantallas para crear estado previo. Usan `ApiHelper` para llamadas REST:
 
 ```typescript
-// fixtures/auth.fixture.ts
-// Crea usuario vía API, guarda el storageState (cookies) y reutiliza por suite.
-export const test = base.extend<{ authenticatedPage: Page }>({
-  authenticatedPage: async ({ browser }, use) => {
-    const user = DataFactory.uniqueUser();
-    await ApiHelper.register(user);
-    const context = await browser.newContext({ storageState: await ApiHelper.loginAndGetState(user) });
-    const page = await context.newPage();
-    await use(page);
-    await ApiHelper.deleteUser(user);
-    await context.close();
-  },
+// steps/common.steps.ts
+Given('existe una tarea en estado PENDING', async function (this: CustomWorld) {
+  await ApiHelper.createPendingTask(this.accessToken, 'Revisar PR de backend');
 });
 ```
-
-#### Estrategia de setup/teardown vía API
-
-Los tests E2E no navegan por pantallas para crear estado previo. Usan `ApiHelper` para llamadas REST directas:
-
-```typescript
-// tests/focus/focus-timer.spec.ts
-test.beforeEach(async ({ authenticatedPage }) => {
-  // Crea tarea en estado PENDING vía API, no via UI
-  taskId = await ApiHelper.createPendingTask(accessToken, 'Revisar PR de backend');
-});
-```
-
-Esto mantiene los tests rápidos y enfocados en la interacción UI, no en la preparación de datos.
 
 ### 4.4 Configuración multi-entorno
 
-```typescript
-// playwright.config.ts
-export default defineConfig({
-  use: {
-    baseURL: process.env.BASE_URL ?? 'http://localhost:3000',
-    trace: 'on-first-retry',
-    screenshot: 'only-on-failure',
-    video: 'retain-on-failure',
-    locale: 'es-MX',
+```javascript
+// cucumber.js
+module.exports = {
+  default: {
+    require: ['support/hooks.ts', 'steps/**/*.steps.ts'],
+    requireModule: ['ts-node/register'],
+    format: [
+      'progress-bar',
+      'allure-cucumberjs/reporter',
+    ],
+    paths: ['features/**/*.feature'],
+    worldParameters: {
+      baseUrl:   process.env.BASE_URL    ?? 'http://localhost:3000',
+      apiUrl:    process.env.API_URL     ?? 'http://localhost:8080',
+    },
   },
-  projects: [
-    { name: 'chromium', use: { ...devices['Desktop Chrome'] } },
-    { name: 'firefox',  use: { ...devices['Desktop Firefox'] } },
-    { name: 'mobile',   use: { ...devices['iPhone 14'] } },
-  ],
-  reporter: [
-    ['html', { outputFolder: 'playwright-report' }],
-    ['allure-playwright'],
-  ],
-});
+};
+```
+
+Los browsers se lanzan dentro del `CustomWorld` por cada escenario. Para ejecutar en múltiples navegadores se parametriza a través de la variable `BROWSER`:
+
+```typescript
+// support/world.ts
+const browserName = process.env.BROWSER ?? 'chromium';
+this.browser = await { chromium, firefox, webkit }[browserName].launch();
 ```
 
 ### 4.5 Flujos E2E críticos a cubrir
@@ -460,6 +589,15 @@ export default defineConfig({
 | **HTML nativo de Playwright** | Zero config, integrado | Sin historial, sin integración con JUnit | Complementario (local dev) |
 | **Extent Reports** | Muy visual, fácil integración Java | Sin soporte oficial Playwright, menos activo | Descartado |
 
+### 6.5 Alternativas para definición de escenarios (BDD)
+
+| Enfoque | Ventajas | Desventajas | Veredicto |
+|---------|----------|-------------|-----------|
+| **Cucumber + Gherkin** ✅ | Escenarios legibles por no-técnicos, trazabilidad directa con requisitos, ecosistema maduro en Java y TS | Overhead de mapear cada paso, verbosidad en flows complejos | **Seleccionado** |
+| **JUnit 5 puro** | Sin overhead BDD, más rápido de escribir, refactoring más fácil | Tests solo legibles por desarrolladores, sin trazabilidad de negocio | Descartado como enfoque principal |
+| **Karate DSL** | Gherkin sin Java extra, built-in para API | DSL propietario, difícil lógica compleja, sin soporte E2E UI | Descartado |
+| **Serenity BDD** | Reportes narrativos, integra Cucumber + RestAssured | Más pesado que Cucumber vanilla, curva de aprendizaje mayor | Considerado para fase avanzada |
+
 ### 6.4 Alternativas para gestión de datos de prueba
 
 | Enfoque | Ventajas | Desventajas | Veredicto |
@@ -496,19 +634,23 @@ export default defineConfig({
 ## 8. Roadmap de implementación
 
 ### Sprint QA-1 — Fundamentos (1 semana)
-- [x] Scaffolding `qa-api` (Maven, dependencias, `BaseTest`, `AuthHelper`, `DataFactory`)
+- [x] Scaffolding `qa-api` (Maven, dependencias, helpers `Auth`/`Task`/`DataFactory`, modelos request/response)
+- [x] Migración a Cucumber BDD: `CucumberRunner`, `ScenarioContext` + `TestHooks` (PicoContainer), step definitions por módulo, `.feature` files — 38 escenarios totales
 - [ ] Scaffolding `qa-e2e` (Playwright config, fixtures de auth, `ApiHelper`, `BasePage`)
 - [ ] Pipeline CI básico (build + smoke test en PR)
-- [x] Suite Auth completa en `qa-api`
+- [x] Suite Auth completa en `qa-api` (`auth.feature` — 8 escenarios)
 
 ### Sprint QA-2 — Cobertura core (1 semana)
-- [x] `qa-api`: Tasks (CRUD, transiciones, seguridad)
+- [x] `qa-api`: Tasks CRUD (`tasks_crud.feature` — 8 escenarios)
+- [x] `qa-api`: Transiciones de estado (`tasks_status.feature` — 6 escenarios)
+- [x] `qa-api`: Seguridad cross-user (`tasks_security.feature` — 4 escenarios)
+- [x] `qa-api`: Categories (`categories.feature` — 2 escenarios)
 - [ ] `qa-api`: Planning (assign, defer, smart-pick)
 - [ ] `qa-e2e`: Flujos Auth + Quick-In + Task Edit
 - [ ] Allure Report publicado en GitHub Pages
 
 ### Sprint QA-3 — Módulos avanzados (1 semana)
-- [x] `qa-api`: Focus (ciclo completo — start/pause/resume/stop/abandon/heartbeat/session)
+- [x] `qa-api`: Focus ciclo completo (`focus.feature` — 10 escenarios: start/pause/resume/stop/abandon/heartbeat/session)
 - [ ] `qa-api`: Gamification + Analytics
 - [ ] `qa-e2e`: Focus timer E2E
 - [ ] `qa-e2e`: Vista semanal + drag & drop
@@ -529,4 +671,6 @@ export default defineConfig({
 
 | Fecha | Descripción |
 |-------|-------------|
-| Abril 2026 | Scaffolding `qa-api` implementado: `Environment`, `RestConfig`, `BaseTest`, `AuthHelper`, `TaskHelper`, `DataFactory`, suites Auth/Tasks/Categories/Focus |
+| Abril 2026 | Cucumber BDD completado en `qa-api`: `CommonSteps`+`AuthSteps`+`TaskSteps`+`FocusSteps`+`CategoriesSteps`, 6 `.feature` files (38 escenarios), `ScenarioContext` con 8 campos, `TestHooks` con `registerAndLogin`; fix gherkin exclusion en `allure-cucumber7-jvm`; estructura plana de features |
+| Abril 2026 | Integración Cucumber: ambos proyectos adoptan BDD con `.feature` Gherkin; `qa-api` usa PicoContainer + ScenarioContext, `qa-e2e` usa CustomWorld Playwright; sección 6.5 añadida |
+| Abril 2026 | Scaffolding `qa-api` implementado: `Environment`, `RestConfig`, `AuthHelper`, `TaskHelper`, `DataFactory`, suites Auth/Tasks/Categories/Focus |
