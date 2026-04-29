@@ -261,16 +261,47 @@ public static TaskResponse createPendingTask(RequestSpecification spec) {
 
 ### 3.4 Gestión de entornos
 
+#### Variables de entorno por perfil
+
 ```properties
 # .env.local
 BASE_URL=http://localhost:8080
 DB_URL=jdbc:postgresql://localhost:5432/mindflow
 REDIS_URL=redis://localhost:6379
 
+# .env.qa  (usa docker-compose.qa.yml — backend en 8081)
+BASE_URL=http://localhost:8081
+
 # .env.ci  (usado en GitHub Actions)
 BASE_URL=http://app:8080
 DB_URL=jdbc:postgresql://postgres:5432/mindflow_test
 REDIS_URL=redis://redis:6379
+```
+
+#### `docker-compose.qa.yml` — Ambiente QA aislado
+
+Archivo en la raíz del repositorio que levanta un stack efímero dedicado a `qa-api`, sin interferir con el entorno de desarrollo local (puerto 8080):
+
+| Servicio | Puerto host | Característica clave |
+|----------|-------------|----------------------|
+| `postgres-qa` | 5433 | tmpfs — datos en RAM, desaparecen al hacer `down` |
+| `redis-qa` | — (solo red interna) | Sin persistencia (`--save` omitido, sin volumen) |
+| `backend-qa` | 8081 | Imagen del `backend/Dockerfile`; Flyway aplica V1–V5 en BD vacía |
+
+**Arranque:**
+```bash
+# Desde la raíz del repositorio
+docker compose -f docker-compose.qa.yml up --build
+
+# Apagar y limpiar datos (tmpfs se borra)
+docker compose -f docker-compose.qa.yml down
+```
+
+**Ejecución de la suite contra este ambiente:**
+```bash
+# qa-api/.env.qa contiene BASE_URL=http://localhost:8081
+cd qa-api
+mvn test -DENV_FILE=.env.qa
 ```
 
 Con Testcontainers se puede ejecutar la suite en modo **standalone** (sin depender de un servidor externo):
@@ -671,6 +702,7 @@ this.browser = await { chromium, firefox, webkit }[browserName].launch();
 
 | Fecha | Descripción |
 |-------|-------------|
+| Abril 2026 | Añadido `docker-compose.qa.yml` (ambiente QA efímero: `postgres-qa` tmpfs puerto 5433, `redis-qa` sin persistencia, `backend-qa` puerto 8081 con Flyway V1–V5); `.env.qa` configurado con `BASE_URL=http://localhost:8081`; `.allure/` añadido a `qa-api/.gitignore` |
 | Abril 2026 | Cucumber BDD completado en `qa-api`: `CommonSteps`+`AuthSteps`+`TaskSteps`+`FocusSteps`+`CategoriesSteps`, 6 `.feature` files (38 escenarios), `ScenarioContext` con 8 campos, `TestHooks` con `registerAndLogin`; fix gherkin exclusion en `allure-cucumber7-jvm`; estructura plana de features |
 | Abril 2026 | Integración Cucumber: ambos proyectos adoptan BDD con `.feature` Gherkin; `qa-api` usa PicoContainer + ScenarioContext, `qa-e2e` usa CustomWorld Playwright; sección 6.5 añadida |
 | Abril 2026 | Scaffolding `qa-api` implementado: `Environment`, `RestConfig`, `AuthHelper`, `TaskHelper`, `DataFactory`, suites Auth/Tasks/Categories/Focus |

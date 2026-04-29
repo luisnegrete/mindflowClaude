@@ -14,6 +14,7 @@ import io.cucumber.java.en.Then;
 import io.cucumber.java.en.When;
 import io.qameta.allure.Allure;
 
+import java.time.LocalDate;
 import java.util.List;
 import java.util.Map;
 
@@ -40,7 +41,8 @@ public class TaskSteps {
                 // registro de las tareas creadas en las pruebas que requieren una tarea previa
                 Allure.addAttachment("Tarea creada en el sistema",
                                 "TaskId: " + task.getTaskId() + "\n" +
-                                                "Title: " + task.getTitle());
+                                                "Title: " + task.getTitle() + "\n" +
+                                                "Status: " + task.getStatus());
         }
 
         @Given("existe al menos una tarea creada")
@@ -60,6 +62,10 @@ public class TaskSteps {
                         case "RAW" -> TaskHelper.createRawTask(ctx.spec);
                         case "PENDING" -> TaskHelper.createPendingTask(ctx.spec);
                         case "IN_PROGRESS" -> TaskHelper.createInProgressTask(ctx.spec);
+                        case "PAUSED" -> {
+                                TaskResponse t = TaskHelper.createInProgressTask(ctx.spec);
+                                yield TaskHelper.transitionTo(ctx.spec, t.getTaskId(), "PAUSED");
+                        }
                         case "COMPLETED" -> {
                                 TaskResponse t = TaskHelper.createInProgressTask(ctx.spec);
                                 yield TaskHelper.transitionTo(ctx.spec, t.getTaskId(), "COMPLETED");
@@ -124,6 +130,23 @@ public class TaskSteps {
                         Allure.addAttachment("No se pudo crear la tarea rápida",
                                         "Status Code: " + ctx.lastResponse.getStatusCode()
                                                         + "\nResponse Body: " + ctx.lastResponse.getBody().asString());
+                }
+        }
+
+        @When("crea una tarea rápida con título {string} y rawData")
+        public void creaUnaTareaRapidaConRawData(String title) {
+                Allure.addAttachment("Creando tarea rápida con rawData", "Título: " + title);
+
+                ctx.lastResponse = given()
+                                .spec(ctx.spec)
+                                .body(Map.of(
+                                        "title", title,
+                                        "rawData", Map.of("source", "voice", "note", "urgente antes de las 10am")))
+                                .post("/tasks/quick")
+                                .then().extract().response();
+                if (ctx.lastResponse.getStatusCode() == 201) {
+                        ctx.lastTaskId = ctx.lastResponse.jsonPath().getInt("taskId");
+                        Allure.addAttachment("Tarea rápida con rawData creada", String.valueOf(ctx.lastTaskId));
                 }
         }
 
@@ -294,6 +317,35 @@ public class TaskSteps {
                                 "Status Code: " + ctx.lastResponse.getStatusCode());
         }
 
+        @When("envía una petición con token JWT alterado a GET \\/tasks")
+        public void enviaPeticionConJwtAlterado() {
+                String[] parts = ctx.accessToken.split("\\.");
+                // Añade un carácter al payload para invalidar la firma sin romper el formato JWT
+                String tamperedToken = parts[0] + "." + parts[1] + "X." + parts[2];
+
+                ctx.lastResponse = given()
+                                .spec(RestConfig.baseSpec())
+                                .header("Authorization", "Bearer " + tamperedToken)
+                                .get("/tasks")
+                                .then().extract().response();
+
+                Allure.addAttachment("JWT alterado enviado a GET /tasks",
+                                "Token payload modificado (añadido 'X' al payload)\n" +
+                                "Status Code: " + ctx.lastResponse.getStatusCode());
+        }
+
+        @When("consulta el health check sin token")
+        public void consultaElHealthCheckSinToken() {
+                ctx.lastResponse = given()
+                                .spec(RestConfig.baseSpec())
+                                .get("/health")
+                                .then().extract().response();
+
+                Allure.addAttachment("GET /health sin token",
+                                "Status: " + ctx.lastResponse.getStatusCode() + "\n" +
+                                ctx.lastResponse.getBody().asPrettyString());
+        }
+
         // ── Thens ───────────────────────────────────────────────────────────────
 
         @Then("la tarea tiene status {string}")
@@ -345,6 +397,24 @@ public class TaskSteps {
                 assertThat(ctx.lastResponse.jsonPath().getString("title")).isEqualTo(lastRequest.getTitle());
                 assertThat(ctx.lastResponse.jsonPath().getInt("estimatedMinutes"))
                                 .isEqualTo(lastRequest.getEstimatedMinutes());
+        }
+
+        @Then("la lista no contiene tareas con status {string}")
+        public void laListaNoContieneTareasConStatus(String forbiddenStatus) {
+                List<String> statuses = ctx.lastResponse.jsonPath().getList("status", String.class);
+                Allure.addAttachment("Validación: status prohibido en listado",
+                                "Status prohibido: " + forbiddenStatus + "\n" +
+                                                "Statuses obtenidos: " + statuses);
+                assertThat(statuses).doesNotContain(forbiddenStatus);
+        }
+
+        @Then("la tarea tiene targetDate de hoy")
+        public void laTareaTieneTargetDateDeHoy() {
+                String expectedDate = LocalDate.now().toString();
+                String actualDate = ctx.lastResponse.jsonPath().getString("targetDate");
+                Allure.addAttachment("Validación targetDate=today",
+                                "Esperado: " + expectedDate + "\nObtenido: " + actualDate);
+                assertThat(actualDate).isEqualTo(expectedDate);
         }
 
         @Then("la tarea ya no existe")

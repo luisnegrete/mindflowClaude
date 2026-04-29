@@ -27,8 +27,21 @@ public class CommonSteps {
     public void laRespuestaEs(int expectedStatus) {
         Allure.addAttachment("Status Code de la respuesta",
                 "Esperado: " + expectedStatus + "\n" +
-                        "Obtenido: " + ctx.lastResponse.getStatusCode());
+                        "Obtenido: " + ctx.lastResponse.getStatusCode() + "\n" +
+                        "Body: " + ctx.lastResponse.getBody().asString());
 
         assertThat(ctx.lastResponse.getStatusCode()).isEqualTo(expectedStatus);
+    }
+
+    @Then("la respuesta contiene el campo {string} con valor {string}")
+    public void laRespuestaContieneElCampoConValor(String field, String expectedValue) {
+        String actual = ctx.lastResponse.jsonPath().getString(field);
+
+        Allure.addAttachment("Validación de campo en body",
+                "Campo: " + field + "\n" +
+                        "Esperado: " + expectedValue + "\n" +
+                        "Obtenido: " + actual);
+
+        assertThat(actual).isEqualTo(expectedValue);
     }
 }

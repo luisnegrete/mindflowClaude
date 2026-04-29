@@ -66,3 +66,38 @@ Feature: Ciclo de vida de sesión de enfoque
     When consulta la sesión activa
     Then la respuesta es 200
     And la sesión tiene status "ACTIVE"
+
+  @TC-FOCUS-002
+  Scenario: TC-FOCUS-002 — Iniciar sesión en tarea COMPLETED → 409
+    Given una tarea en status "COMPLETED"
+    When inicia una sesión de enfoque para esa tarea
+    Then la respuesta es 409
+
+  @TC-FOCUS-005
+  Scenario: TC-FOCUS-005 — Pausar sesión ya pausada → 409
+    Given una sesión de enfoque pausada
+    When pausa la sesión de enfoque
+    Then la respuesta es 409
+
+  @TC-FOCUS-009
+  Scenario: TC-FOCUS-009 — Tarea permanece IN_PROGRESS tras stop
+    Given una sesión de enfoque detenida
+    When solicita la tarea por su ID
+    Then la respuesta es 200
+    And la tarea tiene status "IN_PROGRESS"
+
+  @TC-FOCUS-012
+  Scenario: TC-FOCUS-012 — Pause persiste focus_elapsed_seconds en BD
+    Given una sesión de enfoque activa con tiempo transcurrido
+    When pausa la sesión de enfoque
+    Then la respuesta es 200
+    And la sesión tiene status "PAUSED"
+    And la sesión tiene elapsedSeconds mayor que cero
+
+  @TC-FOCUS-013
+  Scenario: TC-FOCUS-013 — Start carga accumulated seconds de sesión anterior
+    Given una sesión de enfoque pausada con tiempo acumulado
+    When inicia una sesión de enfoque para esa tarea
+    Then la respuesta es 200
+    And la sesión tiene status "ACTIVE"
+    And la sesión tiene elapsedSeconds mayor que cero

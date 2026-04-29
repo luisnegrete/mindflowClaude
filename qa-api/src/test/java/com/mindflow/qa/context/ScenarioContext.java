@@ -11,6 +11,9 @@ public class ScenarioContext {
     public RequestSpecification secondSpec;
     public Response lastResponse;
     public RegisterRequest currentUser;
+    public Integer userId;
     public Integer lastTaskId;
     public Integer secondTaskId;
+    public Integer clonedTaskId;
+    public String currentWeekStart;
 }

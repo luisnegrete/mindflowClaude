@@ -3,6 +3,7 @@ package com.mindflow.qa.hooks;
 import com.mindflow.qa.config.RestConfig;
 import com.mindflow.qa.context.ScenarioContext;
 import com.mindflow.qa.helpers.AuthHelper;
+import com.mindflow.qa.helpers.DbFixtureHelper;
 import com.mindflow.qa.models.request.RegisterRequest;
 import com.mindflow.qa.models.response.AuthResponse;
 import com.mindflow.qa.utils.DataFactory;
@@ -24,6 +25,7 @@ public class TestHooks {
         ctx.refreshToken = auth.getRefreshToken();
         ctx.spec = RestConfig.authenticatedSpec(ctx.accessToken);
         ctx.currentUser = reg;
+        ctx.userId = DbFixtureHelper.getUserIdByEmail(reg.getEmail());
 
         // Agrega al reporte de Allure los datos del usuario registrado
         io.qameta.allure.Allure.addAttachment("Usuario registrado",
