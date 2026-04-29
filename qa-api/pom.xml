@@ -161,6 +161,16 @@
             <scope>test</scope>
         </dependency>
 
+        <!-- ── PostgreSQL JDBC driver (requerido por DbFixtureHelper) ──
+             testcontainers:postgresql lo declara compileOnly, no lo expone
+             como dependencia transitiva. Se agrega explícitamente. -->
+        <dependency>
+            <groupId>org.postgresql</groupId>
+            <artifactId>postgresql</artifactId>
+            <version>42.7.3</version>
+            <scope>test</scope>
+        </dependency>
+
         <!-- ── Logging ── -->
         <dependency>
             <groupId>ch.qos.logback</groupId>

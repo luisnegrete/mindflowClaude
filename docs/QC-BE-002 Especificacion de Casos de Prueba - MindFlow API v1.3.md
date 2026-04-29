@@ -2431,9 +2431,9 @@ HTTP 200 OK
 |---|--------|----------|----------|
 | 1 | Crear tarea completa | `POST /tasks` | 201, PENDING |
 | 2 | Iniciar sesión | `POST /focus/start {"taskId":<id>}` | 200, ACTIVE |
-| 3 | Detener con métricas | `POST /focus/stop {"cognitiveLoad":3,"happinessScore":4}` | 200 |
-| 4 | Verificar tarea | `GET /tasks/{id}` | IN_PROGRESS |
-| 5 | Verificar XP | `GET /gamification/summary` | recentEvents incluye TASK_COMPLETED |
+| 3 | Detener con métricas | `POST /focus/stop {"cognitiveLoad":3,"happinessScore":4}` | 200; tarea permanece IN_PROGRESS (stop solo persiste focusElapsedSeconds) |
+| 4 | Completar tarea | `PATCH /tasks/{id}/status {"status":"COMPLETED"}` | 200; publica TaskCompletedEvent → gamificación |
+| 5 | Verificar XP | `GET /gamification/summary` | recentEvents incluye TASK_COMPLETED con pointsEarned 10; streakCount = 1 |
 
 ---
 

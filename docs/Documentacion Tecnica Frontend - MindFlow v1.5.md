@@ -1,7 +1,7 @@
-# Documentación Técnica Frontend — MindFlow v1.4
+# Documentación Técnica Frontend — MindFlow v1.5
 
 **Proyecto:** MindFlow — Sistema de Soporte Cognitivo  
-**Versión:** 1.4  
+**Versión:** 1.5  
 **Autor:** José Luis Negrete  
 **Fecha:** Abril 2026  
 **Stack:** Next.js 14 (App Router) · TypeScript · Tailwind CSS · TanStack Query · Zustand · dnd-kit · axios · js-cookie · @stomp/stompjs · sockjs-client · Recharts · Framer Motion · react-joyride  
@@ -11,8 +11,11 @@
 
 ## Historial de Revisiones
 
+> **Cambios respecto a v1.4 (fix/qa-api-adjustments):** `CategoryChart` — `wrapperStyle={{ zIndex: 50 }}` en `<Tooltip>` para evitar solapamiento del tooltip del donut con otros elementos; `useFocusTimer` — texto del nudge de inactividad ajustado a "Sigues ahí, llevas un tiempo sin actividad."; `dates.ts` — `formatMinutes` usa `parseFloat(n.toFixed(2))` para evitar imprecisiones de punto flotante en minutos y horas residuales.
+
 | Versión | Fecha | Autor | Cambios |
 |---------|-------|-------|---------|
+| 1.5 | Abril 2026 | José Luis Negrete | fix: Tooltip z-index en `CategoryChart`, texto nudge en `useFocusTimer`, precisión flotante en `formatMinutes` (dates.ts) |
 | 1.0 | Abril 2026 | José Luis Negrete | Versión inicial: S9–S11 (setup, Quick-In, Inbox, Contenedor Semanal, Tareas Rezagadas) |
 | 1.1 | Abril 2026 | José Luis Negrete | S12: Enriquecimiento de Tarea — TaskEditPanel, validación NN, dropdown categorías, tipos TaskUpdateRequest/CategoryResponse |
 | 1.2 | Abril 2026 | José Luis Negrete | S13: Modo Enfoque — SmartPickPanel, FocusTimerView, StopFocusModal, useFocusTimer (Web Worker, STOMP, heartbeat, polling), useSmartPick; tipos FocusSessionResponse, StopFocusRequest, NudgeMessage |
@@ -455,6 +458,7 @@ interface ApiError {
 | `formatDayLabel(date)` | Formatea como `"lun 7"` (es-MX, weekday short + día). |
 | `isToday(date)` | Compara día/mes/año con `new Date()`. Usado para resaltar la columna de hoy. |
 | `isPast(date)` | Retorna `true` si `date < hoy` (con horas a 0). Bloquea drops y filtra el selector de días. |
+| `formatMinutes(n)` | Convierte minutos a `"Xm"`, `"Xh"` o `"Xh Xm"`. Usa `parseFloat(n.toFixed(2))` para evitar residuos de punto flotante (e.g., `"1h 29.999...m"`). |
 
 **Implementación de `getMondayOf`:**
 ```typescript

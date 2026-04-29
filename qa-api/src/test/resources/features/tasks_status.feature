@@ -42,3 +42,18 @@ Feature: Transiciones de estado de tareas
     Given una tarea en status "PENDING"
     When cambia el status a "DEFERRED"
     Then la respuesta es 409
+
+  @TC-TASK-019
+  Scenario: TC-TASK-019 — Transición válida: PAUSED → COMPLETED
+    Given una tarea en status "PAUSED"
+    When cambia el status a "COMPLETED"
+    Then la respuesta es 200
+    And la tarea tiene status "COMPLETED"
+
+  @TC-TASK-020
+  Scenario: TC-TASK-020 — Completar tarea sin targetDate asigna targetDate=today
+    Given una tarea en status "IN_PROGRESS"
+    When cambia el status a "COMPLETED"
+    Then la respuesta es 200
+    And la tarea tiene status "COMPLETED"
+    And la tarea tiene targetDate de hoy

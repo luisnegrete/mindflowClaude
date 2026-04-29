@@ -72,6 +72,14 @@ public class GlobalExceptionHandler {
         return pd;
     }
 
+    // Parámetros inválidos (e.g., targetDate fuera del rango de la semana)
+    @ExceptionHandler(IllegalArgumentException.class)
+    public ProblemDetail handleIllegalArgument(IllegalArgumentException ex) {
+        ProblemDetail pd = ProblemDetail.forStatusAndDetail(HttpStatus.BAD_REQUEST, ex.getMessage());
+        pd.setTitle("Invalid Argument");
+        return pd;
+    }
+
     // Transición de estado inválida, tarea completada inmutable, límite NN
     @ExceptionHandler(IllegalStateException.class)
     public ProblemDetail handleIllegalState(IllegalStateException ex) {

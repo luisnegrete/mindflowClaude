@@ -53,3 +53,22 @@ Feature: Gestión de tareas - CRUD y validaciones
   Scenario: TC-TASK-016 - Obtener tarea inexistente → 404
     When solicita la tarea con id 999999
     Then la respuesta es 404
+
+  @TC-TASK-002
+  Scenario: TC-TASK-002 — Quick-In con rawData adicional
+    When crea una tarea rápida con título "Llamar al cliente" y rawData
+    Then la respuesta es 201
+    And la tarea tiene status "RAW"
+
+  @TC-TASK-014
+  Scenario: TC-TASK-014 — Actualizar tarea COMPLETADA → 409
+    Given una tarea en status "COMPLETED"
+    When actualiza el título a "Título actualizado" y el estimado a 90 minutos
+    Then la respuesta es 409
+
+  @TC-TASK-017
+  Scenario: TC-TASK-017 — Listar tasks?status=RAW no incluye DEFERRED
+    Given una tarea rezagada diferida en el sistema
+    When lista sus tareas con status "RAW"
+    Then la respuesta es 200
+    And la lista no contiene tareas con status "DEFERRED"
