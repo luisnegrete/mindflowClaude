@@ -1,0 +1,34 @@
+meta {
+  name: TC-PLAN-026 Cuarto No Negociable en el mismo día → 409
+  type: http
+  seq: 26
+}
+
+post {
+  url: {{baseUrl}}/api/v1/tasks
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{accessToken}}
+}
+
+body:json {
+  {
+    "title": "Cuarta tarea No Negociable del día",
+    "priority": "HIGH",
+    "isNonNegotiable": true,
+    "estimatedMinutes": 30,
+    "targetDate": "{{today}}"
+  }
+}
+
+assert {
+  res.status: eq 409
+  res.body.status: eq 409
+}
+
+// Pre-cond: existen exactamente 3 tareas No Negociables para {{today}}
+// Crea POST /tasks tres veces con isNonNegotiable=true y targetDate={{today}} antes de ejecutar este TC.
+// El cuarto intento debe retornar 409 — límite diario de No Negociables excedido.
