@@ -1,12 +1,14 @@
 # QC-001 — Plan de Pruebas  
-## MindFlow API v1.5
+## MindFlow API v1.6
 
 **Proyecto:** MindFlow — Sistema de Soporte Cognitivo  
 **Documento:** QC-001 Plan de Pruebas  
-**Versión:** 1.5  
+**Versión:** 1.6  
 **Autor:** José Luis Negrete  
 **Fecha:** Abril 2026  
 **Estado:** Activo
+
+> **Cambios respecto a v1.5 (Sprint QA-2/3 — Cobertura BDD completa):** Implementación de los escenarios Cucumber pendientes: `planning.feature` (26 TCs: TC-PLAN-001 a 026), `gamification.feature` (12 TCs: TC-GAMIF-001 a 012, incluye módulo GAMIFICATION-PENALTIES), `analytics.feature` (9 TCs: TC-ANLT-001 a 004 + TC-ANALYTICS-001 a 005), `e2e.feature` (3 TCs: TC-E2E-001 a 003). `focus.feature` ampliado con 5 TCs nuevos (TC-FOCUS-002/005/009/012/013). `tasks_security.feature` reestructurado: @logged en escenarios individuales; TC-SEC-002 (JWT tampering) y TC-SEC-004 (health check sin token) añadidos. Nuevos step definitions: `PlanningSteps`, `GamificationSteps`, `AnalyticsSteps`. `DbFixtureHelper` para fixtures JDBC en escenarios de gamificación. Cobertura total: ~98/98 TCs (~100 %).
 
 > **Cambios respecto a v1.4 (S14+S15 — Analytics completo + Gamificación Penalizaciones):** Módulo Analytics ampliado de 3 a 5 endpoints (analytics/categories con bucket null "Sin categoría", analytics/sessions); 5 nuevos TCs de Analytics (TC-ANALYTICS-001 a 005 reemplazando prefijo TC-ANLT). Nuevo módulo GAMIFICATION-PENALTIES con 6 TCs (penalización streak -10 XP, primer día sin penalización, XP floor=0, LEVEL_DOWN, nivel mínimo=1, recentEvents XP_PENALTY). Nuevo TC-PLAN-025 (Smart Pick orden de prioridad). Nuevo TC-TASK-020 (targetDate=today al completar sin fecha). Flyway actualizado a 5 migraciones (V5). Referencias actualizadas a v1.5/v1.6/v1.3. Total: ~95 casos.
 
@@ -591,6 +593,7 @@ Detectado → Reportado (GitHub Issue) → Asignado → En corrección
 | 1.0 | Abril 2026 | José Luis Negrete | Versión inicial — cubre S3–S8 (API REST completa, 55 casos) |
 | 1.3 | Abril 2026 | José Luis Negrete | Agrega Tareas Rezagadas (S11): TC-PLAN-008 a TC-PLAN-023, TC-TASK-017/018, TC-E2E-003, consultas SQL de verificación. Total: 80 casos |
 | 1.4 | Abril 2026 | José Luis Negrete | S13 Focus Timer: TC-FOCUS-010 corregido (204 no 404), TC-FOCUS-011 abandon, TC-FOCUS-012 persistencia elapsed, TC-FOCUS-013 accumulated seconds; TC-TASK-019 PAUSED→COMPLETED; TC-PLAN-024 Smart Pick PAUSED/IN_PROGRESS. Flyway a 4 migraciones. Total: 85 casos |
+| 1.6 | Abril 2026 | José Luis Negrete | Sprint QA-2/3: cobertura BDD completa — planning.feature (26 TCs), gamification.feature (12 TCs), analytics.feature (9 TCs), e2e.feature (3 TCs), focus.feature +5 TCs, tasks_security +TC-SEC-002/004. Cobertura ~98/98 TCs (100 %) |
 | 1.5 | Abril 2026 | José Luis Negrete | S14+S15: Analytics ampliado a 5 endpoints (TC-ANALYTICS-001 a 005); nuevo módulo GAMIFICATION-PENALTIES (TC-GAMIF-007 a 012: streak penalty, floor XP, LEVEL_DOWN, recentEvents); TC-PLAN-025 orden Smart Pick; TC-PLAN-026 límite NN (movido de Tasks); TC-TASK-020 targetDate=today en COMPLETED; renumeración Tasks (TC-TASK-014→013, …, TC-TASK-021→020). Flyway a 5 migraciones (V5). Referencias v1.5/v1.6/v1.3. Total: ~98 casos |
 
 ---

@@ -1,11 +1,13 @@
-# Documentación Técnica Backend — MindFlow v1.7
+# Documentación Técnica Backend — MindFlow v1.8
 
 **Proyecto:** MindFlow — Sistema de Soporte Cognitivo  
-**Versión:** 1.7  
+**Versión:** 1.8  
 **Autor:** José Luis Negrete  
 **Fecha:** Abril 2026  
 **Stack:** Java 17 · Spring Boot 3.3.5 · PostgreSQL 15 · Redis 7  
 **Migraciones activas:** `V1__initial_schema.sql` (schema completo + triggers) · `V2__seed_categories.sql` (8 categorías sistema) · `V3__overdue_tasks.sql` (campo parent_task_id + estado DEFERRED) · `V4__focus_elapsed_seconds.sql` (campo focus_elapsed_seconds en tasks) · `V5__gamification_penalties.sql` (eventos LEVEL_DOWN y XP_PENALTY)
+
+> **Cambios respecto a v1.7 (fix — GlobalExceptionHandler +IllegalArgumentException):** `GlobalExceptionHandler` añade handler `handleIllegalArgument(IllegalArgumentException)` → 400 BAD_REQUEST con `title: "Invalid Argument"`. Cubre casos como `targetDate` fuera del rango de la semana en Planning (`PUT /planning/tasks/{id}/week`).
 
 > **Cambios respecto a v1.6 (fix — Heartbeat REST + umbrales Smart-Nudge):** Nuevo endpoint `POST /focus/heartbeat` en `FocusController` — fallback REST confiable para confirmar actividad del usuario cuando la conexión STOMP no está lista. `FocusTimerService.checkInactivity()`: umbrales ajustados — `NUDGE_THRESHOLD_SECONDS` de 600→**480** (8 min) y `AUTO_PAUSE_THRESHOLD_SECONDS` de 720→**900** (15 min), ampliando la ventana de reacción entre nudge y auto-pause de 2 a 7 minutos.
 
@@ -1278,6 +1280,7 @@ TaskService.updateStatus(COMPLETED)
 | v1.3 | Feb 2026 | S11: DEFERRED, parentTaskId, deferTask, findOverdueTasks, migración V3 |
 | v1.4 | Mar 2026 | S12: Módulo Categorías — entidad Category, CategoryRepository, CategoryService, CategoryController, CategoryResponse, endpoint GET /categories |
 | v1.5 | Mar 2026 | S13: Focus Timer — focusElapsedSeconds, accumulatedSeconds, FocusTimerService completo, abandon, getSession → Optional, auto-pause @Transactional, migración V4 |
+| v1.8 | Abr 2026 | José Luis Negrete | fix: GlobalExceptionHandler +handleIllegalArgument → 400 BAD_REQUEST para IllegalArgumentException (targetDate fuera de rango de semana) |
 | v1.7 | Abr 2026 | fix: Heartbeat REST + umbrales Smart-Nudge — POST /focus/heartbeat en FocusController; NUDGE_THRESHOLD 600→480s (8 min), AUTO_PAUSE_THRESHOLD 720→900s (15 min) |
 | v1.6 | Abr 2026 | S14+S15: Analytics Dashboard + Gamificación Penalizaciones — GamificationEventType +LEVEL_DOWN +XP_PENALTY; GamificationService +applyPenalty +applyPenaltyAndSave +checkLevelDown, updateStreak modificado; DailyPenaltyScheduler nuevo; TaskRepository +findUsersWithIncompleteNonNegotiableTasks +ROUND en sumActualMinutes, null en countCompletedByCategory; TaskService.updateStatus asigna targetDate al completar; PlanningService.smartPick comparador corregido; AnalyticsService maneja categoryId null; CategoryAnalyticsResponse.categoryId nullable; SessionDataPoint nuevo DTO; migración V5 |
 
